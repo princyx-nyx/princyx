@@ -320,7 +320,18 @@ async function ensureSet(id) {
   const r = await fetch(`https://api.tcgdex.net/v2/fr/sets/${encodeURIComponent(id)}`);
   if (!r.ok) throw new Error('Extension introuvable');
   const d = await r.json();
-  const cards = (d.cards || []).map(c => ({ id: c.id, name: c.name, rarity: c.rarity || 'Commune', image: c.image || null, hp: c.hp, types: c.types || [], setId: id, setName: d.name, localId: c.localId }));
+  /* Certaines extensions n'ont pas d'images FR chez TCGdex (ex. sm115
+     Destinées Occultes, dp1-dp7, col1) : repli sur les images EN,
+     et chemins d'assets spéciaux pour sm3.5/sm7.5 (sm35/sm75). */
+  let enImages = {};
+  if ((d.cards || []).some(c => !c.image)) {
+    try {
+      const er = await fetch(`https://api.tcgdex.net/v2/en/sets/${encodeURIComponent(id)}`);
+      if (er.ok) { const ed = await er.json(); (ed.cards || []).forEach(c => { if (c.image) enImages[c.id] = c.image; }); }
+    } catch {}
+  }
+  const specialAsset = { 'sm3.5': 'https://assets.tcgdex.net/en/sm/sm35/', 'sm7.5': 'https://assets.tcgdex.net/en/sm/sm75/' }[id];
+  const cards = (d.cards || []).map(c => ({ id: c.id, name: c.name, rarity: c.rarity || 'Commune', image: c.image || enImages[c.id] || (specialAsset ? specialAsset + c.localId : null), hp: c.hp, types: c.types || [], setId: id, setName: d.name, localId: c.localId }));
   bySet.set(id, cards); cards.forEach(c => byId.set(c.id, c));
   return cards;
 }
