@@ -12,7 +12,7 @@ async function putPlayer(p){p.score=score(p.state);p.updated_at=new Date().toISO
 async function getOffers(){return SB?sb('offers','GET',null,'?select=*&order=created_at.desc'):local.offers}
 async function putOffer(o){if(SB){const a=await sb('offers','POST',o,'?on_conflict=id');return a[0]}const i=local.offers.findIndex(x=>x.id===o.id);i<0?local.offers.unshift(o):local.offers[i]=o;saveLocal();return o}
 const hash=(p,s)=>crypto.scryptSync(p,s,32).toString('hex');
-const sessions=new Map();
+const SECRET=KEY||process.env.ADMIN_CODE||'princyx';const mkToken=u=>Buffer.from(u).toString('base64url')+'.'+crypto.createHmac('sha256',SECRET).update(u).digest('base64url');const readToken=t=>{try{const[u,sig]=t.split('.');const name=Buffer.from(u,'base64url').toString();return crypto.timingSafeEqual(Buffer.from(sig),Buffer.from(crypto.createHmac('sha256',SECRET).update(name).digest('base64url')))?name:null}catch{return null}};
 function newState(){return{coins:300,packs:{},collection:{},wishlist:[],lastDaily:0,streak:0,lastDraw:0,opened:0,quests:{},achievements:[],guild:null,team:[],season:0,discount:0,event:null}}
 function score(s){return Object.values(s.collection||{}).reduce((a,n)=>a+n,0)*10+(s.season||0)}
 function rank(r=''){r=r.toLowerCase();if(r.includes('hyper')||r.includes('secr'))return 7;if(r.includes('illustration spéciale')||r.includes('chromatique')||r.includes('rainbow'))return 6;if(r.includes('ultra')||r.includes('illustration'))return 5;if(r.includes('double')||r.includes(' ex')||r.endsWith('ex')||r.includes(' v'))return 4;if(r.includes('holo'))return 3;if(r.includes('rare'))return 2;if(r.includes('peu'))return 1;return 0}
@@ -22,7 +22,7 @@ async function drawPack(setId,type){const cards=await ensureSet(setId);const poo
 function publicState(p){return{username:p.username,state:p.state,score:score(p.state)}}
 function send(res,code,obj){res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(obj))}
 async function body(req){let s='';for await(const c of req)s+=c;return s?JSON.parse(s):{}}
-async function auth(req){const t=(req.headers.authorization||'').replace('Bearer ','');const u=sessions.get(t);return u?getPlayer(u):null}
+async function auth(req){const t=(req.headers.authorization||'').replace('Bearer ','');const u=readToken(t);return u?getPlayer(u):null}
 const server=http.createServer(async(req,res)=>{try{
  const url=new URL(req.url,'http://x');
  if(url.pathname.startsWith('/api/')){
@@ -30,8 +30,8 @@ const server=http.createServer(async(req,res)=>{try{
   if(url.pathname==='/api/cards'){const q=(url.searchParams.get('q')||'').toLowerCase(),set=url.searchParams.get('set');let a=set?await ensureSet(set):CARDS;if(q)a=a.filter(c=>c.name.toLowerCase().includes(q));return send(res,200,{cards:a.slice(0,300)})}
   if(url.pathname==='/api/leaderboard'){const ps=await getPlayers();return send(res,200,{players:ps.map(p=>({username:p.username,score:score(p.state),cards:Object.keys(p.state.collection||{}).length,guild:p.state.guild})).sort((a,b)=>b.score-a.score).slice(0,100)})}
   const b=req.method==='POST'?await body(req):{};
-  if(url.pathname==='/api/register'){const u=String(b.username||'').trim();if(u.length<3||String(b.password||'').length<6)return send(res,400,{error:'Pseudo 3+ et mot de passe 6+'});if(await getPlayer(u))return send(res,409,{error:'Pseudo déjà pris'});const salt=crypto.randomBytes(16).toString('hex');const p={username:u,salt,pass_hash:hash(b.password,salt),state:newState()};await putPlayer(p);const t=crypto.randomBytes(32).toString('hex');sessions.set(t,u);return send(res,200,{token:t,...publicState(p)})}
-  if(url.pathname==='/api/login'){const p=await getPlayer(String(b.username||''));if(!p||hash(String(b.password||''),p.salt)!==p.pass_hash)return send(res,401,{error:'Identifiants incorrects'});const t=crypto.randomBytes(32).toString('hex');sessions.set(t,p.username);return send(res,200,{token:t,...publicState(p)})}
+  if(url.pathname==='/api/register'){const u=String(b.username||'').trim();if(u.length<3||String(b.password||'').length<6)return send(res,400,{error:'Pseudo 3+ et mot de passe 6+'});if(await getPlayer(u))return send(res,409,{error:'Pseudo déjà pris'});const salt=crypto.randomBytes(16).toString('hex');const p={username:u,salt,pass_hash:hash(b.password,salt),state:newState()};await putPlayer(p);const t=mkToken(u);return send(res,200,{token:t,...publicState(p)})}
+  if(url.pathname==='/api/login'){const p=await getPlayer(String(b.username||''));if(!p||hash(String(b.password||''),p.salt)!==p.pass_hash)return send(res,401,{error:'Identifiants incorrects'});const t=mkToken(p.username);return send(res,200,{token:t,...publicState(p)})}
   const p=await auth(req);if(!p)return send(res,401,{error:'Connecte-toi'});const s=p.state;
   if(url.pathname==='/api/me')return send(res,200,publicState(p));
   if(url.pathname==='/api/daily'){const now=Date.now();if(now-s.lastDaily<20*3600e3)return send(res,400,{error:'Quotidien déjà récupéré'});s.streak=(now-s.lastDaily<48*3600e3)?s.streak+1:1;s.lastDaily=now;const types=['Feu','Eau','Plante','Électrik','Psy','Combat','Obscurité','Métal','Dragon','Fée','Incolore'];const type=types[new Date().getDate()%types.length];const set=pick(SETS).id;s.coins+=175;s.packs[set]=(s.packs[set]||0)+2;s.packs[set+'|'+type]=(s.packs[set+'|'+type]||0)+1;await putPlayer(p);return send(res,200,{message:`+175 pièces, 2 boosters + 1 booster ${type} (série ${s.streak})`,...publicState(p)})}
@@ -52,4 +52,4 @@ const server=http.createServer(async(req,res)=>{try{
  let file=url.pathname==='/'?'/index.html':url.pathname;const fp=path.join(ROOT,'public',file);if(!fp.startsWith(path.join(ROOT,'public'))||!fs.existsSync(fp)){res.writeHead(404);return res.end('404')}res.writeHead(200,{'Content-Type':fp.endsWith('.html')?'text/html; charset=utf-8':'text/plain'});fs.createReadStream(fp).pipe(res);
 }catch(e){send(res,500,{error:e.message})}});
 fetch('https://api.tcgdex.net/v2/fr/sets').then(r=>r.json()).then(a=>{const known=new Set(SETS.map(s=>s.id));a.forEach(s=>{if(!known.has(s.id))SETS.push({id:s.id,name:s.name,logo:s.logo,count:s.cardCount?.total})});console.log('sets',SETS.length)}).catch(()=>{});
-server.listen(PORT,()=>console.log('Princyx online on',PORT,'supabase',!!SB));
+if(require.main===module)server.listen(PORT,()=>console.log('Princyx online on',PORT,'supabase',!!SB));module.exports=server;
