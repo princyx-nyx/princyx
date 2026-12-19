@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: princyx
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: SUPABASE_URL
+        value: https://krguvacgtlhbrduxuuwe.supabase.co
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: ADMIN_CODE
+        sync: false
