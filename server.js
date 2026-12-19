@@ -2,7 +2,7 @@ const http=require('http'),fs=require('fs'),path=require('path'),crypto=require(
 const PORT=process.env.PORT||3000, ROOT=__dirname;
 const catalog=JSON.parse(fs.readFileSync(path.join(ROOT,'data/catalog.json'),'utf8'));
 let SETS=catalog.sets, CARDS=catalog.cards; const byId=new Map(CARDS.map(c=>[c.id,c])); const bySet=new Map(); CARDS.forEach(c=>{(bySet.get(c.setId)||bySet.set(c.setId,[]).get(c.setId)).push(c)});
-const SB=process.env.SUPABASE_URL, KEY=process.env.SUPABASE_SERVICE_ROLE_KEY;
+const SB=process.env.SUPABASE_URL||process.env.NEXT_PUBLIC_SUPABASE_URL, KEY=process.env.SUPABASE_SERVICE_ROLE_KEY||process.env.SUPABASE_SECRET_KEY;
 const localFile=path.join(ROOT,'data/local-db.json'); let local={players:[],offers:[]}; try{local=JSON.parse(fs.readFileSync(localFile))}catch{}
 const saveLocal=()=>{if(!SB)fs.writeFileSync(localFile,JSON.stringify(local))};
 async function sb(table,method='GET',body,query=''){const r=await fetch(`${SB}/rest/v1/${table}${query}`,{method,headers:{apikey:KEY,Authorization:`Bearer ${KEY}`,'Content-Type':'application/json',Prefer:'return=representation,resolution=merge-duplicates'},body:body?JSON.stringify(body):undefined});const t=await r.text();if(!r.ok)throw new Error('Supabase '+r.status+' '+t.slice(0,200));return t?JSON.parse(t):[]}
