@@ -1,39 +1,2159 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Princyx — Jeu TCG en ligne</title><style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#10142b;color:#fff}header{position:sticky;top:0;background:#171d3d;padding:12px;display:flex;gap:10px;align-items:center;z-index:5}main{max-width:1200px;margin:auto;padding:16px 16px 90px}.card{background:#1d2450;border-radius:18px;padding:16px;margin:12px 0}button{background:#ff5a2a;color:white;border:0;border-radius:12px;padding:11px 14px;font-weight:700;cursor:pointer}button.alt{background:#39438a}input,select{padding:11px;border-radius:10px;border:1px solid #555;background:#fff;color:#111;max-width:100%}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}.poke{background:#252d63;border-radius:14px;padding:10px}.poke img{width:100%;aspect-ratio:.72;object-fit:contain;background:#333;border-radius:10px}nav{position:fixed;bottom:0;left:0;right:0;background:#171d3d;display:flex;overflow:auto}nav button{flex:1;background:none;border-radius:0;padding:14px 6px}.hidden{display:none}.toast{position:fixed;top:70px;right:12px;background:#fff;color:#111;padding:14px;border-radius:12px;max-width:320px;touch-action:none}.badge{background:#ffd21f;color:#111;border-radius:99px;padding:2px 8px;font-weight:800}body.desktop main{max-width:1400px}body.mobile main{max-width:520px}@media(max-width:700px){.grid{grid-template-columns:repeat(3,1fr);gap:8px}.poke{font-size:12px;padding:6px}}
-</style></head><body><header><b>🎴 Princyx</b><span id="who"></span><span id="coins"></span><span style="flex:1"></span><button class="alt" onclick="toggleView()">📐 Mobile/Ordi</button><button class="alt" onclick="loadMe()">🔄</button></header><main>
-<section id="auth" class="card"><h1>Princyx</h1><p>Fangame non officiel et gratuit. Crée ton compte, ouvre des boosters, collectionne les vraies cartes françaises et affronte de vrais joueurs.</p><input id="u" placeholder="Pseudo"> <input id="pw" type="password" placeholder="Mot de passe"> <button onclick="auth('register')">Créer un compte</button> <button class="alt" onclick="auth('login')">Se connecter</button><p id="err"></p></section>
-<div id="app" class="hidden">
-<section data-page="home"><div class="card"><h2>Accueil</h2><button onclick="act('/api/daily')">🎁 Quotidien</button> <button onclick="draw()">🔮 Pioche mystère</button> <button class="alt" onclick="tutorial()">🎓 Tutoriel</button><div id="packs"></div></div><div id="reveal" class="grid"></div></section>
-<section data-page="shop" class="hidden"><div class="card"><h2>Boutique</h2><input id="searchSet" placeholder="Rechercher une extension" oninput="renderSets()"><div id="sets" class="grid"></div></div></section>
-<section data-page="collection" class="hidden"><div class="card"><h2>Collection / Album</h2><input id="searchCard" placeholder="Rechercher une carte" oninput="renderCollection()"> <button onclick="if(confirm('Vendre tous les doublons ?'))act('/api/sell')">Vendre les doublons</button><div id="collection" class="grid"></div></div></section>
-<section data-page="arena" class="hidden"><div class="card"><h2>Arène — vrais joueurs</h2><div id="board"></div><h3>Duel / Échange</h3><input id="to" placeholder="Pseudo du joueur"> <input id="give" placeholder="ID carte que tu donnes"> <input id="want" placeholder="ID carte voulue"> <button onclick="offer('trade')">Proposer un échange</button> <button onclick="offer('duel')">Défier en duel</button><div id="offers"></div></div><div class="card"><h2>Guildes</h2><div id="guilds"></div><input id="guildName" placeholder="Nom de guilde"> <button onclick="guild('create')">Créer (50 000)</button> <button onclick="guild('join')">Rejoindre (2 000)</button></div></section>
-<section data-page="profile" class="hidden"><div class="card"><h2>Profil, quêtes et succès</h2><div id="profile"></div><button onclick="tutorial()">Relancer le tutoriel</button></div><div class="card"><h2>ADM</h2><input id="admCode" type="password" placeholder="Code ADM"> <input id="admAmount" type="number" value="1000"> <select id="admSet"></select><br><br><button onclick="adm('coins')">+ Pièces</button> <button onclick="adm('packs')">+ Boosters</button> <button onclick="adm('resetTimers')">Réinitialiser délais</button></div></section>
-</div><p style="opacity:.7">Données et images françaises via TCGdex. Non affilié à Nintendo / The Pokémon Company.</p></main>
-<nav id="nav" class="hidden"><button onclick="page('home')">🏠 Accueil</button><button onclick="page('shop')">🛒 Boutique</button><button onclick="page('collection')">📖 Collection</button><button onclick="page('arena')">⚔️ Arène</button><button onclick="page('profile')">👤 Profil</button></nav>
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Princyx — Jeu TCG en ligne</title>
+<meta name="description" content="Princyx, fangame TCG non officiel et gratuit : ouvre des boosters, collectionne les vraies cartes françaises, rejoins une guilde et échange avec de vrais joueurs.">
+<style>
+:root{
+  --bg:#0b0e26; --bg2:#141a42; --panel:#1a2060; --panel2:#232b73; --panel3:#2b357f;
+  --ink:#f4f6ff; --muted:#aab3e8; --faint:#7c86c4; --yellow:#ffcb05; --yellow2:#ffe066;
+  --blue:#2a75bb; --violet:#7b5cff; --pink:#ff5ca8; --green:#2ee6a8; --red:#ff5a6e;
+  --orange:#ff8a3d; --line:rgba(160,175,255,.22); --radius:18px;
+  --shadow:0 14px 34px rgba(0,0,0,.42);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scroll-behavior:smooth}
+body{
+  margin:0;color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:
+    radial-gradient(900px 520px at 85% -10%,rgba(123,92,255,.42),transparent 60%),
+    radial-gradient(760px 480px at -10% 12%,rgba(42,117,187,.38),transparent 60%),
+    radial-gradient(620px 420px at 50% 115%,rgba(255,92,168,.18),transparent 60%),
+    linear-gradient(180deg,#0d1233,var(--bg) 340px);
+  min-height:100vh;
+}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit}
+img{max-width:100%}
+.hidden{display:none!important}
+.muted{color:var(--muted)} .faint{color:var(--faint)} .small{font-size:.86rem}
+.yellow{color:var(--yellow)} .green{color:var(--green)} .red{color:var(--red)}
+b,strong{color:#fff}
+
+/* ---------- Header ---------- */
+header#topbar{
+  position:sticky;top:0;z-index:50;
+  background:linear-gradient(90deg,rgba(13,17,51,.96),rgba(32,28,92,.96));
+  backdrop-filter:blur(10px);border-bottom:2px solid rgba(255,203,5,.55);
+  box-shadow:0 8px 24px rgba(0,0,0,.35);
+}
+.topbar-in{max-width:1240px;margin:auto;display:flex;align-items:center;gap:10px;padding:9px 14px;flex-wrap:wrap}
+body.view-mobile .topbar-in{max-width:600px}
+.logo{display:flex;align-items:center;gap:9px;font-weight:900;font-size:1.32rem;letter-spacing:.2px;color:#fff;text-decoration:none}
+.logo .ball{width:30px;height:30px;border-radius:50%;flex:none;position:relative;
+  background:linear-gradient(180deg,#ee1515 0 46%,#222 46% 54%,#fff 54% 100%);
+  border:2px solid #141414;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+.logo .ball::after{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;border-radius:50%;
+  background:#fff;border:2px solid #141414;transform:translate(-50%,-50%)}
+.logo em{font-style:normal;color:var(--yellow)}
+.pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.09);
+  border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-weight:800;font-size:.92rem;white-space:nowrap}
+.pill.coins{color:var(--yellow);border-color:rgba(255,203,5,.5);background:rgba(255,203,5,.12)}
+.pill.who{color:#fff}
+.spacer{flex:1}
+.iconbtn{background:rgba(255,255,255,.1);color:#fff;border:1px solid var(--line);border-radius:12px;
+  padding:8px 11px;font-weight:800;transition:.15s}
+.iconbtn:hover{background:rgba(255,255,255,.2)}
+.iconbtn.spinning .spin{display:inline-block;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- Layout ---------- */
+main{max-width:1240px;margin:auto;padding:16px 14px 104px}
+body.view-mobile main{max-width:600px}
+body.view-mobile .cols2{grid-template-columns:1fr!important}
+body.view-mobile .cols3{grid-template-columns:1fr!important}
+body.view-mobile .cardgrid{grid-template-columns:repeat(3,1fr)!important;gap:8px!important}
+body.view-mobile .setgrid{grid-template-columns:repeat(2,1fr)!important}
+body.view-mobile .statgrid{grid-template-columns:repeat(2,1fr)!important}
+body.view-mobile .achgrid{grid-template-columns:1fr!important}
+body.view-desktop .cardgrid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}
+.panel{background:linear-gradient(165deg,rgba(43,53,127,.92),rgba(24,30,82,.94));
+  border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:14px 0;box-shadow:var(--shadow)}
+.panel h2{margin:0 0 10px;font-size:1.22rem}
+.panel h3{margin:14px 0 8px;font-size:1.02rem}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:820px){.cols2,.cols3{grid-template-columns:1fr}}
+.hero{position:relative;overflow:hidden;border-radius:22px;padding:22px;margin:6px 0 14px;
+  background:linear-gradient(120deg,#1d2a7a,#4b2a9e 55%,#8a2a7a);border:1px solid rgba(255,203,5,.45);box-shadow:var(--shadow)}
+.hero::after{content:"🎴";position:absolute;right:6px;top:-24px;font-size:9.5rem;opacity:.16;transform:rotate(14deg);pointer-events:none}
+.hero h1{margin:0 0 6px;font-size:1.7rem;line-height:1.15}
+.hero p{margin:4px 0;color:#dbe1ff;max-width:640px}
+.chiprow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:rgba(0,0,0,.28);border:1px solid var(--line);
+  border-radius:999px;padding:5px 12px;font-weight:700;font-size:.9rem}
+.chip.gold{color:var(--yellow);border-color:rgba(255,203,5,.6)}
+.banner{border-radius:14px;padding:12px 14px;margin:10px 0;font-weight:700;
+  background:linear-gradient(90deg,rgba(255,203,5,.2),rgba(255,92,168,.18));border:1px solid rgba(255,203,5,.55)}
+.banner.blue{background:linear-gradient(90deg,rgba(42,117,187,.35),rgba(123,92,255,.3));border-color:rgba(140,170,255,.55)}
+
+/* ---------- Buttons & forms ---------- */
+.btn{background:linear-gradient(180deg,var(--yellow2),var(--yellow));color:#231a00;border:0;border-radius:13px;
+  padding:11px 17px;font-weight:900;box-shadow:0 5px 0 #b98f00,0 10px 18px rgba(0,0,0,.35);transition:.12s}
+.btn:hover{filter:brightness(1.06)} .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #b98f00}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.alt{background:linear-gradient(180deg,#3d4bb3,#2a358a);color:#fff;box-shadow:0 5px 0 #1a2060,0 10px 18px rgba(0,0,0,.3)}
+.btn.alt:active{box-shadow:0 2px 0 #1a2060}
+.btn.ghost{background:rgba(255,255,255,.08);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btn.danger{background:linear-gradient(180deg,#ff7a8a,#e83a52);color:#fff;box-shadow:0 5px 0 #8f1d2f}
+.btn.green{background:linear-gradient(180deg,#4df0bb,#17c98a);color:#04301f;box-shadow:0 5px 0 #0b7a52}
+.btn.small{padding:7px 12px;border-radius:10px;font-size:.9rem}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+input[type=text],input[type=password],input[type=number],input[type=search],select,textarea{
+  background:#0e1338;color:#fff;border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;outline:none;max-width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--yellow)}
+input::placeholder{color:var(--faint)}
+label.f{display:block;font-weight:800;margin:12px 0 6px;color:var(--muted);font-size:.92rem}
+.qty{display:inline-flex;align-items:center;gap:0;background:#0e1338;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.qty button{background:rgba(255,255,255,.1);color:#fff;border:0;width:38px;height:42px;font-size:1.15rem;font-weight:900}
+.qty button:hover{background:rgba(255,255,255,.22)}
+.qty input{width:64px;text-align:center;border:0;background:transparent;padding:9px 2px;font-weight:900}
+.quickrow{display:inline-flex;gap:6px;flex-wrap:wrap}
+.quick{background:rgba(255,255,255,.09);border:1px solid var(--line);color:#fff;border-radius:999px;padding:6px 12px;font-weight:800}
+.quick:hover,.quick.on{background:var(--yellow);color:#231a00;border-color:var(--yellow)}
+.typechip{background:rgba(255,255,255,.08);border:1.5px solid var(--line);color:#fff;border-radius:999px;padding:7px 13px;font-weight:800}
+.typechip.on{background:var(--yellow);color:#231a00;border-color:var(--yellow)}
+.searchbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.searchbar input[type=search],.searchbar input[type=text]{flex:1;min-width:180px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+.tab{background:rgba(255,255,255,.08);border:1.5px solid var(--line);color:#fff;border-radius:999px;padding:9px 17px;font-weight:900}
+.tab.on{background:var(--yellow);color:#231a00;border-color:var(--yellow)}
+.progress{height:12px;background:rgba(0,0,0,.4);border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+.progress>i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--blue),var(--violet),var(--pink));transition:width .5s}
+.progress.gold>i{background:linear-gradient(90deg,#ff9d05,var(--yellow))}
+.quest{display:flex;gap:12px;align-items:center;background:rgba(0,0,0,.22);border:1px solid var(--line);
+  border-radius:14px;padding:11px 13px;margin:8px 0}
+.quest .grow{flex:1;min-width:0}
+.quest.done{border-color:rgba(46,230,168,.6)}
+.reward{font-weight:900;color:var(--yellow);white-space:nowrap;text-align:right;font-size:.92rem}
+.empty{text-align:center;color:var(--muted);padding:26px 12px;border:1.5px dashed var(--line);border-radius:14px}
+.empty .big{font-size:2.4rem;display:block;margin-bottom:6px}
+
+/* ---------- Cards ---------- */
+.cardgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:13px}
+@media(max-width:700px){.cardgrid{grid-template-columns:repeat(3,1fr);gap:8px}}
+.poke{position:relative;background:linear-gradient(170deg,#2a3380,#1a2060);border:1.5px solid var(--line);
+  border-radius:15px;padding:8px;cursor:pointer;transition:transform .15s,border-color .15s;text-align:left;color:var(--ink);width:100%}
+.poke:hover{transform:translateY(-3px);border-color:rgba(255,203,5,.75)}
+.poke .nm{font-weight:900;font-size:.92rem;margin-top:7px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.poke .sub{color:var(--muted);font-size:.8rem;line-height:1.35}
+.countbadge{position:absolute;top:6px;right:6px;z-index:3;background:var(--yellow);color:#231a00;
+  font-weight:900;border-radius:999px;padding:2px 9px;font-size:.85rem;box-shadow:0 3px 8px rgba(0,0,0,.45)}
+.heartbadge{position:absolute;top:6px;left:6px;z-index:3;font-size:1.05rem;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.teambadge{position:absolute;bottom:52px;left:6px;z-index:3;background:var(--violet);color:#fff;font-size:.72rem;
+  font-weight:900;border-radius:999px;padding:2px 8px}
+.cardimg{position:relative;width:100%;aspect-ratio:63/88;border-radius:10px;overflow:hidden;
+  background:linear-gradient(160deg,#39438a,#232b73);display:flex;align-items:center;justify-content:center}
+.cardimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .3s}
+.cardimg img.loaded{opacity:1}
+.cardimg .ph{padding:10px;text-align:center;color:#dbe1ff;font-weight:800;font-size:.85rem;line-height:1.35}
+.cardimg .ph .phball{font-size:1.9rem;display:block;margin-bottom:5px;opacity:.85}
+.cardimg.failed{background:linear-gradient(160deg,#4a3a8a,#2a2060)}
+.poke.missing .cardimg img{filter:grayscale(1) brightness(.55)}
+.poke.missing .nm,.poke.missing .sub{color:var(--faint)}
+.rar-common{border-color:rgba(180,190,220,.45)} .rar-uncommon{border-color:#3fae6a}
+.rar-rare{border-color:#3d9be9;box-shadow:0 0 12px rgba(61,155,233,.35)}
+.rar-holo{border-color:#b45cff;box-shadow:0 0 15px rgba(180,92,255,.5)}
+.rar-ultra{border-color:#ff8a3d;box-shadow:0 0 17px rgba(255,138,61,.55)}
+.rar-secret{border-color:var(--yellow);box-shadow:0 0 20px rgba(255,203,5,.7)}
+.newbadge{position:absolute;top:6px;left:6px;z-index:4;background:linear-gradient(90deg,#ff5ca8,#ff8a3d);color:#fff;
+  font-weight:900;font-size:.72rem;letter-spacing:.6px;border-radius:999px;padding:3px 9px;box-shadow:0 3px 9px rgba(0,0,0,.5)}
+
+/* ---------- Sac / sets ---------- */
+.packrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:rgba(0,0,0,.22);
+  border:1px solid var(--line);border-radius:15px;padding:11px 13px;margin:9px 0}
+.packrow .grow{flex:1;min-width:150px}
+.packlogo{width:86px;height:44px;object-fit:contain;flex:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))}
+.setgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:13px}
+@media(max-width:700px){.setgrid{grid-template-columns:repeat(2,1fr);gap:9px}}
+.setcard{background:linear-gradient(170deg,#2a3380,#1a2060);border:1.5px solid var(--line);border-radius:15px;
+  padding:13px;cursor:pointer;text-align:center;color:var(--ink);width:100%;transition:.15s}
+.setcard:hover{transform:translateY(-3px);border-color:rgba(255,203,5,.75)}
+.setcard.on{border-color:var(--yellow);box-shadow:0 0 0 2px var(--yellow),0 10px 22px rgba(0,0,0,.4)}
+.setcard img{height:52px;max-width:92%;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))}
+.setcard .nm{font-weight:900;margin-top:7px;line-height:1.2}
+.showcase-head{display:flex;align-items:center;gap:12px}
+.showcase-head img.logoimg{height:64px;max-width:46%;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.55))}
+.arrowbtn{flex:none;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);
+  background:rgba(255,255,255,.1);color:#fff;font-size:1.15rem;font-weight:900}
+.arrowbtn:hover{background:var(--yellow);color:#231a00}
+.featrow{display:flex;gap:12px;overflow-x:auto;padding:12px 2px 6px;scroll-snap-type:x mandatory}
+.featrow .poke{flex:0 0 138px;scroll-snap-align:start}
+.price{font-size:1.5rem;font-weight:900;color:var(--yellow)}
+.strike{text-decoration:line-through;color:var(--faint);font-weight:700}
+.offbadge{background:#e83a52;color:#fff;font-weight:900;border-radius:999px;padding:3px 10px;font-size:.85rem}
+
+/* ---------- Nav basse ---------- */
+nav#bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:50;
+  background:linear-gradient(180deg,rgba(26,32,96,.97),rgba(13,17,51,.99));
+  border-top:2px solid rgba(255,203,5,.55);box-shadow:0 -8px 24px rgba(0,0,0,.4);
+  padding-bottom:env(safe-area-inset-bottom)}
+.nav-in{max-width:760px;margin:auto;display:flex}
+body.view-mobile .nav-in{max-width:600px}
+.navbtn{flex:1;background:none;border:0;color:var(--muted);padding:9px 2px 8px;font-weight:800;font-size:.78rem;
+  position:relative;display:flex;flex-direction:column;align-items:center;gap:1px}
+.navbtn .ic{font-size:1.38rem;line-height:1.1}
+.navbtn.on{color:var(--yellow)}
+.navbtn.on::before{content:"";position:absolute;top:-2px;left:22%;right:22%;height:3px;border-radius:3px;background:var(--yellow)}
+.navbadge{position:absolute;top:3px;right:calc(50% - 26px);background:#e83a52;color:#fff;font-size:.7rem;font-weight:900;
+  min-width:20px;height:20px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0 5px;
+  box-shadow:0 3px 8px rgba(0,0,0,.5)}
+
+/* ---------- Toasts ---------- */
+#toasts{position:fixed;top:70px;right:12px;z-index:200;display:flex;flex-direction:column;gap:9px;
+  width:min(350px,calc(100vw - 24px));pointer-events:none}
+.toast{pointer-events:auto;display:flex;gap:9px;align-items:flex-start;background:linear-gradient(160deg,#fff8dd,#fff);
+  color:#221c05;border-radius:15px;padding:12px 13px;font-weight:700;box-shadow:0 14px 30px rgba(0,0,0,.45);
+  border-left:6px solid var(--yellow);touch-action:pan-y;cursor:grab;animation:toastin .28s ease}
+.toast.error{background:linear-gradient(160deg,#ffe3e7,#fff);border-left-color:#e83a52;color:#4a0d18}
+.toast.success{border-left-color:#17c98a}
+.toast .tx{flex:1;line-height:1.35}
+.toast .x{background:rgba(0,0,0,.08);border:0;border-radius:50%;width:26px;height:26px;flex:none;font-weight:900;color:inherit}
+@keyframes toastin{from{opacity:0;transform:translateX(46px)}to{opacity:1;transform:none}}
+.toast.out{transition:.25s;opacity:0}
+
+/* ---------- Modales ---------- */
+.overlay{position:fixed;inset:0;z-index:120;background:rgba(5,7,26,.78);backdrop-filter:blur(4px);
+  display:flex;align-items:center;justify-content:center;padding:14px;overflow-y:auto}
+.modal{background:linear-gradient(165deg,#2b357f,#181f5c);border:1.5px solid var(--line);border-radius:22px;
+  width:100%;max-width:560px;max-height:calc(100vh - 28px);overflow-y:auto;padding:20px;box-shadow:var(--shadow);
+  animation:pop .22s ease;position:relative}
+.modal.wide{max-width:880px}
+@keyframes pop{from{opacity:0;transform:scale(.94) translateY(12px)}to{opacity:1;transform:none}}
+.modal .closex{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:50%;z-index:5;
+  background:rgba(0,0,0,.35);color:#fff;border:1px solid var(--line);font-weight:900;font-size:1rem}
+.modal h2{margin:0 34px 8px 0}
+.detail-flex{display:flex;gap:18px;flex-wrap:wrap}
+.detail-flex .bigimg{flex:0 0 min(250px,72vw);margin:auto}
+.detail-flex .infos{flex:1;min-width:210px}
+.kv{display:flex;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px dashed rgba(160,175,255,.25)}
+.kv span:first-child{color:var(--muted);font-weight:700}
+
+/* ---------- Ouverture ---------- */
+#openOverlay{z-index:150;background:radial-gradient(700px 500px at 50% 30%,rgba(123,92,255,.5),rgba(5,7,26,.92) 70%)}
+.packvisual{width:min(250px,66vw);aspect-ratio:63/92;margin:8px auto;position:relative;border-radius:16px;
+  background:linear-gradient(165deg,#2a75bb,#4b2a9e 55%,#8a2a7a);border:3px solid var(--yellow);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;
+  box-shadow:0 24px 50px rgba(0,0,0,.6),0 0 44px rgba(255,203,5,.35);animation:floaty 2.2s ease-in-out infinite}
+.packvisual::before,.packvisual::after{content:"";position:absolute;left:0;right:0;height:16px;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 8px,transparent 8px 16px)}
+.packvisual::before{top:0;border-radius:14px 14px 0 0}.packvisual::after{bottom:0;border-radius:0 0 14px 14px}
+.packvisual img{max-width:88%;max-height:110px;object-fit:contain;filter:drop-shadow(0 5px 9px rgba(0,0,0,.6))}
+.packvisual .pt{font-weight:900;font-size:1.12rem;line-height:1.25}
+@keyframes floaty{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-11px) rotate(1deg)}}
+.packvisual.tearing{animation:tear .75s ease forwards}
+@keyframes tear{25%{transform:rotate(-4deg) scale(1.05)}55%{transform:rotate(5deg) scale(1.1)}
+  100%{transform:scale(1.7) rotate(9deg);opacity:0;filter:blur(3px)}}
+.flipwrap{width:min(285px,74vw);margin:6px auto;perspective:1100px}
+.flipinner{position:relative;width:100%;aspect-ratio:63/88;transform-style:preserve-3d;transition:transform .65s cubic-bezier(.3,.7,.3,1.15)}
+.flipinner.flipped{transform:rotateY(180deg)}
+.flipface{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:15px;overflow:hidden}
+.flipface.back{transform:rotateY(180deg)}
+.flipface .cardimg{height:100%;aspect-ratio:auto;border-radius:15px}
+.cardback{width:100%;height:100%;border-radius:15px;border:4px solid var(--yellow);position:relative;overflow:hidden;
+  background:radial-gradient(circle at 50% 42%,#3d6fd1,#1d3a8a 62%,#12245c);
+  display:flex;align-items:center;justify-content:center}
+.cardback .ball2{width:44%;aspect-ratio:1;border-radius:50%;border:5px solid #141414;position:relative;
+  background:linear-gradient(180deg,#ee1515 0 46%,#222 46% 54%,#fff 54% 100%);box-shadow:0 12px 26px rgba(0,0,0,.55)}
+.cardback .ball2::after{content:"";position:absolute;left:50%;top:50%;width:26%;aspect-ratio:1;border-radius:50%;
+  background:#fff;border:4px solid #141414;transform:translate(-50%,-50%)}
+.cardback .cb-t{position:absolute;top:7%;left:0;right:0;text-align:center;font-weight:900;letter-spacing:2px;color:var(--yellow);
+  text-shadow:0 2px 0 #7a5c00,0 4px 10px rgba(0,0,0,.6)}
+.cardback .cb-b{position:absolute;bottom:6%;left:0;right:0;text-align:center;font-weight:900;color:#dbe1ff;letter-spacing:1px}
+.reveal-meta{text-align:center;margin:10px 0 2px}
+.reveal-meta .rn{font-size:1.35rem;font-weight:900}
+.bilan-best{border:2.5px solid var(--yellow)!important;box-shadow:0 0 22px rgba(255,203,5,.75)}
+.drawbacks{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.drawback{width:104px;aspect-ratio:63/88;border:0;padding:0;background:none;cursor:pointer;transition:.18s;border-radius:12px}
+.drawback:hover{transform:translateY(-9px) rotate(-2deg)}
+.drawback .cardback{border-width:3px}
+.drawback.picked{outline:4px solid var(--yellow);transform:translateY(-9px) scale(1.05)}
+@media(max-width:560px){.drawback{width:17vw;min-width:56px}}
+
+/* ---------- Tutoriel ---------- */
+#tutoOverlay{z-index:180}
+.tuto{text-align:center}
+.tuto .tic{font-size:4rem;line-height:1.15}
+.tuto h2{margin:8px 0}
+.tuto p{color:#dbe1ff;line-height:1.55;min-height:72px}
+.dots{display:flex;gap:7px;justify-content:center;margin:14px 0}
+.dots i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.28)}
+.dots i.on{background:var(--yellow);transform:scale(1.3)}
+
+/* ---------- Auth ---------- */
+#authWrap{max-width:520px;margin:4vh auto 40px;padding:0 14px}
+.authcard{background:linear-gradient(165deg,rgba(43,53,127,.96),rgba(20,26,78,.97));border:1.5px solid rgba(255,203,5,.5);
+  border-radius:26px;padding:28px 24px;box-shadow:var(--shadow);text-align:center}
+.authcard .biglogo{font-size:2.6rem;font-weight:900;color:#fff}
+.authcard .biglogo em{font-style:normal;color:var(--yellow)}
+.authcard input{width:100%;margin:7px 0;padding:14px}
+.authcard .btn{width:100%;padding:14px;font-size:1.05rem;margin-top:10px}
+.autherr{background:rgba(232,58,82,.18);border:1px solid #e83a52;color:#ffd7dd;border-radius:12px;
+  padding:11px 13px;font-weight:700;margin-top:12px;text-align:left}
+.authtabs{display:flex;background:rgba(0,0,0,.32);border-radius:14px;padding:5px;margin:18px 0 8px}
+.authtabs button{flex:1;background:none;border:0;color:var(--muted);font-weight:900;padding:10px;border-radius:10px}
+.authtabs button.on{background:var(--yellow);color:#231a00}
+
+/* ---------- Profil / divers ---------- */
+.avatar{width:76px;height:76px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+  font-size:2.1rem;font-weight:900;color:#231a00;background:linear-gradient(145deg,var(--yellow2),#ff9d05);
+  border:3px solid #fff;box-shadow:0 10px 22px rgba(0,0,0,.45)}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:11px}
+.stat{background:rgba(0,0,0,.24);border:1px solid var(--line);border-radius:14px;padding:13px;text-align:center}
+.stat .v{font-size:1.42rem;font-weight:900;color:#fff}
+.stat .l{color:var(--muted);font-size:.84rem;font-weight:700;margin-top:2px}
+.achgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:11px}
+.ach{background:rgba(0,0,0,.24);border:1.5px solid var(--line);border-radius:15px;padding:13px}
+.ach.done{border-color:rgba(255,203,5,.85);background:linear-gradient(160deg,rgba(255,203,5,.2),rgba(255,92,168,.13))}
+.ach.locked{opacity:.62;filter:grayscale(.55)}
+.ach .at{font-weight:900}
+table.lb{width:100%;border-collapse:collapse}
+table.lb th,table.lb td{padding:8px 7px;text-align:left;border-bottom:1px solid rgba(160,175,255,.18)}
+table.lb th{color:var(--muted);font-size:.85rem}
+table.lb tr.me td{background:rgba(255,203,5,.15);font-weight:900}
+.medal{font-size:1.08rem}
+.teamslots{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.teamslot{background:rgba(0,0,0,.24);border:1.5px dashed var(--line);border-radius:15px;padding:10px;text-align:center;min-height:150px}
+.teamslot.filled{border-style:solid}
+.guildrow,.offerrow{display:flex;gap:11px;align-items:center;flex-wrap:wrap;background:rgba(0,0,0,.22);
+  border:1px solid var(--line);border-radius:14px;padding:11px 13px;margin:8px 0}
+.guildrow .grow,.offerrow .grow{flex:1;min-width:160px}
+.mini-card{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);
+  border:1px solid var(--line);border-radius:12px;padding:5px 11px 5px 5px;font-weight:800}
+.mini-card .cardimg{width:34px;border-radius:6px}
+.tierrow{display:flex;gap:9px;flex-wrap:wrap;margin:10px 0}
+.tier{border:1.5px solid var(--line);border-radius:13px;padding:8px 13px;font-weight:900;background:rgba(0,0,0,.24);color:var(--muted)}
+.tier.got{color:#231a00;background:linear-gradient(180deg,var(--yellow2),var(--yellow));border-color:var(--yellow)}
+.admgrid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+@media(max-width:640px){.admgrid{grid-template-columns:1fr}}
+.admbox{background:rgba(0,0,0,.26);border:1px solid var(--line);border-radius:15px;padding:13px}
+.admbox h3{margin:0 0 9px}
+.admbox input,.admbox select{width:100%;margin:5px 0}
+footer{max-width:1240px;margin:auto;padding:0 14px 118px;color:var(--faint);font-size:.85rem;text-align:center}
+body.view-mobile footer{max-width:600px}
+.countdown{font-variant-numeric:tabular-nums;font-weight:900;color:var(--yellow)}
+.spin-slow{display:inline-block;animation:spin 1.1s linear infinite}
+</style>
+</head>
+<body>
+<header id="topbar" class="hidden">
+  <div class="topbar-in">
+    <a class="logo" href="#" data-act="go" data-page="home"><span class="ball"></span>Princ<em>yx</em></a>
+    <span class="pill who" id="hWho">👤 …</span>
+    <span class="pill coins" id="hCoins">🪙 0</span>
+    <span class="pill" id="hPacks" title="Boosters dans ton sac">🎒 0</span>
+    <span class="pill" id="hCards" title="Cartes différentes / total">🃏 0</span>
+    <span class="spacer"></span>
+    <button class="iconbtn" id="refreshBtn" data-act="refresh" title="Rafraîchir">🔄 <span class="spin hidden">⏳</span></button>
+    <button class="iconbtn" id="viewBtn" data-act="toggle-view" title="Basculer affichage mobile / ordinateur">📐 <span id="viewLbl">Mobile</span></button>
+  </div>
+</header>
+
+<div id="authWrap" class="hidden"></div>
+
+<main id="app" class="hidden">
+  <section data-page="home" id="page-home"></section>
+  <section data-page="shop" id="page-shop" class="hidden"></section>
+  <section data-page="collection" id="page-collection" class="hidden"></section>
+  <section data-page="arena" id="page-arena" class="hidden"></section>
+  <section data-page="profile" id="page-profile" class="hidden"></section>
+</main>
+<footer id="foot" class="hidden">Princyx — fangame non officiel et gratuit, sans affiliation avec Nintendo, Game Freak ou The Pokémon Company.<br>
+Données et images des cartes françaises via TCGdex. Tes cartes et ta progression sont sauvegardées en ligne sur ton compte.</footer>
+
+<nav id="bottomnav" class="hidden"><div class="nav-in" id="navIn"></div></nav>
+<div id="toasts" aria-live="polite"></div>
+<div id="modalRoot"></div>
+<div id="overlayRoot"></div>
+
 <script>
-let token=localStorage.token,me=null,sets=[],catalogCards={};
-const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function toast(m){let d=document.createElement('div');d.className='toast';d.textContent=m+'  (balayer pour fermer)';let x;d.onpointerdown=e=>x=e.clientX;d.onpointerup=e=>{if(Math.abs(e.clientX-x)>50)d.remove()};d.onclick=()=>d.remove();document.body.append(d);setTimeout(()=>d.remove(),6000)}
-async function api(p,b){let r=await fetch(p,{method:b?'POST':'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:b?JSON.stringify(b):undefined});let d=await r.json();if(!r.ok)throw Error(d.error||'Erreur');return d}
-async function auth(kind){try{let d=await api('/api/'+kind,{username:$('u').value,password:$('pw').value});token=d.token;localStorage.token=token;me=d;start();if(kind==='register')tutorial()}catch(e){$('err').textContent=e.message}}
-async function start(){$('auth').classList.add('hidden');$('app').classList.remove('hidden');$('nav').classList.remove('hidden');sets=(await api('/api/catalog')).sets;renderSets();render();loadBoard()}
-async function loadMe(){if(!token)return;try{me=await api('/api/me');start()}catch{}}
-function render(){$('who').textContent=me.username;$('coins').innerHTML='🪙 '+me.state.coins.toLocaleString('fr');let p=Object.entries(me.state.packs);$('packs').innerHTML='<h3>🎒 Mon sac</h3>'+(p.length?p.map(([k,n])=>`<div class="card"><b>${esc(k)}</b> <span class="badge">×${n}</span> <input type="number" id="q-${CSS.escape(k)}" value="1" min="1" max="${n}"> <button onclick="openPack('${esc(k)}')">Ouvrir</button></div>`).join(''):'Aucun booster. Va à la boutique !');$('profile').innerHTML=`Score saison : ${me.state.season}<br>Boosters ouverts : ${me.state.opened}<br>Cartes différentes : ${Object.keys(me.state.collection).length}<br>Guilde : ${esc(me.state.guild||'aucune')}<br>Quêtes : ouvrir des boosters, pioche, duel, échange — récompenses en pièces et points de saison.`;renderCollection()}
-async function act(p,b={}){try{let d=await api(p,b);if(d.state)me=d;if(d.message)toast(d.message);render();return d}catch(e){toast(e.message)}}
-async function openPack(k){let q=+$('q-'+CSS.escape(k)).value||1;let d=await act('/api/open',{packKey:k,qty:q});if(d?.cards)showCards(d.cards)}
-async function draw(){let choice=prompt('Choisis une carte face cachée : 1 à 5','1');let d=await act('/api/draw',{choice:+choice-1});if(d?.cards)showCards(d.cards)}
-function img(c){return c.image?c.image+'/low.webp':''}function cardHtml(c,n){return `<div class="poke"><img loading="lazy" src="${img(c)}" onerror="this.src='${c.image||''}/high.webp'"><b>${esc(c.name)}</b><br>${esc(c.rarity||'')}<br>${esc(c.setName||'')} ${n?'×'+n:''}<br><small>${esc(c.id)}</small></div>`}
-function showCards(cards){$('reveal').innerHTML=cards.map(c=>cardHtml(c)).join('');page('home');toast(cards.length+' cartes révélées !')}
-function renderSets(){let q=($('searchSet').value||'').toLowerCase();let a=sets.filter(s=>s.name.toLowerCase().includes(q)).slice(0,120);$('sets').innerHTML=a.map(s=>`<div class="poke"><b>${esc(s.name)}</b><br>${s.count||''} cartes<br><input type="number" value="1" min="1" id="buy-${s.id}"><button onclick="buy('${s.id}')">Acheter</button></div>`).join('');$('admSet').innerHTML=sets.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}
-async function buy(id){await act('/api/buy',{setId:id,qty:+$('buy-'+id).value||1});toast('Boosters dans ton sac 🎒')}
-async function renderCollection(){if(!me)return;let ids=Object.keys(me.state.collection);let q=($('searchCard')?.value||'').toLowerCase();let cards=[];for(let id of ids){if(!catalogCards[id]){let d=await api('/api/cards?q='+encodeURIComponent(id.split('-')[0]));d.cards.forEach(c=>catalogCards[c.id]=c)}let c=catalogCards[id]||{id,name:id,rarity:'',setName:''};if(c.name.toLowerCase().includes(q))cards.push(c)}$('collection').innerHTML=cards.slice(0,300).map(c=>cardHtml(c,me.state.collection[c.id])).join('')||'Collection vide'}
-async function loadBoard(){let d=await api('/api/leaderboard');$('board').innerHTML='<h3>Classement</h3>'+d.players.map((p,i)=>`${i+1}. ${esc(p.username)} — ${p.score} pts (${p.cards} cartes)`).join('<br>');let g=await api('/api/guilds');$('guilds').innerHTML=g.guilds.map(x=>`${esc(x.name)} : ${x.members} membre(s)`).join('<br>')||'Aucune guilde';let o=await api('/api/offers');$('offers').innerHTML=o.offers.map(x=>`<div>${esc(x.kind)} ${esc(x.from_user)} → ${esc(x.to_user)} : ${esc(x.status)} ${x.payload?.result||''} ${x.status==='pending'&&x.to_user===me.username?`<button onclick="respond('${x.id}',true)">Accepter</button><button onclick="respond('${x.id}',false)">Refuser</button>`:''}</div>`).join('')}
-async function offer(kind){await act('/api/offer',{kind,to:$('to').value,give:$('give').value,want:$('want').value});loadBoard()}
-async function respond(id,accept){await act('/api/offer/respond',{id,accept});loadBoard()}
-async function guild(action){await act('/api/guild',{action,name:$('guildName').value});loadBoard()}
-async function adm(action){await act('/api/admin',{code:$('admCode').value,action,amount:+$('admAmount').value,setId:$('admSet').value})}
-function page(p){document.querySelectorAll('[data-page]').forEach(e=>e.classList.toggle('hidden',e.dataset.page!==p));if(p==='arena')loadBoard()}
-function toggleView(){document.body.classList.toggle('mobile');document.body.classList.toggle('desktop');localStorage.view=document.body.className}document.body.className=localStorage.view||'';
-function tutorial(){let steps=['Bienvenue sur Princyx ! Récupère ton quotidien chaque jour.','Achète des boosters à la boutique, ils arrivent dans ton sac.','Ouvre le nombre de boosters que tu veux.','La pioche mystère revient toutes les 12 h.','Ta collection et ton album montrent tes vraies cartes.','Vends tes doublons, garde tes souhaits.','Défie et échange avec de vrais joueurs dans l’Arène.','Rejoins ou crée une guilde.','Ton compte et tes cartes sont sauvegardés en ligne.'];let i=0;let next=()=>{if(i<steps.length&&confirm(`Tutoriel ${i+1}/${steps.length}\n\n${steps[i]}\n\nOK = suivant, Annuler = passer`)){i++;next()}};next()}
-loadMe();
-</script></body></html>
+"use strict";
+/* ============================================================
+   Princyx — interface V3 (vanilla, un seul fichier)
+   ============================================================ */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>Number(n||0).toLocaleString("fr-FR");
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const TYPES=["Plante","Feu","Eau","Électrique","Psy","Combat","Obscurité","Métal","Dragon","Fée","Incolore"];
+const TYPE_ICON={"Plante":"🌿","Feu":"🔥","Eau":"💧","Électrique":"⚡","Psy":"🔮","Combat":"🥊","Obscurité":"🌑","Métal":"⚙️","Dragon":"🐉","Fée":"🧚","Incolore":"⭐"};
+
+let token=localStorage.getItem("token")||"";
+let me=null;                 // {username,state,score,meta}
+let sets=[];                 // catalogue extensions
+let setById={};
+let currentPage="home";
+let authMode="login";
+let shop={setId:null,type:"",qty:1,search:"",showcase:null,showcaseFor:null};
+let packQty={};              // packKey -> quantité à ouvrir
+let coll={tab:"collection",search:"",sort:"rarity",cards:null,loading:false,
+          albumSet:null,album:null,albumLoading:false,
+          wishCards:null,wishSearch:"",wishResults:null,sellPreview:null};
+let cardCache={};            // cardId -> carte (métadonnées)
+let arena={offers:null,offersLoading:false,kind:"trade",to:"",give:null,want:null,teamCards:null};
+let adm={unlocked:false,code:"",cardResults:null,card:null,stats:null};
+let openState=null;          // ouverture animée en cours
+let pickerCb=null;           // callback du sélecteur de carte
+let confirmCb=null;
+
+/* ---------------- API ---------------- */
+async function api(path,body,method){
+  const opts={method:method||(body!==undefined?"POST":"GET"),
+    headers:{"Content-Type":"application/json"}};
+  if(token)opts.headers["Authorization"]="Bearer "+token;
+  if(body!==undefined)opts.body=JSON.stringify(body);
+  let r,d=null;
+  try{r=await fetch(path,opts);}catch(e){throw new Error("Connexion impossible, vérifie ton réseau 📶");}
+  try{d=await r.json();}catch(e){}
+  if(!r.ok){
+    if(r.status===401&&token&&path!=="/api/login"&&path!=="/api/register"){logout(true);}
+    throw new Error((d&&d.error)||("Erreur "+r.status));
+  }
+  return d||{};
+}
+/* Applique une réponse d'action : état, message et événements en toasts */
+function applyData(d,opts){
+  opts=opts||{};
+  if(d&&d.state){me={username:d.username||(me&&me.username),state:d.state,score:d.score,meta:d.meta||(me&&me.meta)};normalizeState();}
+  if(d&&d.message&&!opts.silent)toast(d.message,"success");
+  if(d&&Array.isArray(d.events))d.events.forEach(ev=>toast(String(ev),"gold"));
+  if(d&&d.state)renderAll();
+  return d;
+}
+async function act(path,body,opts){
+  try{const d=await api(path,body===undefined?{}:body);return applyData(d,opts);}
+  catch(e){toast(e.message,"error");return null;}
+}
+function normalizeState(){
+  const s=me.state;
+  s.coins=s.coins||0;s.packs=s.packs||{};s.collection=s.collection||{};
+  s.wishlist=Array.isArray(s.wishlist)?s.wishlist:[];
+  s.team=Array.isArray(s.team)?s.team:[];s.streak=s.streak||0;s.opened=s.opened||0;
+  s.season=s.season||0;s.duelsWon=s.duelsWon||0;s.duelsLost=s.duelsLost||0;
+  s.trades=s.trades||0;s.draws=s.draws||0;s.questsDone=s.questsDone||0;
+  me.meta=me.meta||{};
+  const m=me.meta;
+  m.quests=m.quests||[];m.achievements=m.achievements||[];m.events=m.events||[];
+  m.counts=m.counts||{distinct:Object.keys(s.collection).length,
+    total:Object.values(s.collection).reduce((a,b)=>a+b,0),
+    packs:Object.values(s.packs).reduce((a,b)=>a+b,0)};
+  m.season=m.season||{points:s.season,rank:null};
+  m.leaderboard=m.leaderboard||[];m.guilds=m.guilds||[];m.topPulls=m.topPulls||[];
+  m.albumRewards=m.albumRewards||{};
+}
+const S=()=>me.state, M=()=>me.meta;
+const displayName=()=> (S().displayName||me.username||"Dresseur");
+
+/* ---------------- Toasts balayables ---------------- */
+function toast(msg,kind){
+  const box=$("toasts");if(!box)return;
+  const d=document.createElement("div");
+  d.className="toast"+(kind==="error"?" error":kind==="success"?" success":"");
+  const icon=kind==="error"?"⚠️":kind==="gold"?"🏆":kind==="success"?"✅":"ℹ️";
+  d.innerHTML='<span>'+icon+'</span><span class="tx">'+esc(msg)+'</span><button class="x" aria-label="Fermer">✕</button>';
+  const kill=()=>{d.classList.add("out");setTimeout(()=>d.remove(),240);};
+  d.querySelector(".x").onclick=kill;
+  let x0=null,dx=0;
+  d.addEventListener("pointerdown",e=>{x0=e.clientX;dx=0;d.setPointerCapture(e.pointerId);});
+  d.addEventListener("pointermove",e=>{
+    if(x0===null)return;dx=e.clientX-x0;
+    d.style.transform="translateX("+dx+"px)";d.style.opacity=String(clamp(1-Math.abs(dx)/260,.25,1));
+  });
+  const end=()=>{if(x0===null)return;
+    if(Math.abs(dx)>72){d.style.transition=".22s";d.style.transform="translateX("+(dx>0?420:-420)+"px)";d.style.opacity="0";setTimeout(()=>d.remove(),230);}
+    else{d.style.transition=".2s";d.style.transform="";d.style.opacity="";}
+    x0=null;dx=0;};
+  d.addEventListener("pointerup",end);d.addEventListener("pointercancel",end);
+  box.appendChild(d);
+  while(box.children.length>5)box.firstChild.remove();
+  setTimeout(()=>{if(d.isConnected)kill();},8000);
+}
+
+/* ---------------- Chargement d'images par lots ----------------
+   File d'attente, ~6 simultanées, IntersectionObserver,
+   réessais low.webp (3) puis high.webp, cache mémoire. */
+const imgCache={};           // base -> URL qui a fonctionné
+const imgFailed={};          // base -> true
+const imgQueue=[];let imgActive=0;const IMG_MAX=6;
+const imgObserver=("IntersectionObserver" in window)?new IntersectionObserver(entries=>{
+  entries.forEach(en=>{if(en.isIntersecting){imgObserver.unobserve(en.target);enqueueImg(en.target);}});
+},{rootMargin:"420px"}):null;
+function observeLazy(root){
+  (root||document).querySelectorAll("img.lazy[data-base]").forEach(img=>{
+    if(img.dataset.obs)return;img.dataset.obs="1";
+    if(imgObserver)imgObserver.observe(img);else enqueueImg(img);
+  });
+}
+function enqueueImg(img){
+  const base=img.dataset.base;
+  if(!base){markImgFailed(img);return;}
+  if(imgCache[base]){setImgSrc(img,imgCache[base]);return;}
+  if(imgFailed[base]){markImgFailed(img);return;}
+  imgQueue.push(img);pumpImgQueue();
+}
+function pumpImgQueue(){
+  while(imgActive<IMG_MAX&&imgQueue.length){
+    const img=imgQueue.shift();
+    if(!img.isConnected)continue;
+    imgActive++;
+    loadCardImg(img.dataset.base).then(url=>{
+      imgActive--;
+      if(url&&img.isConnected)setImgSrc(img,url);
+      else if(img.isConnected)markImgFailed(img);
+      pumpImgQueue();
+    });
+  }
+}
+function tryLoad(url){
+  return new Promise(res=>{
+    const i=new Image();
+    i.onload=()=>res(url);i.onerror=()=>res(null);
+    i.src=url;
+  });
+}
+async function loadCardImg(base){
+  if(imgCache[base])return imgCache[base];
+  if(imgFailed[base])return null;
+  const seq=[base+"/low.webp",base+"/low.webp",base+"/low.webp",base+"/high.webp",base+"/high.webp"];
+  for(let k=0;k<seq.length;k++){
+    if(k>0)await new Promise(r=>setTimeout(r,380*k));
+    const ok=await tryLoad(seq[k]);
+    if(ok){imgCache[base]=ok;return ok;}
+  }
+  imgFailed[base]=true;return null;
+}
+function setImgSrc(img,url){
+  img.src=url;img.classList.add("loaded");
+  const ph=img.parentElement&&img.parentElement.querySelector(".ph");
+  if(ph)ph.style.display="none";
+}
+function markImgFailed(img){
+  img.style.display="none";
+  const wrap=img.parentElement;
+  if(wrap){wrap.classList.add("failed");
+    const ph=wrap.querySelector(".ph");if(ph)ph.style.display="block";}
+}
+/* HTML d'une image de carte avec placeholder propre */
+function cardImgHTML(card,extraCls){
+  const name=card?(card.name||card.id||"Carte"):"Carte";
+  const base=card&&card.image?card.image:"";
+  return '<div class="cardimg '+(extraCls||"")+'">'
+    +'<span class="ph"><span class="phball">🎴</span>'+esc(name)+'</span>'
+    +(base?'<img class="lazy" data-base="'+esc(base)+'" alt="'+esc(name)+'" loading="lazy">':"")
+    +'</div>';
+}
+function logoURL(logo){
+  if(!logo)return "";
+  return /\.(webp|png|jpe?g|svg)$/i.test(logo)?logo:logo+".webp";
+}
+function logoImgHTML(set,cls){
+  if(!set||!set.logo)return "";
+  const u=logoURL(set.logo);
+  return '<img class="'+(cls||"")+'" src="'+esc(u)+'" alt="'+esc(set.name||"")+'" loading="lazy" '
+    +'onerror="if(this.dataset.fb){this.style.display=\'none\'}else{this.dataset.fb=1;this.src=\''+esc(set.logo)+'\'}">';
+}
+
+/* ---------------- Helpers cartes ---------------- */
+function rarityClass(card){
+  const r=String((card&&card.rarity)||"").toLowerCase();
+  const rank=(card&&card.rank)||0;
+  if(/secret|rainbow|gold|hyper|illustration spéciale|special/.test(r)||rank>=95)return "rar-secret";
+  if(/ultra|vmax|vstar|gx|ex\b|full art|alt/.test(r)||rank>=80)return "rar-ultra";
+  if(/holo|brillant|shiny|radiant|radieux/.test(r)||rank>=62)return "rar-holo";
+  if(/rare/.test(r)||rank>=45)return "rar-rare";
+  if(/peu commune|uncommon/.test(r)||rank>=22)return "rar-uncommon";
+  return "rar-common";
+}
+function rarityLabel(card){return (card&&card.rarity)||"Commune";}
+function setNameOf(id){const s=setById[id];return s?s.name:id;}
+function parsePackKey(key){
+  const i=key.indexOf("|");
+  if(i<0)return{setId:key,type:""};
+  return{setId:key.slice(0,i),type:key.slice(i+1)};
+}
+function packLabel(key){
+  const p=parsePackKey(key);
+  return setNameOf(p.setId)+(p.type?" — "+(TYPE_ICON[p.type]||"")+" "+p.type:"");
+}
+function fmtCountdown(until){
+  let ms=until-Date.now();
+  if(ms<=0)return "maintenant";
+  const s=Math.floor(ms/1000),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),
+        m=Math.floor(s%3600/60),sec=s%60;
+  if(d>0)return d+" j "+h+" h";
+  if(h>0)return h+" h "+String(m).padStart(2,"0")+" min";
+  if(m>0)return m+" min "+String(sec).padStart(2,"0")+" s";
+  return sec+" s";
+}
+function fmtDate(ts){
+  if(!ts)return "";
+  const d=new Date(ts);
+  return isNaN(d)?"":d.toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"});
+}
+function questKey(q){
+  const now=new Date();
+  if(q.weekly){
+    const onejan=new Date(now.getFullYear(),0,1);
+    const week=Math.ceil((((now-onejan)/86400000)+onejan.getDay()+1)/7);
+    return q.id+"-w"+now.getFullYear()+"-"+week;
+  }
+  return q.id+"-"+now.toISOString().slice(0,10);
+}
+function seenQuests(){
+  try{return JSON.parse(localStorage.getItem("princyx-seen-quests-"+(me?me.username:""))||"[]");}
+  catch(e){return[];}
+}
+function unseenDoneQuests(){
+  if(!me)return 0;
+  const seen=seenQuests();
+  return M().quests.filter(q=>q.done&&!seen.includes(questKey(q))).length;
+}
+function markQuestsSeen(){
+  if(!me)return;
+  const seen=new Set(seenQuests());
+  M().quests.filter(q=>q.done).forEach(q=>seen.add(questKey(q)));
+  localStorage.setItem("princyx-seen-quests-"+me.username,JSON.stringify([...seen].slice(-120)));
+}
+
+/* ---------------- Affichage mobile / ordinateur ---------------- */
+function viewMode(){
+  const v=localStorage.getItem("princyx-view");
+  if(v==="mobile"||v==="desktop")return v;
+  return window.innerWidth<=760?"mobile":"desktop";
+}
+function applyView(){
+  const v=viewMode();
+  document.body.classList.toggle("view-mobile",v==="mobile");
+  document.body.classList.toggle("view-desktop",v==="desktop");
+  const lbl=$("viewLbl");if(lbl)lbl.textContent=v==="mobile"?"Mobile":"Ordi";
+}
+function toggleView(){
+  const next=viewMode()==="mobile"?"desktop":"mobile";
+  localStorage.setItem("princyx-view",next);
+  applyView();
+  toast(next==="mobile"?"📱 Affichage mobile":"🖥️ Affichage ordinateur");
+}
+
+/* ---------------- Navigation ---------------- */
+const PAGES=[
+  {id:"home",icon:"🏠",label:"Accueil"},
+  {id:"shop",icon:"🛒",label:"Boutique"},
+  {id:"collection",icon:"📖",label:"Collection"},
+  {id:"arena",icon:"⚔️",label:"Arène"},
+  {id:"profile",icon:"👤",label:"Profil"}
+];
+function renderNav(){
+  const packs=me?M().counts.packs:0;
+  const unseen=unseenDoneQuests();
+  $("navIn").innerHTML=PAGES.map(p=>{
+    let badge="";
+    if(p.id==="shop"&&packs>0)badge='<span class="navbadge" title="Boosters dans ton sac">'+fmt(packs)+'</span>';
+    if(p.id==="profile"&&unseen>0)badge='<span class="navbadge" title="Quêtes terminées">'+unseen+'</span>';
+    return '<button class="navbtn'+(currentPage===p.id?" on":"")+'" data-act="go" data-page="'+p.id+'">'
+      +badge+'<span class="ic">'+p.icon+'</span>'+p.label+'</button>';
+  }).join("");
+}
+function renderHeader(){
+  if(!me)return;
+  $("hWho").textContent="👤 "+displayName();
+  $("hCoins").textContent="🪙 "+fmt(S().coins);
+  $("hPacks").textContent="🎒 "+fmt(M().counts.packs);
+  $("hCards").textContent="🃏 "+fmt(M().counts.distinct)+" / "+fmt(M().counts.total);
+}
+function goPage(page){
+  currentPage=page;
+  PAGES.forEach(p=>$("page-"+p.id).classList.toggle("hidden",p.id!==page));
+  renderNav();
+  window.scrollTo({top:0,behavior:"smooth"});
+  if(page==="collection")ensureCollection();
+  if(page==="arena"){ensureTeamCards();loadOffers();}
+  if(page==="profile"){setTimeout(()=>{markQuestsSeen();renderNav();},600);}
+}
+function renderAll(){
+  if(!me)return;
+  renderHeader();renderNav();
+  renderHome();renderShop();renderCollectionPage();renderArena();renderProfile();
+  observeLazy(document);
+}
+
+/* ---------------- Authentification ---------------- */
+function showAuth(){
+  $("topbar").classList.add("hidden");$("app").classList.add("hidden");
+  $("bottomnav").classList.add("hidden");$("foot").classList.add("hidden");
+  const w=$("authWrap");w.classList.remove("hidden");
+  w.innerHTML=
+  '<div class="authcard">'
+  +'<div style="font-size:3rem">🎴</div>'
+  +'<div class="biglogo">Princ<em>yx</em></div>'
+  +'<p class="muted" style="line-height:1.55">Ouvre des boosters, collectionne les <b>vraies cartes françaises</b>, '
+  +'complète ton album, rejoins une guilde et échange avec de vrais joueurs.</p>'
+  +'<div class="authtabs">'
+  +'<button class="'+(authMode==="login"?"on":"")+'" data-act="auth-mode" data-mode="login">Se connecter</button>'
+  +'<button class="'+(authMode==="register"?"on":"")+'" data-act="auth-mode" data-mode="register">Créer un compte</button>'
+  +'</div>'
+  +'<form id="authForm">'
+  +'<input id="authUser" type="text" placeholder="👤 Ton pseudo" autocomplete="username" maxlength="30" required>'
+  +'<input id="authPass" type="password" placeholder="🔒 Mot de passe" autocomplete="'
+  +(authMode==="register"?"new-password":"current-password")+'" required>'
+  +'<button class="btn" type="submit" id="authSubmit">'
+  +(authMode==="register"?"🚀 Créer mon compte gratuit":"▶️ Entrer dans le jeu")+'</button>'
+  +'</form>'
+  +'<div id="authErr"></div>'
+  +'<p class="small faint" style="margin-top:16px;line-height:1.5">Fangame <b>non officiel et 100 % gratuit</b>, '
+  +'sans affiliation avec Nintendo, Game Freak ou The Pokémon Company.<br>'
+  +'Ton compte, tes cartes et ta progression sont sauvegardés en ligne.</p>'
+  +'<button class="iconbtn" data-act="toggle-view">📐 <span id="viewLbl2"></span></button>'
+  +'</div>';
+  const v2=$("viewLbl2");if(v2)v2.textContent=viewMode()==="mobile"?"Mobile":"Ordi";
+  $("authForm").addEventListener("submit",submitAuth);
+}
+async function submitAuth(e){
+  e.preventDefault();
+  const username=$("authUser").value.trim(),password=$("authPass").value;
+  const btn=$("authSubmit");btn.disabled=true;btn.textContent="⏳ Un instant…";
+  $("authErr").innerHTML="";
+  try{
+    const d=await api(authMode==="register"?"/api/register":"/api/login",{username,password});
+    token=d.token||"";localStorage.setItem("token",token);
+    me={username:d.username,state:d.state,score:d.score,meta:d.meta};normalizeState();
+    await loadCatalog();
+    enterApp();
+    if(d.message)toast(d.message,"success");
+    if(Array.isArray(d.events))d.events.forEach(ev=>toast(String(ev),"gold"));
+    if(authMode==="register"){toast("Bienvenue sur Princyx, "+displayName()+" ! 🎉","gold");startTutorial();}
+    else toast("Bon retour, "+displayName()+" ! 👋","success");
+  }catch(err){
+    $("authErr").innerHTML='<div class="autherr">⚠️ '+esc(err.message)+'</div>';
+    btn.disabled=false;
+    btn.textContent=authMode==="register"?"🚀 Créer mon compte gratuit":"▶️ Entrer dans le jeu";
+  }
+}
+function enterApp(){
+  $("authWrap").classList.add("hidden");
+  $("topbar").classList.remove("hidden");$("app").classList.remove("hidden");
+  $("bottomnav").classList.remove("hidden");$("foot").classList.remove("hidden");
+  applyView();
+  if(!shop.setId&&sets.length)shop.setId=sets[0].id;
+  renderAll();goPage(currentPage||"home");
+  loadShowcase();
+}
+function logout(silent){
+  token="";me=null;localStorage.removeItem("token");
+  coll.cards=null;coll.album=null;coll.wishCards=null;arena.offers=null;arena.teamCards=null;
+  adm.unlocked=false;adm.code="";
+  authMode="login";showAuth();
+  if(!silent)toast("Tu es déconnecté. À bientôt ! 👋");
+}
+async function loadCatalog(){
+  try{
+    const d=await api("/api/catalog");
+    sets=Array.isArray(d.sets)?d.sets:[];
+    setById={};sets.forEach(s=>setById[s.id]=s);
+  }catch(e){toast("Catalogue des extensions indisponible : "+e.message,"error");}
+}
+async function refreshAll(){
+  if(!token||!me)return;
+  const btn=$("refreshBtn");btn.classList.add("spinning");
+  btn.querySelector(".spin").classList.remove("hidden");
+  try{
+    const d=await api("/api/me");
+    me={username:d.username,state:d.state,score:d.score,meta:d.meta};normalizeState();
+    await loadCatalog();
+    coll.cards=null;coll.wishCards=null;arena.teamCards=null;coll.sellPreview=null;
+    renderAll();
+    if(currentPage==="collection")ensureCollection();
+    if(currentPage==="arena"){ensureTeamCards();loadOffers(true);}
+    loadShowcase(true);
+    toast("Actualisé 🔄","success");
+  }catch(e){toast(e.message,"error");}
+  btn.classList.remove("spinning");
+  btn.querySelector(".spin").classList.add("hidden");
+}
+
+/* ---------------- Accueil ---------------- */
+function questHTML(q){
+  const pct=q.target?clamp(Math.round(100*(q.progress||0)/q.target),0,100):0;
+  const reward=[];
+  if(q.rewardCoins)reward.push("🪙 "+fmt(q.rewardCoins));
+  if(q.rewardPacks)reward.push("🎒 ×"+q.rewardPacks);
+  return '<div class="quest'+(q.done?" done":"")+'">'
+    +'<span style="font-size:1.4rem">'+(q.done?"✅":q.weekly?"📅":"🎯")+'</span>'
+    +'<div class="grow"><b>'+esc(q.label)+'</b>'
+    +'<div class="progress" style="margin:6px 0 4px"><i style="width:'+pct+'%"></i></div>'
+    +'<span class="small muted">'+fmt(q.progress||0)+" / "+fmt(q.target)+(q.done?" — terminée !":"")+'</span></div>'
+    +(reward.length?'<div class="reward">'+reward.join("<br>")+'</div>':"")
+    +'</div>';
+}
+function questsBlock(list,title){
+  if(!list.length)return "";
+  return "<h3>"+title+"</h3>"+list.map(questHTML).join("");
+}
+function renderHome(){
+  const s=S(),m=M(),now=Date.now();
+  const dailyAt=m.dailyAvailableAt||0, drawAt=m.drawAvailableAt||0;
+  const dailyReady=!dailyAt||dailyAt<=now;
+  const drawReady=!drawAt||drawAt<=now;
+  const dailyQ=m.quests.filter(q=>!q.weekly), weeklyQ=m.quests.filter(q=>q.weekly);
+  const packEntries=Object.entries(s.packs).filter(([,n])=>n>0)
+    .sort((a,b)=>b[1]-a[1]);
+  let h="";
+  h+='<div class="hero"><h1>Salut '+esc(displayName())+' ! 👋</h1>'
+    +'<p>Prêt à ouvrir des boosters et à compléter ta collection ?</p>'
+    +'<div class="chiprow">'
+    +'<span class="chip gold">🏅 '+esc(m.grade||"Dresseur")+'</span>'
+    +'<span class="chip">🏆 Saison : '+fmt(m.season.points||0)+" pts"
+    +(m.season.rank?" · rang #"+m.season.rank:"")+'</span>'
+    +(m.typeOfDay?'<span class="chip">'+(TYPE_ICON[m.typeOfDay]||"✨")+" Type du jour : "+esc(m.typeOfDay)+"</span>":"")
+    +(s.guild?'<span class="chip">🛡️ '+esc(s.guild)+"</span>":"")
+    +'</div></div>';
+  (m.events||[]).forEach(ev=>{
+    h+='<div class="banner">🎉 <b>'+esc(ev.label||"Événement")+'</b>'
+      +(ev.desc?' — '+esc(ev.desc):"")+'</div>';
+  });
+  /* Quotidien + pioche */
+  h+='<div class="cols2">';
+  h+='<div class="panel" style="margin:0"><h2>🎁 Récompense quotidienne</h2>'
+    +'<p class="muted">Série en cours : <b>🔥 '+fmt(s.streak)+" jour"+(s.streak>1?"s":"")+'</b></p>'
+    +(dailyReady
+      ?'<button class="btn" data-act="daily">🎁 Récupérer mon quotidien</button>'
+      :'<p>Prochaine récompense dans <span class="countdown" data-until="'+dailyAt+'">'+fmtCountdown(dailyAt)+'</span></p>'
+       +'<button class="btn" disabled>🎁 Déjà récupéré aujourd’hui</button>')
+    +'</div>';
+  h+='<div class="panel" style="margin:0"><h2>🔮 Pioche mystère</h2>'
+    +'<p class="muted">Choisis 1 carte parmi 5 dos cachés, toutes les 12 h. '
+    +'Pioches faites : <b>'+fmt(s.draws)+'</b></p>'
+    +(drawReady
+      ?'<button class="btn" data-act="draw-open">🔮 Piocher une carte</button>'
+      :'<p>Prochaine pioche dans <span class="countdown" data-until="'+drawAt+'">'+fmtCountdown(drawAt)+'</span></p>'
+       +'<button class="btn" disabled>🔮 Reviens plus tard</button>')
+    +'</div></div>';
+  /* Mon sac */
+  h+='<div class="panel"><h2>🎒 Mon sac <span class="muted small">('+fmt(m.counts.packs)+' booster'
+    +(m.counts.packs>1?"s":"")+' en stock)</span></h2>';
+  if(!packEntries.length){
+    h+='<div class="empty"><span class="big">🎒</span>Ton sac est vide.<br>'
+      +'<button class="btn" style="margin-top:10px" data-act="go" data-page="shop">🛒 Aller à la boutique</button></div>';
+  }else{
+    packEntries.forEach(([key,n])=>{
+      const p=parsePackKey(key),set=setById[p.setId];
+      if(!packQty[key]||packQty[key]>n)packQty[key]=clamp(packQty[key]||1,1,n);
+      const q=packQty[key];
+      h+='<div class="packrow">'+logoImgHTML(set,"packlogo")
+        +'<div class="grow"><b>'+esc(set?set.name:p.setId)+'</b> <span class="countbadge" style="position:static">×'+fmt(n)+'</span>'
+        +(p.type?'<div class="small muted">'+(TYPE_ICON[p.type]||"")+" Booster typé "+esc(p.type)+"</div>"
+                :'<div class="small muted">Booster classique</div>')
+        +'</div>'
+        +'<span class="qty"><button data-act="pack-qty" data-key="'+esc(key)+'" data-d="-1">−</button>'
+        +'<input type="number" min="1" max="'+n+'" value="'+q+'" data-pack-input="'+esc(key)+'">'
+        +'<button data-act="pack-qty" data-key="'+esc(key)+'" data-d="1">+</button></span>'
+        +'<span class="quickrow">'
+        +[1,3,6,10,100].map(v=>'<button class="quick'+(q===Math.min(v,n)?" on":"")
+            +'" data-act="pack-quick" data-key="'+esc(key)+'" data-v="'+v+'">×'+v+'</button>').join("")
+        +'</span>'
+        +'<button class="btn" data-act="open-pack" data-key="'+esc(key)+'">✨ Ouvrir</button>'
+        +'</div>';
+    });
+    h+='<p class="small faint">Astuce : choisis le nombre de boosters à ouvrir d’un coup, jusqu’à tout ton stock.</p>';
+  }
+  h+='</div>';
+  /* Quêtes + saison */
+  h+='<div class="cols2"><div class="panel" style="margin:0"><h2>🎯 Quêtes</h2>'
+    +(dailyQ.length||weeklyQ.length
+      ?questsBlock(dailyQ,"☀️ Quêtes du jour")+questsBlock(weeklyQ,"📅 Quêtes de la semaine")
+      :'<p class="muted">Aucune quête pour le moment.</p>')
+    +'</div>';
+  h+='<div class="panel" style="margin:0"><h2>🏆 Saison en cours</h2>'
+    +'<div class="statgrid">'
+    +'<div class="stat"><div class="v">'+fmt(m.season.points||0)+'</div><div class="l">Points de saison</div></div>'
+    +'<div class="stat"><div class="v">'+(m.season.rank?"#"+m.season.rank:"—")+'</div><div class="l">Ton rang</div></div>'
+    +'<div class="stat"><div class="v">'+fmt(me.score||0)+'</div><div class="l">Score général</div></div>'
+    +'</div>'
+    +(m.season.endsAt?'<p class="muted">Fin de la saison : <b>'+esc(fmtDate(m.season.endsAt))+'</b> '
+      +'(dans <span class="countdown" data-until="'+m.season.endsAt+'">'+fmtCountdown(m.season.endsAt)+'</span>)</p>':"")
+    +'<div class="btnrow"><button class="btn alt" data-act="go" data-page="arena">⚔️ Voir le classement</button></div>'
+    +'</div></div>';
+  /* Plus beau tirage */
+  h+='<div class="panel"><h2>🌟 Mon plus beau tirage</h2>';
+  if(s.bestPull&&s.bestPull.card){
+    const c=typeof s.bestPull.card==="object"?s.bestPull.card:{id:s.bestPull.card,name:s.bestPull.card};
+    h+='<div class="detail-flex"><div class="bigimg" style="flex-basis:190px">'
+      +'<button class="poke '+rarityClass(c)+'" data-act="card-detail" data-id="'+esc(c.id||"")+'">'
+      +cardImgHTML(c)+'<div class="nm">'+esc(c.name||"")+'</div>'
+      +'<div class="sub">'+esc(rarityLabel(c))+(c.setName?" · "+esc(c.setName):"")+'</div></button></div>'
+      +'<div class="infos"><p style="font-size:1.15rem">✨ <b>'+esc(c.name||"")+'</b></p>'
+      +'<div class="kv"><span>Rareté</span><b>'+esc(rarityLabel(c))+'</b></div>'
+      +(c.setName?'<div class="kv"><span>Extension</span><b>'+esc(c.setName)+'</b></div>':"")
+      +'<div class="kv"><span>Score du tirage</span><b class="yellow">'+fmt(s.bestPull.score||0)+' pts</b></div>'
+      +(s.bestPull.at?'<div class="kv"><span>Obtenue le</span><b>'+esc(fmtDate(s.bestPull.at))+'</b></div>':"")
+      +'</div></div>';
+  }else{
+    h+='<div class="empty"><span class="big">🌟</span>Ouvre ton premier booster pour révéler ta plus belle carte !</div>';
+  }
+  h+='</div>';
+  $("page-home").innerHTML=h;
+}
+
+/* ---------------- Boutique ---------------- */
+function priceInfo(){
+  const m=M(),s=S();
+  const base=shop.type?(m.priceTyped||500):(m.priceNormal||400);
+  let pct=(m.discountPct!==undefined&&m.discountPct!==null)
+    ?Number(m.discountPct)
+    :((m.weekend?20:0)+(Number(s.discount)||0));
+  pct=clamp(Math.round(pct),0,90);
+  const unit=Math.round(base*(1-pct/100));
+  return{base,pct,unit,total:unit*shop.qty};
+}
+async function loadShowcase(force){
+  if(!shop.setId)return;
+  if(!force&&shop.showcaseFor===shop.setId&&shop.showcase)return;
+  const forId=shop.setId;
+  try{
+    const d=await api("/api/showcase?set="+encodeURIComponent(forId));
+    if(shop.setId!==forId)return;
+    shop.showcase=d;shop.showcaseFor=forId;
+    (d.cards||[]).forEach(c=>cardCache[c.id]=c);
+    renderShop();observeLazy($("page-shop"));
+  }catch(e){/* vitrine optionnelle : la boutique reste utilisable */}
+}
+function selectSet(id,scroll){
+  shop.setId=id;shop.showcase=null;shop.showcaseFor=null;
+  renderShop();observeLazy($("page-shop"));loadShowcase();
+  if(scroll)window.scrollTo({top:0,behavior:"smooth"});
+}
+function stepSet(dir){
+  if(!sets.length)return;
+  let i=sets.findIndex(s=>s.id===shop.setId);
+  i=(i+dir+sets.length)%sets.length;
+  selectSet(sets[i].id,false);
+}
+function renderShop(){
+  if(!me)return;
+  const m=M(),s=S();
+  const set=setById[shop.setId]||sets[0];
+  if(set&&!shop.setId)shop.setId=set.id;
+  const pi=priceInfo();
+  const feat=(shop.showcase&&shop.showcaseFor===shop.setId)?(shop.showcase.cards||[]):null;
+  const packEntries=Object.entries(s.packs).filter(([,n])=>n>0);
+  let h='<div class="hero"><h1>🛒 Boutique</h1><p>Choisis une extension, un type si tu veux cibler tes cartes, '
+    +'et le nombre de boosters. Ils arrivent directement dans ton sac 🎒</p>'
+    +'<div class="chiprow"><span class="chip gold">🪙 '+fmt(s.coins)+' pièces</span>'
+    +(m.weekend?'<span class="chip">🎉 Week-end : −20 %</span>':"")
+    +(Number(s.discount)>0?'<span class="chip">🏷️ Remise personnelle : −'+fmt(s.discount)+' %</span>':"")
+    +'</div></div>';
+  /* Vitrine */
+  h+='<div class="panel"><div class="showcase-head">'
+    +'<button class="arrowbtn" data-act="set-prev" aria-label="Extension précédente">◀</button>'
+    +'<div style="flex:1;text-align:center">'
+    +(set?logoImgHTML(set,"logoimg"):"")
+    +'<div style="font-weight:900;font-size:1.25rem;margin-top:4px">'+esc(set?set.name:"Extension")+'</div>'
+    +'<div class="muted small">'+(set&&set.count?fmt(set.count)+" cartes à collectionner":"")+'</div>'
+    +'</div>'
+    +'<button class="arrowbtn" data-act="set-next" aria-label="Extension suivante">▶</button>'
+    +'</div>';
+  if(feat===null)h+='<p class="muted" style="text-align:center">⏳ Chargement des cartes phares…</p>';
+  else if(feat.length){
+    h+='<h3>⭐ Cartes phares de l’extension</h3><div class="featrow">'
+      +feat.map(c=>pokeHTML(c)).join("")+'</div>';
+  }
+  /* Choix du type */
+  h+='<h3>🎯 Type thématique <span class="muted small">(optionnel — booster typé '+fmt(m.priceTyped||500)+' 🪙)</span></h3>'
+    +'<div class="quickrow">'
+    +'<button class="typechip'+(!shop.type?" on":"")+'" data-act="shop-type" data-type="">🎲 Aucun type</button>'
+    +TYPES.map(t=>'<button class="typechip'+(shop.type===t?" on":"")+'" data-act="shop-type" data-type="'+esc(t)+'">'
+        +(TYPE_ICON[t]||"")+" "+esc(t)+"</button>").join("")
+    +'</div>';
+  /* Quantité + prix */
+  h+='<h3>🔢 Nombre de boosters</h3><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">'
+    +'<span class="qty"><button data-act="shop-qty" data-d="-1">−</button>'
+    +'<input type="number" id="shopQty" min="1" max="100" value="'+shop.qty+'">'
+    +'<button data-act="shop-qty" data-d="1">+</button></span>'
+    +'<span class="quickrow">'
+    +[1,3,6,10,25,50,100].map(v=>'<button class="quick'+(shop.qty===v?" on":"")
+        +'" data-act="shop-quick" data-v="'+v+'">×'+v+'</button>').join("")
+    +'</span></div>';
+  h+='<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:16px">'
+    +'<div><span class="price">'+fmt(pi.total)+' 🪙</span> '
+    +(pi.pct>0?'<span class="strike">'+fmt(pi.base*shop.qty)+' 🪙</span> <span class="offbadge">−'+pi.pct+' %</span>':"")
+    +'<div class="small muted">'+fmt(pi.unit)+' 🪙 le booster'
+    +(shop.type?" typé "+esc(shop.type):" classique")
+    +(pi.pct>0?" (au lieu de "+fmt(pi.base)+")":"")
+    +(m.weekend?" · 🎉 −20 % week-end":"")
+    +(Number(s.discount)>0?" · 🏷️ remise −"+fmt(s.discount)+" %":"")
+    +'</div></div><span class="spacer"></span>'
+    +'<button class="btn alt" data-act="buy" '+(s.coins<pi.total?"disabled":"")+'>🛒 Acheter</button>'
+    +'<button class="btn" data-act="buy-open" '+(s.coins<pi.total?"disabled":"")+'>✨ Acheter &amp; ouvrir</button>'
+    +'</div>'
+    +(s.coins<pi.total?'<p class="red" style="font-weight:800">Il te manque '+fmt(pi.total-s.coins)
+        +' 🪙 — récupère ton quotidien ou vends tes doublons !</p>':"")
+    +'</div>';
+  /* Résumé du sac */
+  h+='<div class="panel"><h2>🎒 Mon sac</h2>';
+  if(packEntries.length){
+    h+='<div class="chiprow" style="margin-top:0">'
+      +packEntries.map(([k,n])=>'<span class="chip">'+esc(packLabel(k))+' <b class="yellow">×'+fmt(n)+'</b></span>').join("")
+      +'</div><div class="btnrow"><button class="btn alt" data-act="go" data-page="home">✨ Ouvrir mes boosters</button></div>';
+  }else h+='<p class="muted">Ton sac est vide pour le moment.</p>';
+  h+='</div>';
+  /* Grille des extensions */
+  h+='<div class="panel"><h2>📚 Toutes les extensions</h2>'
+    +'<div class="searchbar"><input type="search" id="setSearch" placeholder="🔎 Rechercher une extension…" value="'+esc(shop.search)+'"></div>'
+    +'<div id="setGrid" style="margin-top:14px"></div></div>';
+  $("page-shop").innerHTML=h;
+  renderSetGrid();
+  const sq=$("shopQty");
+  if(sq)sq.addEventListener("change",()=>{
+    shop.qty=clamp(parseInt(sq.value,10)||1,1,100);renderShop();observeLazy($("page-shop"));
+  });
+  const ss=$("setSearch");
+  if(ss)ss.addEventListener("input",()=>{shop.search=ss.value;renderSetGrid();observeLazy($("page-shop"));});
+}
+function renderSetGrid(){
+  const el=$("setGrid");if(!el)return;
+  const q=shop.search.trim().toLowerCase();
+  const list=sets.filter(s=>!q||s.name.toLowerCase().includes(q));
+  if(!list.length){el.innerHTML='<div class="empty"><span class="big">🔎</span>Aucune extension ne correspond à « '+esc(shop.search)+' ».</div>';return;}
+  const price=M().priceNormal||400;
+  el.innerHTML='<div class="setgrid">'+list.map(s=>
+    '<button class="setcard'+(s.id===shop.setId?" on":"")+'" data-act="select-set" data-id="'+esc(s.id)+'">'
+    +logoImgHTML(s,"")
+    +'<div class="nm">'+esc(s.name)+'</div>'
+    +'<div class="small muted">'+(s.count?fmt(s.count)+" cartes · ":"")+fmt(price)+' 🪙</div>'
+    +'</button>').join("")+'</div>';
+}
+async function buyPacks(open){
+  if(!shop.setId){toast("Choisis d’abord une extension.","error");return;}
+  const d=await act("/api/buy",{setId:shop.setId,type:shop.type||null,qty:shop.qty,open:!!open});
+  if(!d)return;
+  if(open&&Array.isArray(d.cards)&&d.cards.length){
+    startOpening(d.cards,packLabel(shop.setId+(shop.type?"|"+shop.type:"")),setById[shop.setId]);
+  }else if(!open){
+    toast("🎒 "+fmt(shop.qty)+" booster"+(shop.qty>1?"s":"")+" ajouté"+(shop.qty>1?"s":"")+" à ton sac !","success");
+  }
+}
+
+/* ---------------- Collection / Album / Souhaits ---------------- */
+function pokeHTML(card,opts){
+  opts=opts||{};
+  const owned=opts.owned!==undefined?opts.owned:(me?S().collection[card.id]||0:0);
+  const wished=me&&S().wishlist.includes(card.id);
+  const inTeam=me&&S().team.includes(card.id);
+  return '<button class="poke '+rarityClass(card)+(opts.missing?" missing":"")+'" '
+    +'data-act="card-detail" data-id="'+esc(card.id)+'">'
+    +(card.isNew?'<span class="newbadge">NOUVELLE</span>':"")
+    +(wished?'<span class="heartbadge">❤️</span>':"")
+    +(owned>0?'<span class="countbadge">×'+fmt(owned)+'</span>':"")
+    +(inTeam?'<span class="teambadge">⚔️ Équipe</span>':"")
+    +cardImgHTML(card)
+    +'<div class="nm">'+esc(card.name||card.id)+'</div>'
+    +'<div class="sub">'+esc(rarityLabel(card))
+    +(card.setName?"<br>"+esc(card.setName):"")
+    +(opts.missing?"<br>Manquante":"")
+    +'</div></button>';
+}
+async function fetchCardsByIds(ids){
+  const missing=[...new Set(ids)].filter(id=>id&&!cardCache[id]);
+  for(let i=0;i<missing.length;i+=200){
+    const chunk=missing.slice(i,i+200);
+    try{
+      const d=await api("/api/cards-by-ids",{ids:chunk});
+      (d.cards||[]).forEach(c=>cardCache[c.id]=c);
+    }catch(e){toast(e.message,"error");break;}
+  }
+  return ids.map(id=>cardCache[id]||{id,name:id,rarity:"",image:""}).filter(Boolean);
+}
+async function ensureCollection(){
+  if(coll.loading||!me)return;
+  if(coll.cards&&coll.tab==="collection")return;
+  coll.loading=true;
+  const ids=Object.keys(S().collection);
+  coll.cards=await fetchCardsByIds(ids);
+  coll.loading=false;
+  if(currentPage==="collection"){renderCollectionPage();observeLazy($("page-collection"));}
+  loadSellPreview();
+}
+async function loadSellPreview(){
+  try{coll.sellPreview=await api("/api/sell-preview");
+    const el=$("sellBox");if(el)el.innerHTML=sellBoxHTML();}
+  catch(e){/* aperçu optionnel */}
+}
+function sellBoxHTML(){
+  const p=coll.sellPreview;
+  if(!p)return '<span class="muted">⏳ Calcul de tes doublons…</span>';
+  if(!p.count)return '<span class="muted">Aucun doublon à vendre pour le moment.</span>';
+  return '<span>Tu as <b>'+fmt(p.count)+' doublon'+(p.count>1?"s":"")+'</b> '
+    +'→ gain estimé <b class="yellow">🪙 '+fmt(p.gain)+'</b></span> '
+    +'<button class="btn small" data-act="sell">💰 Vendre mes doublons</button>';
+}
+function sortedCollCards(){
+  let list=(coll.cards||[]).slice();
+  const q=coll.search.trim().toLowerCase();
+  if(q)list=list.filter(c=>(c.name||"").toLowerCase().includes(q)
+    ||(c.setName||"").toLowerCase().includes(q)
+    ||(c.rarity||"").toLowerCase().includes(q));
+  if(coll.sort==="name")list.sort((a,b)=>(a.name||"").localeCompare(b.name||"","fr"));
+  else if(coll.sort==="qty")list.sort((a,b)=>(S().collection[b.id]||0)-(S().collection[a.id]||0));
+  else list.sort((a,b)=>((b.rank||0)-(a.rank||0))||(a.name||"").localeCompare(b.name||"","fr"));
+  return list;
+}
+function renderCollectionPage(){
+  if(!me)return;
+  const m=M();
+  let h='<div class="hero"><h1>📖 Ma collection</h1>'
+    +'<p><b>'+fmt(m.counts.distinct)+'</b> cartes différentes · <b>'+fmt(m.counts.total)+'</b> cartes au total</p></div>'
+    +'<div class="tabs">'
+    +'<button class="tab'+(coll.tab==="collection"?" on":"")+'" data-act="coll-tab" data-tab="collection">🃏 Collection</button>'
+    +'<button class="tab'+(coll.tab==="album"?" on":"")+'" data-act="coll-tab" data-tab="album">📚 Album</button>'
+    +'<button class="tab'+(coll.tab==="wishlist"?" on":"")+'" data-act="coll-tab" data-tab="wishlist">❤️ Souhaits ('+fmt(S().wishlist.length)+')</button>'
+    +'</div><div id="collBody"></div>';
+  $("page-collection").innerHTML=h;
+  renderCollBody();
+}
+function renderCollBody(){
+  const el=$("collBody");if(!el)return;
+  if(coll.tab==="album"){renderAlbum(el);return;}
+  if(coll.tab==="wishlist"){renderWishlist(el);return;}
+  let h='<div class="panel"><div class="searchbar">'
+    +'<input type="search" id="collSearch" placeholder="🔎 Rechercher une carte, une extension, une rareté…" value="'+esc(coll.search)+'">'
+    +'<select id="collSort">'
+    +'<option value="rarity"'+(coll.sort==="rarity"?" selected":"")+'>Tri : rareté</option>'
+    +'<option value="name"'+(coll.sort==="name"?" selected":"")+'>Tri : nom</option>'
+    +'<option value="qty"'+(coll.sort==="qty"?" selected":"")+'>Tri : quantité</option>'
+    +'</select></div>'
+    +'<div id="sellBox" style="margin-top:14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">'+sellBoxHTML()+'</div>'
+    +'<div id="collGrid" style="margin-top:16px"></div></div>';
+  el.innerHTML=h;
+  renderCollGrid();
+  $("collSearch").addEventListener("input",e=>{coll.search=e.target.value;renderCollGrid();observeLazy(el);});
+  $("collSort").addEventListener("change",e=>{coll.sort=e.target.value;renderCollGrid();observeLazy(el);});
+}
+function renderCollGrid(){
+  const el=$("collGrid");if(!el)return;
+  if(coll.loading&&!coll.cards){el.innerHTML='<p class="muted">⏳ Chargement de ta collection…</p>';return;}
+  const list=sortedCollCards();
+  if(!Object.keys(S().collection).length){
+    el.innerHTML='<div class="empty"><span class="big">🃏</span>Ta collection est vide.<br>'
+      +'<button class="btn" style="margin-top:10px" data-act="go" data-page="shop">🛒 Acheter un booster</button></div>';
+    return;
+  }
+  if(!list.length){el.innerHTML='<div class="empty"><span class="big">🔎</span>Aucune carte ne correspond à ta recherche.</div>';return;}
+  el.innerHTML='<p class="small muted">'+fmt(list.length)+' carte'+(list.length>1?"s":"")+' affichée'+(list.length>1?"s":"")+'</p>'
+    +'<div class="cardgrid">'+list.map(c=>pokeHTML(c)).join("")+'</div>';
+}
+async function loadAlbum(setId){
+  coll.albumSet=setId;coll.album=null;coll.albumLoading=true;
+  renderCollBody();
+  try{
+    const d=await api("/api/album?set="+encodeURIComponent(setId));
+    coll.album=d;(d.cards||[]).forEach(c=>cardCache[c.id]=c);
+  }catch(e){toast(e.message,"error");}
+  coll.albumLoading=false;
+  if(currentPage==="collection"&&coll.tab==="album"){renderCollBody();observeLazy($("page-collection"));}
+}
+function renderAlbum(el){
+  if(!coll.albumSet&&sets.length)coll.albumSet=shop.setId||sets[0].id;
+  let h='<div class="panel"><h2>📚 Album par extension</h2>'
+    +'<div class="searchbar"><select id="albumSet" style="flex:1;min-width:200px">'
+    +sets.map(s=>'<option value="'+esc(s.id)+'"'+(s.id===coll.albumSet?" selected":"")+'>'+esc(s.name)
+        +(s.count?" ("+fmt(s.count)+" cartes)":"")+'</option>').join("")
+    +'</select></div><div id="albumBody" style="margin-top:14px">';
+  const a=coll.album;
+  if(coll.albumLoading||!a)h+='<p class="muted">⏳ Chargement de l’album…</p>';
+  else{
+    const pct=a.percent!==undefined?a.percent:(a.total?Math.round(100*(a.ownedDistinct||0)/a.total):0);
+    const claimed=(M().albumRewards&&M().albumRewards[coll.albumSet])||[];
+    const tiers=a.tiers||[25,50,75,100];
+    h+='<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center">'
+      +logoImgHTML(a.set||setById[coll.albumSet],"packlogo")
+      +'<div style="flex:1;min-width:200px"><b style="font-size:1.15rem">'
+      +esc((a.set&&a.set.name)||setNameOf(coll.albumSet))+'</b>'
+      +'<div class="progress gold" style="margin:8px 0"><i style="width:'+clamp(pct,0,100)+'%"></i></div>'
+      +'<span class="muted">'+fmt(a.ownedDistinct||0)+" / "+fmt(a.total||0)+" cartes · <b class='yellow'>"+pct+" %</b> complété</span></div></div>"
+      +'<div class="tierrow">'+tiers.map(t=>{
+          const got=claimed.includes(t)||pct>=t;
+          return '<span class="tier'+(got?" got":"")+'">'+(got?"🏆":"🔒")+" Palier "+t+" %</span>";
+        }).join("")+'</div>'
+      +'<p class="small faint">Atteins les paliers 25 %, 50 %, 75 % et 100 % pour gagner des récompenses.</p>'
+      +'<div class="cardgrid" style="margin-top:12px">'
+      +(a.cards||[]).map(c=>pokeHTML(c,{owned:c.owned||0,missing:!(c.owned>0)})).join("")
+      +'</div>';
+  }
+  h+='</div></div>';
+  el.innerHTML=h;
+  const sel=$("albumSet");
+  if(sel)sel.addEventListener("change",()=>loadAlbum(sel.value));
+  if(!coll.album&&!coll.albumLoading&&coll.albumSet)loadAlbum(coll.albumSet);
+}
+async function ensureWishlist(){
+  coll.wishCards=await fetchCardsByIds(S().wishlist);
+  if(currentPage==="collection"&&coll.tab==="wishlist"){renderCollBody();observeLazy($("page-collection"));}
+}
+function renderWishlist(el){
+  let h='<div class="panel"><h2>❤️ Ma liste de souhaits</h2>';
+  if(!S().wishlist.length){
+    h+='<div class="empty"><span class="big">❤️</span>Aucun souhait pour le moment. '
+      +'Cherche une carte ci-dessous ou touche ❤️ sur le détail d’une carte.</div>';
+  }else if(!coll.wishCards){
+    h+='<p class="muted">⏳ Chargement de tes souhaits…</p>';
+  }else{
+    h+='<div class="cardgrid">'+coll.wishCards.map(c=>
+      '<div>'+pokeHTML(c)
+      +'<button class="btn ghost small" style="width:100%;margin-top:6px" data-act="wish-toggle" data-id="'+esc(c.id)+'">💔 Retirer</button></div>'
+    ).join("")+'</div>';
+  }
+  h+='<h3>➕ Ajouter un souhait</h3>'
+    +'<div class="searchbar"><input type="search" id="wishSearch" placeholder="🔎 Nom de la carte rêvée…" value="'+esc(coll.wishSearch)+'">'
+    +'<button class="btn alt" data-act="wish-search">Rechercher</button></div>'
+    +'<div id="wishResults" style="margin-top:14px">'+wishResultsHTML()+'</div></div>';
+  el.innerHTML=h;
+  const inp=$("wishSearch");
+  inp.addEventListener("input",()=>{coll.wishSearch=inp.value;});
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchWishlist();}});
+  if(S().wishlist.length&&!coll.wishCards)ensureWishlist();
+}
+function wishResultsHTML(){
+  const r=coll.wishResults;
+  if(r===null)return "";
+  if(!r.length)return '<div class="empty"><span class="big">🔎</span>Aucune carte trouvée dans le catalogue.</div>';
+  return '<div class="cardgrid">'+r.map(c=>
+    '<div>'+pokeHTML(c)
+    +(S().wishlist.includes(c.id)
+      ?'<button class="btn ghost small" style="width:100%;margin-top:6px" data-act="wish-toggle" data-id="'+esc(c.id)+'">💔 Retirer des souhaits</button>'
+      :'<button class="btn small" style="width:100%;margin-top:6px" data-act="wish-toggle" data-id="'+esc(c.id)+'">❤️ Ajouter aux souhaits</button>')
+    +'</div>').join("")+'</div>';
+}
+async function searchWishlist(){
+  const q=coll.wishSearch.trim();
+  if(!q){toast("Écris le nom d’une carte à chercher.","error");return;}
+  const box=$("wishResults");if(box)box.innerHTML='<p class="muted">⏳ Recherche dans le catalogue…</p>';
+  try{
+    const d=await api("/api/cards?q="+encodeURIComponent(q));
+    coll.wishResults=(d.cards||[]).slice(0,60);
+    coll.wishResults.forEach(c=>cardCache[c.id]=c);
+  }catch(e){toast(e.message,"error");coll.wishResults=[];}
+  const b2=$("wishResults");if(b2){b2.innerHTML=wishResultsHTML();observeLazy(b2);}
+}
+async function toggleWishlist(cardId){
+  const d=await act("/api/wishlist",{cardId});
+  if(!d)return;
+  coll.wishCards=null;
+  if(currentPage==="collection"&&coll.tab==="wishlist")ensureWishlist();
+}
+async function sellDuplicates(){
+  const p=coll.sellPreview;
+  const ok=await confirmModal("💰 Vendre tes doublons ?",
+    "Tu vas vendre <b>"+fmt(p?p.count:0)+" doublon(s)</b> pour environ <b class='yellow'>🪙 "
+    +fmt(p?p.gain:0)+"</b>. Tu gardes toujours 1 exemplaire de chaque carte. Cette action est définitive.",
+    "💰 Oui, tout vendre");
+  if(!ok)return;
+  const d=await act("/api/sell",{});
+  if(d){coll.sellPreview=null;coll.cards=null;ensureCollection();loadSellPreview();}
+}
+
+/* ---------------- Modales ---------------- */
+function openModal(html,wide){
+  $("modalRoot").innerHTML='<div class="overlay" id="modalOverlay"><div class="modal'+(wide?" wide":"")+'">'
+    +'<button class="closex" data-act="close-modal" aria-label="Fermer">✕</button>'+html+'</div></div>';
+  $("modalOverlay").addEventListener("pointerdown",e=>{
+    if(e.target.id==="modalOverlay")closeModal();
+  });
+  observeLazy($("modalRoot"));
+}
+function closeModal(){$("modalRoot").innerHTML="";pickerCb=null;
+  if(confirmCb){const cb=confirmCb;confirmCb=null;cb(false);}}
+function confirmModal(title,html,okLabel){
+  return new Promise(res=>{
+    confirmCb=res;
+    openModal('<h2>'+title+'</h2><p style="line-height:1.55">'+html+'</p>'
+      +'<div class="btnrow"><button class="btn danger" data-act="confirm-yes">'+esc(okLabel||"Confirmer")+'</button>'
+      +'<button class="btn ghost" data-act="close-modal">Annuler</button></div>');
+  });
+}
+async function showCardDetail(cardId){
+  let card=cardCache[cardId];
+  if(!card){
+    const got=await fetchCardsByIds([cardId]);card=got[0];
+  }
+  if(!card||!card.id){toast("Carte introuvable.","error");return;}
+  const owned=S().collection[card.id]||0;
+  const wished=S().wishlist.includes(card.id);
+  const inTeam=S().team.includes(card.id);
+  openModal(
+    '<div class="detail-flex"><div class="bigimg">'
+    +'<div class="poke '+rarityClass(card)+'" style="cursor:default">'
+    +(wished?'<span class="heartbadge">❤️</span>':"")
+    +(owned>0?'<span class="countbadge">×'+fmt(owned)+'</span>':"")
+    +cardImgHTML(card)+'</div></div>'
+    +'<div class="infos"><h2 style="margin-right:0">'+esc(card.name||card.id)+'</h2>'
+    +'<div class="kv"><span>Rareté</span><b>'+esc(rarityLabel(card))+'</b></div>'
+    +'<div class="kv"><span>Extension</span><b>'+esc(card.setName||setNameOf(card.setId||"")||"—")+'</b></div>'
+    +(card.localId?'<div class="kv"><span>Numéro</span><b>'+esc(card.localId)+'</b></div>':"")
+    +(card.hp?'<div class="kv"><span>PV</span><b>'+fmt(card.hp)+'</b></div>':"")
+    +(card.types&&card.types.length?'<div class="kv"><span>Type</span><b>'
+        +card.types.map(t=>(TYPE_ICON[t]||"")+" "+esc(t)).join(", ")+'</b></div>':"")
+    +'<div class="kv"><span>Dans ta collection</span><b>'+(owned>0?"×"+fmt(owned):"Pas encore")+'</b></div>'
+    +(card.sellValue!==undefined?'<div class="kv"><span>Valeur de revente (doublon)</span><b class="yellow">🪙 '+fmt(card.sellValue)+'</b></div>':"")
+    +'<div class="btnrow">'
+    +'<button class="btn '+(wished?"ghost":"")+'" data-act="wish-toggle-detail" data-id="'+esc(card.id)+'">'
+    +(wished?"💔 Retirer des souhaits":"❤️ Ajouter aux souhaits")+'</button>'
+    +(owned>0
+      ?'<button class="btn alt" data-act="team-toggle" data-id="'+esc(card.id)+'">'
+        +(inTeam?"⚔️ Retirer de l’équipe":"⚔️ Mettre dans l’équipe")+'</button>'
+      :"")
+    +'</div></div></div>');
+}
+async function toggleTeam(cardId){
+  let team=S().team.slice();
+  if(team.includes(cardId))team=team.filter(id=>id!==cardId);
+  else{
+    if(team.length>=3){toast("Ton équipe est pleine (3 cartes). Retire-en une dans l’Arène.","error");return;}
+    team.push(cardId);
+  }
+  const d=await act("/api/team",{cardIds:team});
+  if(d){arena.teamCards=null;closeModal();ensureTeamCards();}
+}
+/* Sélecteur de carte : source "collection" ou "catalog" */
+function pickCard(source,title,cb){
+  pickerCb=cb;
+  openModal('<h2>'+esc(title)+'</h2>'
+    +'<div class="searchbar"><input type="search" id="pickSearch" placeholder="🔎 Rechercher une carte…">'
+    +(source==="catalog"?'<button class="btn alt" data-act="pick-search">Rechercher</button>':"")
+    +'</div><div id="pickGrid" style="margin-top:14px"></div>',true);
+  const inp=$("pickSearch");
+  if(source==="collection"){
+    const draw=async()=>{
+      if(!coll.cards)coll.cards=await fetchCardsByIds(Object.keys(S().collection));
+      const q=inp.value.trim().toLowerCase();
+      const list=(coll.cards||[]).filter(c=>!q||(c.name||"").toLowerCase().includes(q)).slice(0,120);
+      $("pickGrid").innerHTML=list.length
+        ?'<div class="cardgrid">'+list.map(c=>pokeHTML(c)).join("")+'</div>'
+        :'<div class="empty"><span class="big">🃏</span>Aucune carte trouvée dans ta collection.</div>';
+      observeLazy($("pickGrid"));
+    };
+    inp.addEventListener("input",draw);draw();
+  }else{
+    inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchPicker();}});
+    $("pickGrid").innerHTML='<p class="muted">Écris le nom d’une carte du catalogue puis lance la recherche.</p>';
+  }
+}
+async function searchPicker(){
+  const inp=$("pickSearch");if(!inp)return;
+  const q=inp.value.trim();if(!q)return;
+  $("pickGrid").innerHTML='<p class="muted">⏳ Recherche…</p>';
+  try{
+    const d=await api("/api/cards?q="+encodeURIComponent(q));
+    const cards=(d.cards||[]).slice(0,60);
+    cards.forEach(c=>cardCache[c.id]=c);
+    $("pickGrid").innerHTML=cards.length
+      ?'<div class="cardgrid">'+cards.map(c=>pokeHTML(c)).join("")+'</div>'
+      :'<div class="empty"><span class="big">🔎</span>Aucune carte trouvée.</div>';
+    observeLazy($("pickGrid"));
+  }catch(e){toast(e.message,"error");}
+}
+
+/* ---------------- Ouverture animée ---------------- */
+async function openPack(key){
+  const stock=S().packs[key]||0;
+  const qty=clamp(packQty[key]||1,1,Math.max(1,stock));
+  const d=await act("/api/open",{packKey:key,qty});
+  if(!d)return;
+  if(Array.isArray(d.cards)&&d.cards.length){
+    const p=parsePackKey(key);
+    startOpening(d.cards,packLabel(key),setById[p.setId]);
+  }else toast("Aucune carte dans ces boosters ?!","error");
+}
+function startOpening(cards,title,set){
+  cards.forEach(c=>{if(c.id)cardCache[c.id]=c;});
+  openState={cards,idx:-1,title:title||"Booster",set:set||null,stage:"pack",showAll:false};
+  renderOpening();
+}
+function closeOpening(){openState=null;$("overlayRoot").innerHTML="";}
+function renderOpening(){
+  const o=openState;if(!o)return;
+  let inner="";
+  if(o.stage==="pack"){
+    inner='<h2 style="text-align:center;margin-right:0">🎴 '+esc(o.title)+'</h2>'
+      +'<p class="muted" style="text-align:center">'+fmt(o.cards.length)+' carte'+(o.cards.length>1?"s":"")+' t’attendent…</p>'
+      +'<div class="packvisual" id="packVisual">'
+      +(o.set?logoImgHTML(o.set,""):"")
+      +'<div class="pt">'+esc(o.title)+'</div><div>✨</div></div>'
+      +'<div class="btnrow" style="justify-content:center">'
+      +'<button class="btn" data-act="tear-pack" style="font-size:1.1rem;padding:14px 26px">✂️ Déchirer la pochette</button></div>';
+  }else if(o.stage==="reveal"){
+    const c=o.cards[o.idx];
+    inner='<p class="muted" style="text-align:center;margin:0">Carte '+(o.idx+1)+" / "+fmt(o.cards.length)+'</p>'
+      +'<div class="flipwrap"><div class="flipinner" id="flipInner">'
+      +'<div class="flipface"><div class="cardback"><span class="cb-t">PRINCYX</span><span class="ball2"></span><span class="cb-b">🎴</span></div></div>'
+      +'<div class="flipface back"><div class="poke '+rarityClass(c)+'" style="cursor:default;height:100%">'
+      +(c.isNew?'<span class="newbadge">✨ NOUVELLE</span>':"")
+      +cardImgHTML(c)+'</div></div>'
+      +'</div></div>'
+      +'<div class="reveal-meta"><div class="rn">'+esc(c.name||"")+'</div>'
+      +'<div class="muted">'+esc(rarityLabel(c))+(c.setName?" · "+esc(c.setName):"")
+      +(c.sellValue!==undefined?' · <span class="yellow">🪙 '+fmt(c.sellValue)+'</span>':"")
+      +(c.isNew?' · <b style="color:#ff8ac2">NOUVELLE dans ta collection !</b>':"")+'</div></div>'
+      +'<div class="btnrow" style="justify-content:center">'
+      +(o.idx<o.cards.length-1
+        ?'<button class="btn" data-act="reveal-next">➡️ Carte suivante</button>'
+         +'<button class="btn alt" data-act="reveal-all">⏩ Tout révéler</button>'
+        :'<button class="btn" data-act="reveal-all">🏁 Voir le bilan</button>')
+      +'</div>';
+  }else{ /* bilan */
+    const sorted=o.cards.slice().sort((a,b)=>(b.rank||0)-(a.rank||0));
+    const best=sorted[0];
+    const total=o.cards.reduce((a,c)=>a+(c.sellValue||0),0);
+    const news=o.cards.filter(c=>c.isNew).length;
+    const shown=o.showAll?sorted:sorted.slice(0,240);
+    inner='<h2 style="text-align:center;margin-right:0">🎉 Bilan de l’ouverture</h2>'
+      +'<p style="text-align:center" class="muted">'+fmt(o.cards.length)+' cartes · '
+      +'<b style="color:#ff8ac2">'+fmt(news)+' nouvelle'+(news>1?"s":"")+'</b> · '
+      +'valeur totale <b class="yellow">🪙 '+fmt(total)+'</b>'
+      +(best?'<br>🌟 Meilleure carte : <b>'+esc(best.name||"")+'</b> ('+esc(rarityLabel(best))+')':"")
+      +'</p>'
+      +'<div class="cardgrid">'
+      +shown.map(c=>{
+          const html=pokeHTML(c,{owned:S().collection[c.id]||0});
+          return best&&c===best?html.replace('class="poke ','class="poke bilan-best '):html;
+        }).join("")
+      +'</div>'
+      +(!o.showAll&&sorted.length>shown.length
+        ?'<div class="btnrow" style="justify-content:center"><button class="btn alt" data-act="bilan-more">Afficher les '
+          +fmt(sorted.length-shown.length)+' autres cartes</button></div>':"")
+      +'<div class="btnrow" style="justify-content:center">'
+      +'<button class="btn" data-act="close-opening">✅ Super, fermer</button>'
+      +'<button class="btn alt" data-act="close-opening-shop">🛒 Retour à la boutique</button></div>';
+  }
+  $("overlayRoot").innerHTML='<div class="overlay" id="openOverlay"><div class="modal'
+    +(o.stage==="bilan"?" wide":"")+'">'
+    +(o.stage!=="pack"?'<button class="closex" data-act="close-opening" aria-label="Fermer">✕</button>':"")
+    +inner+'</div></div>';
+  observeLazy($("overlayRoot"));
+  if(o.stage==="reveal"){
+    requestAnimationFrame(()=>setTimeout(()=>{
+      const f=$("flipInner");if(f)f.classList.add("flipped");
+    },160));
+  }
+}
+function tearPack(){
+  const v=$("packVisual");
+  if(v)v.classList.add("tearing");
+  setTimeout(()=>{if(openState){openState.stage="reveal";openState.idx=0;renderOpening();}},720);
+}
+
+/* ---------------- Pioche mystère ---------------- */
+function openDrawModal(){
+  openModal('<h2>🔮 Pioche mystère</h2>'
+    +'<p class="muted">Choisis <b>un dos de carte</b> parmi les 5. La carte choisie rejoint ta collection, '
+    +'les autres te seront montrées… pour te faire rêver !</p>'
+    +'<div class="drawbacks">'
+    +[0,1,2,3,4].map(i=>'<button class="drawback" data-act="draw-pick" data-i="'+i+'" aria-label="Carte cachée '+(i+1)+'">'
+        +'<span class="cardback"><span class="cb-t">PRINCYX</span><span class="ball2"></span><span class="cb-b">?</span></span></button>').join("")
+    +'</div>',true);
+}
+async function pickDraw(choice,btn){
+  document.querySelectorAll(".drawback").forEach(b=>b.disabled=true);
+  if(btn)btn.classList.add("picked");
+  const d=await act("/api/draw",{choice});
+  if(!d){closeModal();return;}
+  const cards=d.cards||[];
+  cards.forEach(c=>{if(c.id)cardCache[c.id]=c;});
+  const chosenIdx=(d.chosen!==undefined?d.chosen:choice);
+  const chosen=cards[chosenIdx];
+  openModal('<h2>🔮 Ta pioche mystère</h2>'
+    +(chosen
+      ?'<div class="flipwrap" style="width:min(240px,66vw)"><div class="poke '+rarityClass(chosen)+'" style="cursor:default">'
+        +(chosen.isNew?'<span class="newbadge">✨ NOUVELLE</span>':"")
+        +cardImgHTML(chosen)+'</div></div>'
+        +'<div class="reveal-meta"><div class="rn">🎉 '+esc(chosen.name||"")+'</div>'
+        +'<div class="muted">'+esc(rarityLabel(chosen))+(chosen.setName?" · "+esc(chosen.setName):"")+'</div></div>'
+      :'<p class="muted">Carte ajoutée à ta collection !</p>')
+    +(cards.length>1
+      ?'<h3>Les autres cartes cachées étaient…</h3><div class="cardgrid">'
+        +cards.map((c,i)=>i===chosenIdx?"":pokeHTML(c,{missing:true})).join("")+'</div>'
+      :"")
+    +'<div class="btnrow" style="justify-content:center"><button class="btn" data-act="close-modal">✅ Génial !</button></div>',true);
+}
+
+/* ---------------- Arène ---------------- */
+async function ensureTeamCards(){
+  if(!me)return;
+  arena.teamCards=await fetchCardsByIds(S().team);
+  if(currentPage==="arena"){renderArena();observeLazy($("page-arena"));}
+}
+async function loadOffers(force){
+  if(arena.offersLoading)return;
+  if(arena.offers&&!force)return;
+  arena.offersLoading=true;
+  try{
+    const d=await api("/api/offers");
+    arena.offers=Array.isArray(d.offers)?d.offers:[];
+    const ids=[];
+    arena.offers.forEach(o=>{[offerGive(o),offerWant(o)].forEach(v=>{
+      if(typeof v==="string"&&v)ids.push(v);
+      else if(v&&v.id)ids.push(v.id);});});
+    if(ids.length)await fetchCardsByIds(ids);
+  }catch(e){arena.offers=arena.offers||[];}
+  arena.offersLoading=false;
+  if(currentPage==="arena"){renderArena();observeLazy($("page-arena"));}
+}
+function offerFrom(o){return o.from||o.from_user||o.sender||o.username||"?";}
+function offerTo(o){return o.to||o.to_user||o.recipient||"?";}
+function offerGive(o){return o.give!==undefined?o.give:(o.payload&&o.payload.give);}
+function offerWant(o){return o.want!==undefined?o.want:(o.payload&&o.payload.want);}
+function offerCardHTML(v){
+  if(!v)return '<span class="muted">—</span>';
+  const c=typeof v==="string"?(cardCache[v]||{id:v,name:v}):v;
+  return '<span class="mini-card">'+cardImgHTML(c)+esc(c.name||c.id)+'</span>';
+}
+function lbTable(rows,valueKey,valueLabel){
+  if(!rows.length)return '<p class="muted">Pas encore de classement.</p>';
+  const medals=["🥇","🥈","🥉"];
+  return '<div style="overflow-x:auto"><table class="lb"><thead><tr>'
+    +'<th>#</th><th>Joueur</th><th>Guilde</th><th>Cartes</th><th>'+valueLabel+'</th></tr></thead><tbody>'
+    +rows.slice(0,30).map((r,i)=>
+      '<tr'+(r.username===me.username?' class="me"':"")+'>'
+      +'<td>'+(medals[i]?'<span class="medal">'+medals[i]+"</span>":(i+1))+'</td>'
+      +'<td>'+esc(r.username)+(r.username===me.username?" (toi)":"")+'</td>'
+      +'<td>'+esc(r.guild||"—")+'</td>'
+      +'<td>'+fmt(r.cards||0)+'</td>'
+      +'<td><b>'+fmt(r[valueKey]||0)+'</b></td></tr>').join("")
+    +'</tbody></table></div>';
+}
+function renderArena(){
+  if(!me)return;
+  const s=S(),m=M();
+  const team=s.team;
+  let h='<div class="hero"><h1>⚔️ Arène</h1><p>Compose ton équipe, rejoins une guilde, '
+    +'défie et échange avec de vrais joueurs.</p>'
+    +'<div class="chiprow"><span class="chip">🏆 Duels : '+fmt(s.duelsWon)+" V · "+fmt(s.duelsLost)+' D</span>'
+    +'<span class="chip">🔁 Échanges : '+fmt(s.trades)+'</span>'
+    +(s.guild?'<span class="chip gold">🛡️ '+esc(s.guild)+'</span>':"")
+    +'</div></div>'
+    +'<div class="banner blue">🛡️⚔️ <b>Guerres de guildes bientôt en ligne !</b> '
+    +'Prépare ton équipe et ta guilde dès maintenant.</div>';
+  /* Équipe */
+  h+='<div class="panel"><h2>⚔️ Mon équipe <span class="muted small">(3 cartes)</span></h2>'
+    +'<div class="teamslots">';
+  for(let i=0;i<3;i++){
+    const id=team[i];
+    const c=id?(cardCache[id]||(arena.teamCards||[]).find(x=>x.id===id)||{id,name:id}):null;
+    h+='<div class="teamslot'+(c?" filled":"")+'">'
+      +(c?pokeHTML(c)
+          +'<button class="btn ghost small" style="width:100%;margin-top:6px" data-act="team-remove" data-i="'+i+'">Retirer</button>'
+        :'<div style="padding:26px 6px"><span style="font-size:2.2rem">➕</span>'
+          +'<p class="muted small">Emplacement libre</p>'
+          +'<button class="btn alt small" data-act="team-pick" data-i="'+i+'">Choisir une carte</button></div>')
+      +'</div>';
+  }
+  h+='</div><p class="small faint">Ton équipe servira pour les duels et les guerres de guildes.</p></div>';
+  /* Défis / échanges */
+  const offers=arena.offers||[];
+  const received=offers.filter(o=>offerTo(o)===me.username&&(!o.status||o.status==="pending"));
+  const sent=offers.filter(o=>offerFrom(o)===me.username);
+  const others=offers.filter(o=>offerTo(o)!==me.username&&offerFrom(o)!==me.username);
+  h+='<div class="panel"><h2>🤝 Défis &amp; échanges entre joueurs</h2>';
+  if(arena.offers===null)h+='<p class="muted">⏳ Chargement des offres…</p>';
+  if(received.length){
+    h+='<h3>📥 Offres reçues</h3>'+received.map(o=>
+      '<div class="offerrow"><div class="grow">'
+      +'<b>'+(o.kind==="duel"?"⚔️ Duel":"🔁 Échange")+'</b> de <b>'+esc(offerFrom(o))+'</b><br>'
+      +'<span class="small muted">Il te propose</span> '+offerCardHTML(offerGive(o))
+      +' <span class="small muted">contre ton</span> '+offerCardHTML(offerWant(o))
+      +(o.payload&&o.payload.result?'<div class="small">'+esc(o.payload.result)+'</div>':"")
+      +'</div>'
+      +'<button class="btn green small" data-act="offer-respond" data-id="'+esc(o.id)+'" data-accept="1">✅ Accepter</button>'
+      +'<button class="btn danger small" data-act="offer-respond" data-id="'+esc(o.id)+'" data-accept="0">❌ Refuser</button>'
+      +'</div>').join("");
+  }
+  if(sent.length){
+    h+='<h3>📤 Mes propositions</h3>'+sent.slice(0,12).map(o=>
+      '<div class="offerrow"><div class="grow">'
+      +'<b>'+(o.kind==="duel"?"⚔️ Duel":"🔁 Échange")+'</b> → <b>'+esc(offerTo(o))+'</b> '
+      +'<span class="chip" style="padding:2px 9px">'+esc(o.status||"en attente")+'</span><br>'
+      +'<span class="small muted">Tu proposes</span> '+offerCardHTML(offerGive(o))
+      +' <span class="small muted">contre</span> '+offerCardHTML(offerWant(o))
+      +(o.payload&&o.payload.result?'<div class="small">'+esc(o.payload.result)+'</div>':"")
+      +'</div></div>').join("");
+  }
+  if(!received.length&&!sent.length&&arena.offers!==null)
+    h+='<p class="muted">Aucune offre pour le moment. Propose un échange ou un duel ci-dessous !</p>';
+  h+='<h3>✉️ Nouvelle proposition</h3>'
+    +'<div class="tabs">'
+    +'<button class="tab'+(arena.kind==="trade"?" on":"")+'" data-act="offer-kind" data-kind="trade">🔁 Échange</button>'
+    +'<button class="tab'+(arena.kind==="duel"?" on":"")+'" data-act="offer-kind" data-kind="duel">⚔️ Duel</button>'
+    +'</div>'
+    +'<label class="f" for="offerTo">Pseudo du joueur</label>'
+    +'<input type="text" id="offerTo" placeholder="👤 Pseudo exact du joueur" value="'+esc(arena.to)+'" style="width:100%;max-width:380px">'
+    +'<div class="cols2" style="margin-top:8px">'
+    +'<div><label class="f">🎴 La carte que tu proposes</label>'
+    +(arena.give?offerCardHTML(arena.give)+" ":"")
+    +'<button class="btn alt small" data-act="offer-pick-give">Choisir dans ma collection</button></div>'
+    +'<div><label class="f">💭 La carte que tu veux en retour</label>'
+    +(arena.want?offerCardHTML(arena.want)+" ":"")
+    +'<button class="btn alt small" data-act="offer-pick-want">Chercher dans le catalogue</button></div>'
+    +'</div>'
+    +'<div class="btnrow"><button class="btn" data-act="offer-send">'
+    +(arena.kind==="duel"?"⚔️ Envoyer le défi":"🔁 Proposer l’échange")+'</button></div>'
+    +'</div>';
+  /* Guildes */
+  h+='<div class="panel"><h2>🛡️ Guildes</h2>';
+  if(s.guild){
+    h+='<div class="banner">Tu fais partie de la guilde <b>'+esc(s.guild)+'</b>. '
+      +'<button class="btn danger small" data-act="guild-leave" style="margin-left:8px">Quitter la guilde</button></div>';
+  }
+  if(m.guilds.length){
+    h+=m.guilds.map(g=>
+      '<div class="guildrow"><span style="font-size:1.5rem">🛡️</span>'
+      +'<div class="grow"><b>'+esc(g.name)+'</b>'
+      +'<div class="small muted">'+fmt(g.members||0)+' membre'+((g.members||0)>1?"s":"")
+      +(g.leader?" · chef : "+esc(g.leader):"")+'</div></div>'
+      +(s.guild===g.name?'<span class="chip gold">Ta guilde</span>'
+        :'<button class="btn alt small" data-act="guild-join" data-name="'+esc(g.name)+'">Rejoindre · 🪙 2 000</button>')
+      +'</div>').join("");
+  }else h+='<p class="muted">Aucune guilde pour le moment. Crée la première !</p>';
+  h+='<h3>➕ Créer ta guilde <span class="muted small">(🪙 50 000)</span></h3>'
+    +'<div class="searchbar"><input type="text" id="guildName" placeholder="🛡️ Nom de ta guilde" maxlength="30">'
+    +'<button class="btn" data-act="guild-create">Créer · 🪙 50 000</button></div></div>';
+  /* Classements */
+  const bySeason=m.leaderboard.slice().sort((a,b)=>(b.season||0)-(a.season||0));
+  const byScore=m.leaderboard.slice().sort((a,b)=>(b.score||0)-(a.score||0));
+  h+='<div class="cols2">'
+    +'<div class="panel" style="margin:0"><h2>🏆 Classement de la saison</h2>'
+    +(m.season.endsAt?'<p class="small muted">Fin : '+esc(fmtDate(m.season.endsAt))+'</p>':"")
+    +lbTable(bySeason,"season","Points saison")+'</div>'
+    +'<div class="panel" style="margin:0"><h2>👑 Classement général</h2>'
+    +lbTable(byScore,"score","Score")+'</div></div>';
+  $("page-arena").innerHTML=h;
+  const to=$("offerTo");
+  if(to)to.addEventListener("input",()=>{arena.to=to.value;});
+}
+async function sendOffer(){
+  const to=arena.to.trim();
+  if(!to){toast("Écris le pseudo du joueur.","error");return;}
+  if(!arena.give){toast("Choisis la carte que tu proposes.","error");return;}
+  if(!arena.want){toast("Choisis la carte que tu veux en retour.","error");return;}
+  const d=await act("/api/offer",{kind:arena.kind,to,
+    give:arena.give.id||arena.give,want:arena.want.id||arena.want});
+  if(d){arena.give=null;arena.want=null;loadOffers(true);}
+}
+async function respondOffer(id,accept){
+  const d=await act("/api/offer/respond",{id,accept:!!accept});
+  if(d)loadOffers(true);
+}
+async function guildAction(action,name){
+  if(action==="create"){
+    const ok=await confirmModal("🛡️ Créer ta guilde ?",
+      "Créer la guilde <b>"+esc(name)+"</b> coûte <b class='yellow'>🪙 50 000</b>. "
+      +"Tu as actuellement 🪙 "+fmt(S().coins)+".","🛡️ Créer pour 50 000");
+    if(!ok)return;
+  }
+  if(action==="join"){
+    const ok=await confirmModal("🛡️ Rejoindre une guilde ?",
+      "Rejoindre <b>"+esc(name)+"</b> coûte <b class='yellow'>🪙 2 000</b>. "
+      +"Tu as actuellement 🪙 "+fmt(S().coins)+".","🛡️ Rejoindre pour 2 000");
+    if(!ok)return;
+  }
+  if(action==="leave"){
+    const ok=await confirmModal("🚪 Quitter ta guilde ?",
+      "Tu vas quitter <b>"+esc(S().guild||"")+"</b>. Tu pourras rejoindre une autre guilde ensuite.",
+      "🚪 Oui, quitter");
+    if(!ok)return;
+  }
+  await act("/api/guild",{action,name:name||""});
+}
+
+/* ---------------- Profil ---------------- */
+function renderProfile(){
+  if(!me)return;
+  const s=S(),m=M();
+  const initial=(displayName()||"?").trim().charAt(0).toUpperCase()||"?";
+  const dailyQ=m.quests.filter(q=>!q.weekly),weeklyQ=m.quests.filter(q=>q.weekly);
+  let h='<div class="panel"><div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">'
+    +'<div class="avatar">'+esc(initial)+'</div>'
+    +'<div style="flex:1;min-width:220px">'
+    +'<div style="font-size:1.5rem;font-weight:900">'+esc(displayName())+'</div>'
+    +'<div class="muted">@'+esc(me.username)+' · 🏅 '+esc(m.grade||"Dresseur")
+    +(s.guild?' · 🛡️ '+esc(s.guild):"")+'</div>'
+    +'<label class="f" for="displayName">Nom affiché</label>'
+    +'<div class="searchbar"><input type="text" id="displayName" maxlength="30" value="'+esc(s.displayName||"")+'" placeholder="'+esc(me.username)+'">'
+    +'<button class="btn alt" data-act="save-name">💾 Enregistrer</button></div>'
+    +'</div></div></div>';
+  /* Stats */
+  const stats=[
+    ["🪙 "+fmt(s.coins),"Pièces"],
+    [fmt(m.counts.distinct),"Cartes différentes"],
+    [fmt(m.counts.total),"Cartes au total"],
+    [fmt(s.opened),"Boosters ouverts"],
+    [fmt(m.counts.packs),"Boosters en stock"],
+    ["🔥 "+fmt(s.streak),"Série quotidienne"],
+    [fmt(s.duelsWon)+" / "+fmt(s.duelsLost),"Duels gagnés / perdus"],
+    [fmt(s.trades),"Échanges"],
+    [fmt(s.draws),"Pioches mystères"],
+    [fmt(s.questsDone),"Quêtes terminées"],
+    [fmt(m.season.points||0),"Points de saison"],
+    [fmt(me.score||0),"Score général"]
+  ];
+  h+='<div class="panel"><h2>📊 Mes statistiques</h2><div class="statgrid">'
+    +stats.map(([v,l])=>'<div class="stat"><div class="v">'+v+'</div><div class="l">'+l+'</div></div>').join("")
+    +'</div></div>';
+  /* Événements + saison */
+  if(m.events.length){
+    h+='<div class="panel"><h2>🎉 Événements en cours</h2>'
+      +m.events.map(ev=>'<div class="banner">🎉 <b>'+esc(ev.label||"Événement")+'</b>'
+          +(ev.desc?" — "+esc(ev.desc):"")+'</div>').join("")+'</div>';
+  }
+  h+='<div class="cols2"><div class="panel" style="margin:0"><h2>🎯 Mes quêtes</h2>'
+    +(dailyQ.length||weeklyQ.length
+      ?questsBlock(dailyQ,"☀️ Du jour")+questsBlock(weeklyQ,"📅 De la semaine")
+      :'<p class="muted">Aucune quête pour le moment.</p>')
+    +'</div>'
+    +'<div class="panel" style="margin:0"><h2>🏆 Saison</h2>'
+    +'<div class="statgrid">'
+    +'<div class="stat"><div class="v">'+fmt(m.season.points||0)+'</div><div class="l">Points</div></div>'
+    +'<div class="stat"><div class="v">'+(m.season.rank?"#"+m.season.rank:"—")+'</div><div class="l">Rang</div></div>'
+    +'</div>'
+    +(m.season.endsAt?'<p class="muted">Fin de la saison : <b>'+esc(fmtDate(m.season.endsAt))+'</b> '
+      +'(dans <span class="countdown" data-until="'+m.season.endsAt+'">'+fmtCountdown(m.season.endsAt)+'</span>)</p>':"")
+    +'<div class="btnrow"><button class="btn alt" data-act="go" data-page="arena">⚔️ Classements</button></div>'
+    +'</div></div>';
+  /* Top tirages */
+  if(m.topPulls.length){
+    h+='<div class="panel"><h2>🌟 Plus beaux tirages des joueurs</h2><div class="cardgrid">'
+      +m.topPulls.slice(0,12).map(tp=>{
+          const c=typeof tp.card==="object"&&tp.card?tp.card:{id:tp.card,name:String(tp.card||"Carte")};
+          return '<div>'+pokeHTML(c)
+            +'<div class="small muted" style="text-align:center;margin-top:4px">par <b>'+esc(tp.username)+'</b>'
+            +(tp.score?' · <span class="yellow">'+fmt(tp.score)+' pts</span>':"")+'</div></div>';
+        }).join("")
+      +'</div></div>';
+  }
+  /* Succès */
+  const ach=m.achievements;
+  const doneCount=ach.filter(a=>a.done).length;
+  h+='<div class="panel"><h2>🏅 Succès <span class="muted small">('+doneCount+" / "+ach.length+' débloqués)</span></h2>';
+  if(ach.length){
+    h+='<div class="progress gold" style="margin-bottom:13px"><i style="width:'
+      +Math.round(100*doneCount/ach.length)+'%"></i></div>'
+      +'<div class="achgrid">'
+      +ach.map(a=>{
+          const pct=a.target?clamp(Math.round(100*(a.progress||0)/a.target),0,100):(a.done?100:0);
+          return '<div class="ach '+(a.done?"done":"locked")+'">'
+            +'<div class="at">'+(a.done?"🏆":"🔒")+" "+esc(a.label)+'</div>'
+            +(a.desc?'<div class="small muted" style="margin:4px 0">'+esc(a.desc)+'</div>':"")
+            +'<div class="progress" style="margin:8px 0 5px"><i style="width:'+pct+'%"></i></div>'
+            +'<div class="small muted">'+fmt(a.progress||0)+" / "+fmt(a.target||0)
+            +(a.rewardCoins?' · récompense <b class="yellow">🪙 '+fmt(a.rewardCoins)+'</b>':"")
+            +(a.done?' · <b class="green">débloqué !</b>':"")+'</div></div>';
+        }).join("")
+      +'</div>';
+  }else h+='<p class="muted">Les succès arrivent bientôt.</p>';
+  h+='</div>';
+  /* Réglages */
+  const vm=viewMode();
+  h+='<div class="panel"><h2>⚙️ Réglages</h2>'
+    +'<label class="f">📐 Affichage</label>'
+    +'<div class="quickrow">'
+    +'<button class="quick'+(vm==="mobile"?" on":"")+'" data-act="set-view" data-view="mobile">📱 Mobile</button>'
+    +'<button class="quick'+(vm==="desktop"?" on":"")+'" data-act="set-view" data-view="desktop">🖥️ Ordinateur</button>'
+    +'</div>'
+    +'<div class="btnrow">'
+    +'<button class="btn alt" data-act="tutorial">🎓 Relancer le tutoriel</button>'
+    +'<button class="btn ghost" data-act="refresh">🔄 Rafraîchir</button>'
+    +'<button class="btn ghost" data-act="logout">🚪 Se déconnecter</button>'
+    +'</div>'
+    +'<h3 style="margin-top:22px">🛠️ Administration</h3>'
+    +'<div class="btnrow" style="margin-top:4px"><button class="btn alt" data-act="adm-open">🔐 Panneau ADM</button></div>'
+    +'<h3 style="margin-top:22px;color:#ff8a9a">⚠️ Zone dangereuse</h3>'
+    +'<p class="muted small">Réinitialiser le compte efface ta collection, tes pièces et ta progression. '
+    +'Ton mot de passe te sera demandé.</p>'
+    +'<div class="btnrow" style="margin-top:4px"><button class="btn danger" data-act="reset-open">🗑️ Réinitialiser mon compte</button></div>'
+    +'</div>';
+  $("page-profile").innerHTML=h;
+}
+async function saveDisplayName(){
+  const v=$("displayName").value.trim();
+  await act("/api/profile",{displayName:v});
+}
+function openResetModal(){
+  openModal('<h2>🗑️ Réinitialiser mon compte</h2>'
+    +'<p style="line-height:1.55">⚠️ Cette action efface <b>définitivement</b> ta collection, tes pièces, '
+    +'tes boosters et ta progression. Ton pseudo et ton mot de passe restent les mêmes.</p>'
+    +'<label class="f" for="resetPass">Ton mot de passe pour confirmer</label>'
+    +'<input type="password" id="resetPass" style="width:100%" autocomplete="current-password" placeholder="🔒 Mot de passe">'
+    +'<label class="f" style="display:flex;gap:9px;align-items:center;color:var(--ink)">'
+    +'<input type="checkbox" id="resetCheck" style="width:20px;height:20px"> Je comprends, tout sera effacé.</label>'
+    +'<div class="btnrow"><button class="btn danger" data-act="reset-confirm">🗑️ Oui, tout réinitialiser</button>'
+    +'<button class="btn ghost" data-act="close-modal">Annuler</button></div>');
+}
+async function confirmReset(){
+  const pw=$("resetPass").value;
+  if(!pw){toast("Entre ton mot de passe pour confirmer.","error");return;}
+  if(!$("resetCheck").checked){toast("Coche la case de confirmation.","error");return;}
+  const d=await act("/api/reset",{password:pw});
+  if(d){
+    closeModal();
+    coll.cards=null;coll.wishCards=null;coll.album=null;coll.sellPreview=null;
+    arena.teamCards=null;arena.offers=null;
+    toast("Compte réinitialisé. Nouvelle aventure, "+displayName()+" ! 🌱","gold");
+    goPage("home");
+  }
+}
+
+/* ---------------- Panneau ADM ---------------- */
+function openAdm(){
+  if(!adm.unlocked){
+    openModal('<h2>🔐 Panneau ADM</h2>'
+      +'<p class="muted">Entre le code administrateur pour continuer. '
+      +'Il est vérifié côté serveur et n’est pas enregistré.</p>'
+      +'<label class="f" for="admCode">Code ADM</label>'
+      +'<input type="password" id="admCode" style="width:100%" placeholder="🔑 Code secret" autocomplete="off">'
+      +'<div class="btnrow"><button class="btn" data-act="adm-verify">🔓 Déverrouiller</button>'
+      +'<button class="btn ghost" data-act="close-modal">Annuler</button></div>');
+    const inp=$("admCode");
+    inp.focus();
+    inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();verifyAdm();}});
+    return;
+  }
+  renderAdmPanel();
+}
+async function verifyAdm(){
+  const code=$("admCode").value;
+  if(!code){toast("Entre le code ADM.","error");return;}
+  try{
+    const d=await api("/api/admin/verify",{code});
+    if(d&&d.ok===false)throw new Error("Code ADM incorrect.");
+    adm.code=code;adm.unlocked=true;
+    toast("Panneau ADM déverrouillé 🔓","success");
+    renderAdmPanel();
+  }catch(e){toast(e.message,"error");}
+}
+function renderAdmPanel(){
+  openModal('<h2>🛠️ Panneau ADM</h2>'
+    +'<p class="muted small">Actions sur ton compte <b>'+esc(me.username)+'</b> · 🪙 '+fmt(S().coins)
+    +' · 🎒 '+fmt(M().counts.packs)+' boosters</p>'
+    +'<div class="admgrid">'
+    /* Pièces */
+    +'<div class="admbox"><h3>🪙 Pièces</h3>'
+    +'<input type="number" id="admCoins" value="1000" step="100">'
+    +'<div class="btnrow" style="margin-top:6px">'
+    +'<button class="btn small" data-act="adm-coins" data-sign="1">➕ Ajouter</button>'
+    +'<button class="btn alt small" data-act="adm-coins" data-sign="-1">➖ Retirer</button></div></div>'
+    /* Boosters */
+    +'<div class="admbox"><h3>🎒 Boosters</h3>'
+    +'<select id="admSet">'+sets.map(s=>'<option value="'+esc(s.id)+'"'
+        +(s.id===shop.setId?" selected":"")+'>'+esc(s.name)+'</option>').join("")+'</select>'
+    +'<input type="number" id="admPackQty" value="10" min="1">'
+    +'<div class="btnrow" style="margin-top:6px"><button class="btn small" data-act="adm-packs">➕ Ajouter les boosters</button></div></div>'
+    /* Carte précise */
+    +'<div class="admbox"><h3>🃏 Carte précise</h3>'
+    +'<div class="searchbar"><input type="search" id="admCardSearch" placeholder="🔎 Nom de la carte…" style="flex:1;min-width:130px">'
+    +'<button class="btn alt small" data-act="adm-card-search">Chercher</button></div>'
+    +'<div id="admCardResults" style="margin-top:9px">'+admCardResultsHTML()+'</div>'
+    +(adm.card?'<p class="small">Carte choisie : '+offerCardHTML(adm.card)+'</p>':"")
+    +'<input type="number" id="admCardQty" value="1" min="1">'
+    +'<div class="btnrow" style="margin-top:6px"><button class="btn small" data-act="adm-card">➕ Ajouter la carte</button></div></div>'
+    /* Remise */
+    +'<div class="admbox"><h3>🏷️ Remise boutique (%)</h3>'
+    +'<input type="number" id="admDiscount" value="'+fmt(S().discount||0)+'" min="0" max="90">'
+    +'<div class="btnrow" style="margin-top:6px"><button class="btn small" data-act="adm-discount">Appliquer la remise</button></div></div>'
+    /* Événement */
+    +'<div class="admbox"><h3>🎉 Événement</h3>'
+    +'<select id="admEventKind"><option value="shiny">🌟 Pluie de Chromatiques</option><option value="coins">💰 Ruée vers l’or</option><option value="packs">🎁 Boosters offerts</option><option value="">Aucun événement</option></select>'
+    +'<input type="number" id="admEventHours" value="24" min="1" placeholder="Durée en heures">'
+    +'<div class="btnrow" style="margin-top:6px"><button class="btn small" data-act="adm-event">Lancer l’événement</button></div></div>'
+    /* Délais + stats */
+    +'<div class="admbox"><h3>⏰ Délais &amp; serveur</h3>'
+    +'<div class="btnrow" style="margin-top:2px">'
+    +'<button class="btn alt small" data-act="adm-timers">⏰ Réinitialiser les délais</button>'
+    +'<button class="btn alt small" data-act="adm-stats">📊 Statistiques serveur</button></div>'
+    +'<div id="admStats" style="margin-top:10px">'+admStatsHTML()+'</div></div>'
+    +'</div>'
+    +'<div class="btnrow"><button class="btn ghost" data-act="adm-lock">🔒 Verrouiller</button>'
+    +'<button class="btn" data-act="close-modal">Fermer</button></div>',true);
+  const inp=$("admCardSearch");
+  if(inp)inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchAdmCard();}});
+}
+function admCardResultsHTML(){
+  const r=adm.cardResults;
+  if(r===null)return "";
+  if(!r.length)return '<p class="muted small">Aucune carte trouvée.</p>';
+  return '<div style="display:flex;flex-wrap:wrap;gap:7px">'
+    +r.slice(0,24).map(c=>'<button class="quick'+(adm.card&&adm.card.id===c.id?" on":"")
+        +'" data-act="adm-card-pick" data-id="'+esc(c.id)+'">'+esc(c.name||c.id)
+        +(c.setName?' <span class="faint">· '+esc(c.setName)+'</span>':"")+'</button>').join("")
+    +'</div>';
+}
+function admStatsHTML(){
+  const st=adm.stats;
+  if(!st)return "";
+  return '<div class="statgrid">'
+    +'<div class="stat"><div class="v">'+fmt(st.players||0)+'</div><div class="l">Joueurs</div></div>'
+    +'<div class="stat"><div class="v">🪙 '+fmt(st.coins||0)+'</div><div class="l">Pièces en circulation</div></div>'
+    +'<div class="stat"><div class="v">'+fmt(st.opened||0)+'</div><div class="l">Boosters ouverts</div></div>'
+    +'</div>';
+}
+async function searchAdmCard(){
+  const q=$("admCardSearch").value.trim();
+  if(!q)return;
+  try{
+    const d=await api("/api/cards?q="+encodeURIComponent(q));
+    adm.cardResults=d.cards||[];
+    adm.cardResults.forEach(c=>cardCache[c.id]=c);
+  }catch(e){toast(e.message,"error");adm.cardResults=[];}
+  const el=$("admCardResults");if(el)el.innerHTML=admCardResultsHTML();
+}
+async function admAction(payload){
+  try{
+    const d=await api("/api/admin",Object.assign({code:adm.code},payload));
+    if(d&&d.stats){adm.stats=d.stats;
+      const el=$("admStats");if(el)el.innerHTML=admStatsHTML();}
+    applyData(d);
+    if(d&&d.state&&$("admStats")!==null&&adm.unlocked){
+      /* rafraîchir l'en-tête du panneau sans perdre les champs */
+      const head=document.querySelector(".modal .muted.small");
+      if(head)head.innerHTML='Actions sur ton compte <b>'+esc(me.username)+'</b> · 🪙 '
+        +fmt(S().coins)+' · 🎒 '+fmt(M().counts.packs)+' boosters';
+    }
+    return d;
+  }catch(e){toast(e.message,"error");return null;}
+}
+
+/* ---------------- Tutoriel (9 étapes) ---------------- */
+const TUTO=[
+  ["🎴","Bienvenue sur Princyx !","Ouvre des boosters, collectionne les vraies cartes françaises et fais grandir ta collection. Ton compte est sauvegardé en ligne : tu retrouveras tes cartes sur tous tes appareils."],
+  ["🎁","La récompense quotidienne","Chaque jour, récupère ton quotidien sur l’Accueil. Reviens plusieurs jours de suite pour faire grandir ta série 🔥 et gagner encore plus."],
+  ["🛒","La boutique","Choisis une extension, un type thématique si tu veux cibler certaines cartes, et le nombre de boosters. Le week-end, tout est à −20 % !"],
+  ["🎒","Ton sac","Les boosters achetés arrivent dans ton sac, sur l’Accueil. Ouvre-en 1, 3, 6, 10… ou tout ton stock d’un coup, puis déchire la pochette et révèle tes cartes une par une."],
+  ["🔮","La pioche mystère","Toutes les 12 heures, choisis 1 dos de carte parmi 5 sur l’Accueil. La carte choisie rejoint ta collection, les autres te sont montrées."],
+  ["📖","Collection, album et souhaits","Retrouve tes cartes dans la Collection, complète l’Album de chaque extension pour décrocher les paliers 25 %, 50 %, 75 % et 100 %, et garde tes cartes rêvées dans tes Souhaits ❤️."],
+  ["💰","Vends tes doublons","Tu as des cartes en double ? Vends tes doublons depuis la Collection pour regagner des pièces — tu gardes toujours 1 exemplaire de chaque carte."],
+  ["⚔️","Arène, guildes et échanges","Compose ton équipe de 3 cartes, rejoins ou crée une guilde, défie d’autres joueurs et propose-leur des échanges. Les guerres de guildes arrivent bientôt !"],
+  ["🎯","Quêtes, succès et saison","Accomplis tes quêtes du jour et de la semaine, débloque les 20 succès et grimpe au classement de la saison. Bon jeu, dresseur ! 🌟"]
+];
+let tutoIdx=0;
+function startTutorial(){tutoIdx=0;renderTutorial();}
+function closeTutorial(){$("overlayRoot").innerHTML="";}
+function renderTutorial(){
+  const [icon,title,text]=TUTO[tutoIdx];
+  const last=tutoIdx===TUTO.length-1;
+  $("overlayRoot").innerHTML='<div class="overlay" id="tutoOverlay"><div class="modal tuto">'
+    +'<div class="tic">'+icon+'</div>'
+    +'<h2 style="margin-right:0">'+esc(title)+'</h2>'
+    +'<p>'+esc(text)+'</p>'
+    +'<div class="dots">'+TUTO.map((_,i)=>'<i class="'+(i===tutoIdx?"on":"")+'"></i>').join("")+'</div>'
+    +'<p class="small faint">Étape '+(tutoIdx+1)+" / "+TUTO.length+'</p>'
+    +'<div class="btnrow" style="justify-content:center">'
+    +(tutoIdx>0?'<button class="btn ghost" data-act="tuto-prev">⬅️ Précédent</button>':"")
+    +'<button class="btn" data-act="tuto-next">'+(last?"🚀 C’est parti !":"Suivant ➡️")+'</button>'
+    +(!last?'<button class="btn ghost" data-act="tuto-skip">Passer</button>':"")
+    +'</div></div></div>';
+}
+
+/* ---------------- Délégation des clics ---------------- */
+document.addEventListener("click",async e=>{
+  const el=e.target.closest("[data-act]");
+  if(!el)return;
+  const actName=el.dataset.act;
+  /* Sélecteur de carte : un clic sur une carte choisit au lieu d'ouvrir le détail */
+  if(actName==="card-detail"&&pickerCb){
+    const cb=pickerCb;pickerCb=null;
+    const card=cardCache[el.dataset.id]||{id:el.dataset.id,name:el.dataset.id};
+    closeModal();cb(card);return;
+  }
+  switch(actName){
+    case "go":e.preventDefault();goPage(el.dataset.page);break;
+    case "refresh":refreshAll();break;
+    case "toggle-view":toggleView();if(!me)showAuth();else renderProfile(),observeLazy(document);break;
+    case "set-view":
+      localStorage.setItem("princyx-view",el.dataset.view);applyView();
+      toast(el.dataset.view==="mobile"?"📱 Affichage mobile":"🖥️ Affichage ordinateur");
+      renderProfile();observeLazy(document);break;
+    case "auth-mode":authMode=el.dataset.mode;showAuth();break;
+    case "daily":{
+      const d=await act("/api/daily",{});
+      if(d&&!d.message)toast("🎁 Quotidien récupéré !","success");
+      break;}
+    case "draw-open":openDrawModal();break;
+    case "draw-pick":pickDraw(parseInt(el.dataset.i,10),el);break;
+    case "pack-qty":{
+      const key=el.dataset.key,stock=S().packs[key]||1;
+      packQty[key]=clamp((packQty[key]||1)+parseInt(el.dataset.d,10),1,stock);
+      renderHome();observeLazy($("page-home"));break;}
+    case "pack-quick":{
+      const key=el.dataset.key,stock=S().packs[key]||1;
+      packQty[key]=clamp(parseInt(el.dataset.v,10),1,stock);
+      renderHome();observeLazy($("page-home"));break;}
+    case "open-pack":openPack(el.dataset.key);break;
+    case "tear-pack":tearPack();break;
+    case "reveal-next":
+      if(openState&&openState.idx<openState.cards.length-1){openState.idx++;renderOpening();}
+      break;
+    case "reveal-all":
+      if(openState){openState.stage="bilan";renderOpening();}
+      break;
+    case "bilan-more":
+      if(openState){openState.showAll=true;renderOpening();}
+      break;
+    case "close-opening":closeOpening();break;
+    case "close-opening-shop":closeOpening();goPage("shop");break;
+    case "select-set":selectSet(el.dataset.id,true);break;
+    case "set-prev":stepSet(-1);break;
+    case "set-next":stepSet(1);break;
+    case "shop-type":shop.type=el.dataset.type;renderShop();observeLazy($("page-shop"));break;
+    case "shop-qty":
+      shop.qty=clamp(shop.qty+parseInt(el.dataset.d,10),1,100);
+      renderShop();observeLazy($("page-shop"));break;
+    case "shop-quick":
+      shop.qty=clamp(parseInt(el.dataset.v,10),1,100);
+      renderShop();observeLazy($("page-shop"));break;
+    case "buy":buyPacks(false);break;
+    case "buy-open":buyPacks(true);break;
+    case "coll-tab":
+      coll.tab=el.dataset.tab;renderCollectionPage();observeLazy($("page-collection"));
+      if(coll.tab==="collection")ensureCollection();
+      if(coll.tab==="wishlist")ensureWishlist();
+      break;
+    case "card-detail":showCardDetail(el.dataset.id);break;
+    case "wish-toggle":toggleWishlist(el.dataset.id);break;
+    case "wish-toggle-detail":await toggleWishlist(el.dataset.id);showCardDetail(el.dataset.id);break;
+    case "wish-search":searchWishlist();break;
+    case "sell":sellDuplicates();break;
+    case "team-toggle":toggleTeam(el.dataset.id);break;
+    case "team-remove":{
+      const team=S().team.slice();team.splice(parseInt(el.dataset.i,10),1);
+      const d=await act("/api/team",{cardIds:team});
+      if(d){arena.teamCards=null;ensureTeamCards();}
+      break;}
+    case "team-pick":{
+      const slot=parseInt(el.dataset.i,10);
+      pickCard("collection","⚔️ Choisis une carte pour ton équipe",async card=>{
+        const team=S().team.slice();
+        if(team.includes(card.id)){toast("Cette carte est déjà dans ton équipe.","error");return;}
+        team[slot]=card.id;
+        const d=await act("/api/team",{cardIds:team.filter(Boolean)});
+        if(d){arena.teamCards=null;ensureTeamCards();}
+      });
+      break;}
+    case "offer-kind":arena.kind=el.dataset.kind;renderArena();observeLazy($("page-arena"));break;
+    case "offer-pick-give":
+      pickCard("collection","🎴 La carte que tu proposes",card=>{
+        arena.give=card;renderArena();observeLazy($("page-arena"));});
+      break;
+    case "offer-pick-want":
+      pickCard("catalog","💭 La carte que tu veux",card=>{
+        arena.want=card;renderArena();observeLazy($("page-arena"));});
+      break;
+    case "pick-search":searchPicker();break;
+    case "offer-send":sendOffer();break;
+    case "offer-respond":
+      respondOffer(el.dataset.id,el.dataset.accept==="1");break;
+    case "guild-create":{
+      const name=($("guildName").value||"").trim();
+      if(!name){toast("Écris un nom pour ta guilde.","error");break;}
+      guildAction("create",name);break;}
+    case "guild-join":guildAction("join",el.dataset.name);break;
+    case "guild-leave":guildAction("leave",S().guild||"");break;
+    case "save-name":saveDisplayName();break;
+    case "tutorial":startTutorial();break;
+    case "tuto-next":
+      if(tutoIdx<TUTO.length-1){tutoIdx++;renderTutorial();}
+      else closeTutorial();
+      break;
+    case "tuto-prev":if(tutoIdx>0){tutoIdx--;renderTutorial();}break;
+    case "tuto-skip":closeTutorial();break;
+    case "logout":logout();break;
+    case "reset-open":openResetModal();break;
+    case "reset-confirm":confirmReset();break;
+    case "adm-open":openAdm();break;
+    case "adm-verify":verifyAdm();break;
+    case "adm-lock":adm.unlocked=false;adm.code="";closeModal();toast("Panneau ADM verrouillé 🔒");break;
+    case "adm-coins":{
+      const amt=Math.abs(parseInt($("admCoins").value,10)||0)*parseInt(el.dataset.sign,10);
+      if(!amt){toast("Entre un nombre de pièces.","error");break;}
+      admAction({action:"coins",amount:amt});break;}
+    case "adm-packs":{
+      const qty=parseInt($("admPackQty").value,10)||0;
+      if(qty<1){toast("Entre une quantité de boosters.","error");break;}
+      admAction({action:"packs",setId:$("admSet").value,amount:qty});break;}
+    case "adm-card-search":searchAdmCard();break;
+    case "adm-card-pick":
+      adm.card=cardCache[el.dataset.id]||{id:el.dataset.id,name:el.dataset.id};
+      renderAdmPanel();break;
+    case "adm-card":{
+      if(!adm.card){toast("Cherche et choisis d’abord une carte.","error");break;}
+      const qty=parseInt($("admCardQty").value,10)||1;
+      admAction({action:"card",cardId:adm.card.id,amount:qty});break;}
+    case "adm-discount":{
+      const pct=clamp(parseInt($("admDiscount").value,10)||0,0,90);
+      admAction({action:"discount",amount:pct});break;}
+    case "adm-event":{
+      const kind=$("admEventKind").value.trim();
+      const hours=parseInt($("admEventHours").value,10)||24;
+      
+      admAction({action:"event",kind,hours});break;}
+    case "adm-timers":admAction({action:"resetTimers"});break;
+    case "adm-stats":admAction({action:"stats"});break;
+    case "confirm-yes":{
+      const cb=confirmCb;confirmCb=null;$("modalRoot").innerHTML="";
+      if(cb)cb(true);break;}
+    case "close-modal":closeModal();break;
+  }
+});
+/* Quantités du sac saisies au clavier */
+document.addEventListener("change",e=>{
+  const inp=e.target.closest("[data-pack-input]");
+  if(!inp)return;
+  const key=inp.dataset.packInput,stock=S().packs[key]||1;
+  packQty[key]=clamp(parseInt(inp.value,10)||1,1,stock);
+  renderHome();observeLazy($("page-home"));
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){
+    if(openState&&openState.stage!=="pack")closeOpening();
+    else if($("tutoOverlay"))closeTutorial();
+    else closeModal();
+  }
+  if(openState&&openState.stage==="reveal"&&(e.key===" "||e.key==="Enter")){
+    e.preventDefault();
+    if(openState.idx<openState.cards.length-1){openState.idx++;renderOpening();}
+    else{openState.stage="bilan";renderOpening();}
+  }
+});
+/* Comptes à rebours */
+setInterval(()=>{
+  let expired=false;
+  document.querySelectorAll("[data-until]").forEach(el=>{
+    const until=parseInt(el.dataset.until,10);
+    el.textContent=fmtCountdown(until);
+    if(until<=Date.now())expired=true;
+  });
+  if(expired&&me&&(currentPage==="home"||currentPage==="profile")){
+    /* une échéance vient d'être atteinte : réactiver les boutons */
+    const m=M(),now=Date.now();
+    if((m.dailyAvailableAt&&m.dailyAvailableAt<=now&&m.dailyAvailableAt>now-2500)
+       ||(m.drawAvailableAt&&m.drawAvailableAt<=now&&m.drawAvailableAt>now-2500)){
+      renderHome();observeLazy($("page-home"));
+    }
+  }
+},1000);
+
+/* ---------------- Démarrage ---------------- */
+(async function init(){
+  applyView();
+  if(!token){showAuth();return;}
+  try{
+    const d=await api("/api/me");
+    me={username:d.username,state:d.state,score:d.score,meta:d.meta};normalizeState();
+    await loadCatalog();
+    enterApp();
+  }catch(e){
+    token="";localStorage.removeItem("token");
+    showAuth();
+  }
+})();
+</script>
+</body>
+</html>
