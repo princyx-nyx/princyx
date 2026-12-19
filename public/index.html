@@ -483,6 +483,32 @@ details.howto summary{font-weight:900;cursor:pointer}
 @media(max-width:430px){.statgrid.profile-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}
  .statgrid.profile-stats .stat{padding:10px 4px}.statgrid.profile-stats .v{font-size:1.05rem}
  .statgrid.profile-stats .l{font-size:.68rem;line-height:1.25}}
+
+/* Correctifs capture Nyx 12:56 : détail carte + plus beau tirage + sélecteur équipe */
+.modal{overflow-x:hidden}
+.modal h2{padding-right:46px;overflow-wrap:anywhere}
+.detail-flex{min-width:0;max-width:100%}
+.detail-flex .bigimg{min-width:0;max-width:100%}
+.detail-flex .infos{min-width:0;max-width:100%}
+.kv{min-width:0}
+.kv span:first-child{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+.kv b{flex:1 1 auto;min-width:0;text-align:right;overflow-wrap:anywhere}
+.powerline{color:var(--yellow);font-weight:900;display:block;white-space:nowrap;font-size:.7rem;letter-spacing:-.02em}
+#pickGrid .poke .sub{white-space:normal;overflow:visible;text-overflow:clip}
+.pickersort{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.pickersort select{flex:1;min-width:0}
+@media(max-width:700px){
+  .overlay{padding:8px}
+  .modal{width:100%;max-width:calc(100vw - 16px);padding:16px 12px}
+  .detail-flex{flex-direction:column;gap:12px;align-items:stretch}
+  .detail-flex .bigimg{flex:none!important;width:min(240px,100%);margin:0 auto}
+  .detail-flex .infos{flex:none;width:100%}
+  .detail-flex .infos h2{margin:2px 0 8px;padding-right:0;text-align:center}
+  .detail-flex .btnrow{flex-direction:column;align-items:stretch}
+  .detail-flex .btnrow .btn{width:100%}
+  .modal .btnrow .btn{max-width:100%;overflow-wrap:anywhere}
+  .modal .searchbar{flex-wrap:wrap}
+}
 </style>
 </head>
 <body>
@@ -1220,6 +1246,7 @@ async function buyPacks(open){
 }
 
 /* ---------------- Collection / Album / Souhaits ---------------- */
+function cardPower(c){return Math.round((c.hp||50)+(c.rank||0)*20);}
 function pokeHTML(card,opts){
   opts=opts||{};
   const owned=opts.owned!==undefined?opts.owned:(me?S().collection[card.id]||0:0);
@@ -1236,6 +1263,7 @@ function pokeHTML(card,opts){
     +'<div class="sub">'+esc(rarityLabel(card))
     +(card.setName?"<br>"+esc(card.setName):"")
     +(opts.missing?"<br>Manquante":"")
+    +(opts.showPower?'<br><span class="powerline">⚔️ Puissance '+fmt(cardPower(card))+'</span>':"")
     +'</div></button>';
 }
 async function fetchCardsByIds(ids){
@@ -1500,24 +1528,40 @@ async function toggleTeam(cardId){
   if(d){arena.teamCards=null;closeModal();ensureTeamCards();}
 }
 /* Sélecteur de carte : source "collection" ou "catalog" */
-function pickCard(source,title,cb){
+function pickCard(source,title,cb,opts){
+  opts=opts||{};
   pickerCb=cb;
   openModal('<h2>'+esc(title)+'</h2>'
     +'<div class="searchbar"><input type="search" id="pickSearch" placeholder="🔎 Rechercher une carte…">'
     +(source==="catalog"?'<button class="btn alt" data-act="pick-search">Rechercher</button>':"")
-    +'</div><div id="pickGrid" style="margin-top:14px"></div>',true);
+    +'</div>'
+    +(opts.team?'<div class="pickersort"><label for="pickSort"><b>Tri :</b></label><select id="pickSort">'
+      +'<option value="power" selected>⚔️ Plus fortes d’abord</option>'
+      +'<option value="rarity">Rareté</option><option value="hp">PV</option>'
+      +'<option value="name">Nom</option></select></div>'
+      +'<p class="small muted">Tes cartes les plus fortes sont affichées en premier.</p>':"")
+    +'<div id="pickGrid" style="margin-top:14px"></div>',true);
   const inp=$("pickSearch");
   if(source==="collection"){
     const draw=async()=>{
       if(!coll.cards)coll.cards=await fetchCardsByIds(Object.keys(S().collection));
       const q=inp.value.trim().toLowerCase();
-      const list=(coll.cards||[]).filter(c=>!q||(c.name||"").toLowerCase().includes(q)).slice(0,120);
+      let list=(coll.cards||[]).filter(c=>!q||(c.name||"").toLowerCase().includes(q));
+      if(opts.team){
+        const mode=($("pickSort")||{}).value||"power";
+        list=list.slice().sort((a,b)=>
+          mode==="name"?(a.name||"").localeCompare(b.name||"","fr")
+          :mode==="hp"?((b.hp||0)-(a.hp||0))||(cardPower(b)-cardPower(a))
+          :mode==="rarity"?(((b.rank||0)-(a.rank||0))||(cardPower(b)-cardPower(a)))
+          :(cardPower(b)-cardPower(a))||((b.rank||0)-(a.rank||0))||((b.hp||0)-(a.hp||0)));
+      }
+      list=list.slice(0,120);
       $("pickGrid").innerHTML=list.length
-        ?'<div class="cardgrid">'+list.map(c=>pokeHTML(c)).join("")+'</div>'
+        ?'<div class="cardgrid">'+list.map(c=>pokeHTML(c,{showPower:!!opts.team})).join("")+'</div>'
         :'<div class="empty"><span class="big">🃏</span>Aucune carte trouvée dans ta collection.</div>';
       observeLazy($("pickGrid"));
     };
-    inp.addEventListener("input",draw);draw();
+    inp.addEventListener("input",draw);if($("pickSort"))$("pickSort").addEventListener("change",draw);draw();
   }else{
     inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchPicker();}});
     $("pickGrid").innerHTML='<p class="muted">Écris le nom d’une carte du catalogue puis lance la recherche.</p>';
@@ -2223,7 +2267,7 @@ document.addEventListener("click",async e=>{
         team[slot]=card.id;
         const d=await act("/api/team",{cardIds:team.filter(Boolean)});
         if(d){arena.teamCards=null;ensureTeamCards();}
-      });
+      },{team:true});
       break;}
     case "offer-kind":arena.kind=el.dataset.kind;renderArena();observeLazy($("page-arena"));break;
     case "offer-pick-give":
