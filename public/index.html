@@ -393,7 +393,7 @@ img{max-width:100%}
 
 /* ---------- Thème V3 WhatsApp ---------- */
 :root{--bg:#141432;--bg2:#1b1b45;--panel:#22224d;--panel2:#2b2b5e;--panel3:#2b2b5e;--ink:#f4f2ff;--muted:#a7a3d6;--faint:#a7a3d6;--yellow:#ffcb05;--yellow2:#ffcb05;--red:#e3350d;--green:#3ddc84;--line:rgba(255,255,255,.11);--radius:22px}
-body{font-family:ui-rounded,"SF Pro Rounded","Baloo 2",Nunito,system-ui,sans-serif;background:radial-gradient(600px 400px at 90% -5%,rgba(255,203,5,.16),transparent 60%),radial-gradient(700px 500px at -10% 20%,rgba(123,92,255,.35),transparent 60%),radial-gradient(600px 420px at 110% 45%,rgba(227,53,13,.16),transparent 60%),linear-gradient(180deg,#1b1b45,#141432)}
+body{font-family:ui-rounded,"SF Pro Rounded","Baloo 2",Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","EmojiOne Color","Twemoji Mozilla";background:radial-gradient(600px 400px at 90% -5%,rgba(255,203,5,.16),transparent 60%),radial-gradient(700px 500px at -10% 20%,rgba(123,92,255,.35),transparent 60%),radial-gradient(600px 420px at 110% 45%,rgba(227,53,13,.16),transparent 60%),linear-gradient(180deg,#1b1b45,#141432)}
 main{max-width:48rem} body.view-desktop main{max-width:72rem} body.view-mobile main{max-width:430px}
 .panel{background:linear-gradient(165deg,#2b2b5e,#22224d);border:1px solid rgba(255,255,255,.11);border-radius:22px}
 .hero{background:linear-gradient(165deg,#2b2b5e,#22224d);border:1px solid rgba(255,255,255,.11)}
@@ -447,6 +447,42 @@ details.howto summary{font-weight:900;cursor:pointer}
 .setcard{min-width:0;overflow:hidden}
 .setcard .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:700px){.setcard img{width:64px}.setcard{gap:9px;padding:11px}}
+
+/* Correctifs capture Nyx 12:43 : header une ligne, chiffres complets */
+.topbar-in{flex-wrap:nowrap;gap:6px}
+.hprofile{flex:0 1 auto;min-width:0}
+.hprofile>span:last-child{min-width:0}
+.hprofile .hn{display:block;max-width:120px}
+.hprofile .hg{display:block;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spacer{min-width:0}
+.pill{flex:none}
+.iconbtn{flex:none;width:38px;height:38px;padding:0;display:grid;place-items:center;font-size:1.05rem;border-radius:12px}
+.iconbtn .spin{display:inline-block;line-height:1}
+.statpanel{padding:14px 6px;overflow:hidden}
+.statpanel .v{font-size:clamp(.92rem,4.6vw,1.35rem);overflow:visible;text-overflow:clip;white-space:nowrap;letter-spacing:-.02em}
+@media(max-width:430px){
+  .topbar-in{padding:8px;gap:5px}
+  .hprofile .hn,.hprofile .hg{max-width:82px}
+  .hprofile .hg{font-size:8.5px;letter-spacing:.4px}
+  .pill{padding:4px 7px;font-size:.8rem}
+  .iconbtn{width:34px;height:34px;font-size:.98rem}
+}
+
+/* Icônes SVG inline (aucun glyphe emoji fragile sur les contrôles) */
+.icn{width:1.15em;height:1.15em;flex:none;vertical-align:-.22em;display:inline-block}
+.navbtn .ic .icn{width:24px;height:24px;vertical-align:0}
+.iconbtn .icn{width:19px;height:19px;vertical-align:0}
+.pill .icn{width:17px;height:17px}
+.statpanel .v .icn{width:1.05em;height:1.05em}
+.chip .icn{width:16px;height:16px}
+.btn .icn{width:1.1em;height:1.1em}
+.onlinegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.onlinegrid .stat .v{font-size:1.02rem;line-height:1.25}
+.tabs .tab{font-size:.86rem;padding:10px 4px}
+.searchbar input{min-width:0}
+@media(max-width:430px){.statgrid.profile-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}
+ .statgrid.profile-stats .stat{padding:10px 4px}.statgrid.profile-stats .v{font-size:1.05rem}
+ .statgrid.profile-stats .l{font-size:.68rem;line-height:1.25}}
 </style>
 </head>
 <body>
@@ -454,11 +490,11 @@ details.howto summary{font-weight:900;cursor:pointer}
   <div class="topbar-in">
     <button class="hprofile" data-act="go" data-page="profile"><span class="ge" id="hGradeEmoji">🌱</span><span><span class="hn" id="hWho">…</span><br><span class="hg" id="hGrade">Grade</span></span></button>
     <span class="spacer"></span>
-    <span class="pill hstreak" id="hStreak" title="Série quotidienne">🔥 0</span>
-    <button class="pill" id="hPacks" data-act="go" data-page="shop" title="Boosters dans ton sac">🎒 0</button>
-    <span class="pill coins" id="hCoins">🪙 0</span>
-    <button class="iconbtn" id="viewBtn" data-act="toggle-view" title="Basculer affichage mobile / ordinateur">📐</button>
-    <button class="iconbtn" id="refreshBtn" data-act="refresh" title="Rafraîchir">🔄 <span class="spin hidden">⏳</span></button>
+    <span class="pill hstreak" id="hStreak" title="Série quotidienne">0</span>
+    <button class="pill" id="hPacks" data-act="go" data-page="shop" title="Boosters dans ton sac">0</button>
+    <span class="pill coins" id="hCoins">0</span>
+    <button class="iconbtn" id="viewBtn" data-act="toggle-view" title="Basculer affichage mobile / ordinateur" aria-label="Basculer affichage mobile / ordinateur"></button>
+    <button class="iconbtn" id="refreshBtn" data-act="refresh" title="Rafraîchir" aria-label="Rafraîchir"><span class="spin"></span></button>
   </div>
 </header>
 
@@ -488,8 +524,33 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>Number(n||0).toLocaleString("fr-FR");
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* Icônes SVG inline : pièces, sac, nav, rafraîchir… aucun emoji fragile */
+const _svg=(inner,fill)=>'<svg class="icn" viewBox="0 0 24 24" fill="'+(fill||"none")+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+inner+'</svg>';
+const IC={
+ coin:_svg('<circle cx="12" cy="12" r="9" fill="#ffcb05" stroke="#b98f00"/><path d="M12 7v10M15 9.2c-.6-1-1.7-1.4-3-1.4-1.8 0-3 .9-3 2.2 0 3 6 1.6 6 4 0 1.3-1.3 2.2-3 2.2-1.4 0-2.6-.6-3.2-1.6" stroke="#7a5c00"/>'),
+ bag:_svg('<path d="M7 21v-9a5 5 0 0 1 10 0v9z" fill="#e3350d" stroke="#8f1f05"/><path d="M9.5 12V8.5a2.5 2.5 0 0 1 5 0V12M9 21v-4.5h6V21M7 16.5h10" stroke="#fff"/>'),
+ refresh:_svg('<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/>'),
+ layout:_svg('<rect x="3" y="4" width="13" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><rect x="17" y="9" width="5" height="11" rx="1.5" fill="currentColor" stroke="none"/>'),
+ home:_svg('<path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'),
+ shop:_svg('<path d="M4 7l1.5-3h13L20 7"/><path d="M4 7h16v3a3 3 0 0 1-6 0 3 3 0 0 1-4 0 3 3 0 0 1-6 0z"/><path d="M5 13v8h14v-8"/><path d="M9.5 21v-5h5v5"/>'),
+ book:_svg('<path d="M12 6c-1.8-1.6-4.5-2-8-2v14c3.5 0 6.2.4 8 2 1.8-1.6 4.5-2 8-2V4c-3.5 0-6.2.4-8 2z"/><path d="M12 6v14"/>'),
+ swords:_svg('<path d="M4 4l11 11M20 4L9 15"/><path d="M14 4h6v6M4 14v6h6M3 21l3-3M21 21l-3-3"/>'),
+ user:_svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/>'),
+ flame:_svg('<path d="M12 3c1 4-4 6-4 10a4.5 4.5 0 0 0 9 0c0-2-1-3.5-2-5-.3 1.2-1 2-2 2.5C13.5 8 13 5 12 3z" fill="#ff8a3d" stroke="#e3350d"/>'),
+ spark:_svg('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" fill="#ffcb05" stroke="#b98f00"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" fill="#ffcb05" stroke="#b98f00"/>'),
+ tag:_svg('<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.6" fill="currentColor"/>'),
+ clover:_svg('<circle cx="9" cy="9" r="4" fill="#3ddc84" stroke="#1d9e5f"/><circle cx="15" cy="9" r="4" fill="#3ddc84" stroke="#1d9e5f"/><circle cx="9" cy="15" r="4" fill="#3ddc84" stroke="#1d9e5f"/><circle cx="15" cy="15" r="4" fill="#3ddc84" stroke="#1d9e5f"/><path d="M12 15c0 3-1 5-3 6" stroke="#1d9e5f"/>'),
+ gift:_svg('<rect x="3" y="8" width="18" height="4"/><path d="M5 12v9h14v-9M12 8v13M12 8a3 3 0 1 1 3-3c0 2-3 3-3 3zM12 8a3 3 0 1 0-3-3c0 2 3 3 3 3z"/>'),
+ cards:_svg('<rect x="7" y="3" width="13" height="18" rx="2" transform="rotate(8 13 12)"/><rect x="3" y="5" width="13" height="18" rx="2" transform="rotate(-8 9 14)" fill="rgba(255,203,5,.25)"/>'),
+ trophy:_svg('<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v3M8 21h8M10 17h4l.5 4h-5z"/>'),
+ swap:_svg('<path d="M4 8h13M13 4l4 4-4 4"/><path d="M20 16H7M11 12l-4 4 4 4"/>'),
+ bell:_svg('<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>')
+};
+const statStyle=n=>{const l=fmt(n).length;return l>9?"font-size:.82rem":l>7?"font-size:.98rem":l>5?"font-size:1.12rem":""};
 const TYPES=["Plante","Feu","Eau","Électrique","Psy","Combat","Obscurité","Métal","Dragon","Fée","Incolore"];
 const TYPE_ICON={"Plante":"🌿","Feu":"🔥","Eau":"💧","Électrique":"⚡","Psy":"🔮","Combat":"🥊","Obscurité":"🌑","Métal":"⚙️","Dragon":"🐉","Fée":"🧚","Incolore":"⭐"};
+const TYPE_COLOR={"Plante":"#43a047","Feu":"#e3350d","Eau":"#2196f3","Électrique":"#f9a825","Psy":"#ab47bc","Combat":"#bf5b23","Obscurité":"#607d8b","Métal":"#90a4ae","Dragon":"#5e35b1","Fée":"#ec407a","Incolore":"#b0bec5"};
 
 let token=localStorage.getItem("token")||"";
 let me=null;                 // {username,state,score,meta}
@@ -749,11 +810,11 @@ function toggleView(){
 
 /* ---------------- Navigation ---------------- */
 const PAGES=[
-  {id:"home",icon:"🏠",label:"Accueil"},
-  {id:"shop",icon:"🏪",label:"Boutique"},
-  {id:"collection",icon:"📚",label:"Collection"},
-  {id:"arena",icon:"⚔️",label:"Arène"},
-  {id:"profile",icon:"👤",label:"Profil"}
+  {id:"home",icon:"home",label:"Accueil"},
+  {id:"shop",icon:"shop",label:"Boutique"},
+  {id:"collection",icon:"book",label:"Collection"},
+  {id:"arena",icon:"swords",label:"Arène"},
+  {id:"profile",icon:"user",label:"Profil"}
 ];
 function renderNav(){
   const packs=me?M().counts.packs:0;
@@ -763,7 +824,7 @@ function renderNav(){
     if(p.id==="shop"&&packs>0)badge='<span class="navbadge" title="Boosters dans ton sac">'+(packs>99?"99":fmt(packs))+'</span>';
     if(p.id==="home"&&me){const now=Date.now();const n=((!M().dailyAvailableAt||M().dailyAvailableAt<=now)?1:0)+((!M().drawAvailableAt||M().drawAvailableAt<=now)?1:0);if(n)badge='<span class="navbadge">'+n+'</span>';}
     return '<button class="navbtn'+(currentPage===p.id?" on":"")+'" data-act="go" data-page="'+p.id+'">'
-      +badge+'<span class="ic">'+p.icon+'</span>'+p.label+'</button>';
+      +badge+'<span class="ic">'+(IC[p.icon]||p.icon)+'</span>'+p.label+'</button>';
   }).join("");
 }
 function renderHeader(){
@@ -772,9 +833,11 @@ function renderHeader(){
   const g=String(M().grade||"Débutant");const ge=g.match(/^(\S+)\s+(.*)$/);
   if($("hGradeEmoji"))$("hGradeEmoji").textContent=ge?ge[1]:"🌱";
   if($("hGrade"))$("hGrade").textContent="Grade "+(ge?ge[2]:g);
-  if($("hStreak")){$("hStreak").textContent="🔥 "+fmt(S().streak||0);$("hStreak").style.display=S().streak>0?"":"none";}
-  $("hCoins").textContent="🪙 "+fmt(S().coins);
-  $("hPacks").textContent="🎒 "+fmt(M().counts.packs);
+  if($("hStreak")){$("hStreak").innerHTML=IC.flame+" "+fmt(S().streak||0);$("hStreak").style.display=S().streak>0?"":"none";}
+  $("hCoins").innerHTML=IC.coin+" "+fmt(S().coins);
+  $("hPacks").innerHTML=IC.bag+" "+fmt(M().counts.packs);
+  const vb=$("viewBtn");if(vb&&!vb.innerHTML)vb.innerHTML=IC.layout;
+  const rb=$("refreshBtn");if(rb&&!rb.querySelector("svg"))rb.querySelector(".spin").innerHTML=IC.refresh;
 }
 function goPage(page){
   currentPage=page;
@@ -849,7 +912,7 @@ function enterApp(){
   $("topbar").classList.remove("hidden");$("app").classList.remove("hidden");
   $("bottomnav").classList.remove("hidden");$("foot").classList.remove("hidden");
   applyView();
-  if(!shop.setId&&sets.length)shop.setId=sets[0].id;
+  if(!shop.setId&&sets.length)shop.setId=(sets.find(s=>s.id==="30th")||sets.find(s=>(s.count||0)>=60)||sets[0]).id;
   renderAll();goPage(currentPage||"home");
   loadShowcase();
 }
@@ -870,7 +933,6 @@ async function loadCatalog(){
 async function refreshAll(){
   if(!token||!me)return;
   const btn=$("refreshBtn");btn.classList.add("spinning");
-  btn.querySelector(".spin").classList.remove("hidden");
   try{
     const d=await api("/api/me");
     me={username:d.username,state:d.state,score:d.score,meta:d.meta};normalizeState();
@@ -883,7 +945,6 @@ async function refreshAll(){
     toast("Actualisé 🔄","success");
   }catch(e){toast(e.message,"error");}
   btn.classList.remove("spinning");
-  btn.querySelector(".spin").classList.add("hidden");
 }
 
 /* ---------------- Accueil ---------------- */
@@ -914,33 +975,33 @@ function renderHome(){
     .sort((a,b)=>b[1]-a[1]);
   let h="";
   h+='<div class="statpanels">'
-    +'<button class="statpanel" data-act="go" data-page="shop"><div class="v">🪙 '+fmt(s.coins)+'</div><div class="l">PIÈCES</div></button>'
-    +'<button class="statpanel" data-act="go" data-page="shop"><div class="v">🎒 '+fmt(m.counts.packs)+'</div><div class="l">BOOSTERS</div></button>'
-    +'<button class="statpanel" data-act="go" data-page="collection"><div class="v">📚 '+fmt(m.counts.distinct)+'</div><div class="l">CARTES</div></button></div>'
+    +'<button class="statpanel" data-act="go" data-page="shop"><div class="v" style="'+statStyle(s.coins)+'">'+IC.coin+' '+fmt(s.coins)+'</div><div class="l">PIÈCES</div></button>'
+    +'<button class="statpanel" data-act="go" data-page="shop"><div class="v" style="'+statStyle(m.counts.packs)+'">'+IC.bag+' '+fmt(m.counts.packs)+'</div><div class="l">BOOSTERS</div></button>'
+    +'<button class="statpanel" data-act="go" data-page="collection"><div class="v" style="'+statStyle(m.counts.distinct)+'">'+IC.book+' '+fmt(m.counts.distinct)+'</div><div class="l">CARTES</div></button></div>'
     +'<div class="chiprow">'
-    +(m.typeOfDay?'<span class="chip">'+(TYPE_ICON[m.typeOfDay]||"✨")+" Type du jour : "+esc(m.typeOfDay)+"</span>":"")
-    +(m.weekend?'<span class="chip gold">✨ Chromatique ×2</span><span class="chip gold">🏷️ Soldes −20 %</span>':"")
-    +'<span class="chip">🍀 Chance : '+fmt(s.pity||0)+'/25</span>'
-    +(s.streak?'<span class="chip">🔥 Série : '+fmt(s.streak)+' jour(s)</span>':"")
+    +(m.typeOfDay?'<span class="chip"><span style="width:11px;height:11px;border-radius:50%;background:'+(TYPE_COLOR[m.typeOfDay]||"#ffcb05")+';display:inline-block"></span> Type du jour : '+esc(m.typeOfDay)+'</span>':"")
+    +(m.weekend?'<span class="chip gold">'+IC.spark+' Chromatique ×2</span><span class="chip gold">'+IC.tag+' Soldes −20 %</span>':"")
+    +'<span class="chip">'+IC.clover+' Chance : '+fmt(s.pity||0)+'/25</span>'
+    +(s.streak?'<span class="chip">'+IC.flame+' Série : '+fmt(s.streak)+' jour(s)</span>':"")
     +'</div>';
   (m.events||[]).forEach(ev=>{
     h+='<div class="banner">🎉 <b>'+esc(ev.label||"Événement")+'</b>'
       +(ev.desc?' — '+esc(ev.desc):"")+'</div>';
   });
   /* Quotidien + pioche */
-  h+=h+='<div class="panel"><h2>🎁 Récompense quotidienne</h2>'
+  h+='<div class="panel"><h2>🎁 Récompense quotidienne</h2>'
     +'<p class="muted">Pièces + 2 boosters + 1 booster du type du jour.</p><p class="muted">🔥 Série : <b>'+fmt(s.streak)+' jour(s)</b> · booster bonus tous les 7 jours</p>'
     +(dailyReady
-      ?'<button class="btn" style="width:100%" data-act="daily">🎁 Récupérer mon quotidien</button>'
+      ?'<button class="btn" style="width:100%" data-act="daily">' + IC.gift + ' Récupérer mon quotidien</button>'
       :'<p>Prochaine récompense dans <span class="countdown" data-until="'+dailyAt+'">'+fmtCountdown(dailyAt)+'</span></p>'
        +'<button class="btn" disabled>🎁 Déjà récupéré aujourd’hui</button>')
     +'</div>';
   h+='<div class="actions4">'
     +(packEntries.length?'<button class="btn redbtn" data-act="open-pack" data-key="'+esc(packEntries[0][0])+'">🎴 Ouvrir un booster</button>'
       :'<button class="btn redbtn" data-act="go" data-page="shop">🏪 Acheter un booster</button>')
-    +'<button class="btn ghost" data-act="go" data-page="arena">⚔️ Arène &amp; guilde</button>'
-    +'<button class="btn ghost" data-act="go" data-page="collection">📚 Ma collection</button>'
-    +'<button class="btn ghost" data-act="go" data-page="shop">🏪 Boutique</button></div>';
+    +'<button class="btn ghost" data-act="go" data-page="arena">' + IC.swords + ' Arène &amp; guilde</button>'
+    +'<button class="btn ghost" data-act="go" data-page="collection">' + IC.book + ' Ma collection</button>'
+    +'<button class="btn ghost" data-act="go" data-page="shop">' + IC.shop + ' Boutique</button></div>';
   h+='<div class="panel"><h2>🎴 Pioche mystère</h2>'
     +'<p class="muted">5 cartes rares face cachée, tu en gardes une ! Disponible toutes les 12 heures. '
     +'Pioches faites : <b>'+fmt(s.draws)+'</b></p>'
@@ -1055,14 +1116,14 @@ function stepSet(dir){
 function renderShop(){
   if(!me)return;
   const m=M(),s=S();
-  const set=setById[shop.setId]||sets[0];
+  const set=setById[shop.setId]||sets.find(s=>s.id==="30th")||sets[0];
   if(set&&!shop.setId)shop.setId=set.id;
   const pi=priceInfo();
   const feat=(shop.showcase&&shop.showcaseFor===shop.setId)?(shop.showcase.cards||[]):null;
   const packEntries=Object.entries(s.packs).filter(([,n])=>n>0);
-  let h='<div class="hero"><h1>🏪 Boutique</h1><p>Choisis une extension, achète ses boosters et déchire-les ! '
-    +'et le nombre de boosters. Ils arrivent directement dans ton sac 🎒</p>'
-    +'<div class="chiprow"><span class="chip gold">🪙 '+fmt(s.coins)+' pièces</span>'
+  let h='<div class="hero"><h1>'+IC.shop+' Boutique</h1><p>Choisis une extension, achète ses boosters et déchire-les ! '
+    +'Ils arrivent directement dans ton sac.</p>'
+    +'<div class="chiprow"><span class="chip gold">'+IC.coin+' '+fmt(s.coins)+' pièces</span>'
     +(m.weekend?'<span class="chip">🎉 Week-end : −20 %</span>':"")
     +(Number(s.discount)>0?'<span class="chip">🏷️ Remise personnelle : −'+fmt(s.discount)+' %</span>':"")
     +'</div></div>';
@@ -1113,7 +1174,7 @@ function renderShop(){
         +' 🪙 — récupère ton quotidien ou vends tes doublons !</p>':"")
     +'</div>';
   /* Résumé du sac */
-  h+='<div class="panel"><h2>🎒 Mon sac</h2>';
+  h+='<div class="panel"><h2>'+IC.bag+' Mon sac</h2>';
   if(packEntries.length){
     h+='<div class="chiprow" style="margin-top:0">'
       +packEntries.map(([k,n])=>'<span class="chip">'+esc(packLabel(k))+' <b class="yellow">×'+fmt(n)+'</b></span>').join("")
@@ -1121,7 +1182,7 @@ function renderShop(){
   }else h+='<p class="muted">Ton sac est vide pour le moment.</p>';
   h+='</div>';
   /* Grille des extensions */
-  h+='<div class="panel"><h2>🏪 Extensions</h2>'
+  h+='<div class="panel"><h2>'+IC.shop+' Extensions</h2>'
     +'<div class="searchbar"><input type="search" id="setSearch" placeholder="Chercher une extension… (ex. Flammes Obsidiennes, sv03)" value="'+esc(shop.search)+'"></div>'
     +'<div id="setGrid" style="margin-top:14px"></div></div>';
   $("page-shop").innerHTML=h;
@@ -1225,12 +1286,12 @@ function sortedCollCards(){
 function renderCollectionPage(){
   if(!me)return;
   const m=M();
-  let h='<div class="hero"><h1>📚 Collection</h1><p>Tes cartes, ton classeur par extension et tes souhaits.</p>'
-    +'<div class="chiprow"><span class="chip">📚 '+fmt(m.counts.distinct)+' cartes différentes · '+fmt(m.counts.total)+' au total</span></div></div>'
+  let h='<div class="hero"><h1>'+IC.book+' Collection</h1><p>Tes cartes, ton classeur par extension et tes souhaits.</p>'
+    +'<div class="chiprow"><span class="chip">'+IC.book+' '+fmt(m.counts.distinct)+' cartes différentes · '+fmt(m.counts.total)+' au total</span></div></div>'
     +'<div class="tabs">'
-    +'<button class="tab'+(coll.tab==="collection"?" on":"")+'" data-act="coll-tab" data-tab="collection">📚 Collection</button>'
-    +'<button class="tab'+(coll.tab==="album"?" on":"")+'" data-act="coll-tab" data-tab="album">📖 Album</button>'
-    +'<button class="tab'+(coll.tab==="wishlist"?" on":"")+'" data-act="coll-tab" data-tab="wishlist">🔔 Souhaits ('+fmt(S().wishlist.length)+')</button>'
+    +'<button class="tab'+(coll.tab==="collection"?" on":"")+'" data-act="coll-tab" data-tab="collection">' + IC.book + ' Collection</button>'
+    +'<button class="tab'+(coll.tab==="album"?" on":"")+'" data-act="coll-tab" data-tab="album">' + IC.book + ' Album</button>'
+    +'<button class="tab'+(coll.tab==="wishlist"?" on":"")+'" data-act="coll-tab" data-tab="wishlist">' + IC.bell + ' Souhaits ('+fmt(S().wishlist.length)+')</button>'
     +'</div><div id="collBody"></div>';
   $("page-collection").innerHTML=h;
   renderCollBody();
@@ -1278,7 +1339,7 @@ async function loadAlbum(setId){
 }
 function renderAlbum(el){
   if(!coll.albumSet&&sets.length)coll.albumSet=shop.setId||sets[0].id;
-  let h='<div class="panel"><h2>📖 Album</h2>'
+  let h='<div class="panel"><h2>'+IC.book+' Album</h2>'
     +'<div class="searchbar"><select id="albumSet" style="flex:1;min-width:0">'
     +sets.map(s=>'<option value="'+esc(s.id)+'"'+(s.id===coll.albumSet?" selected":"")+'>'+esc(s.name)
         +(s.count?" ("+fmt(s.count)+" cartes)":"")+'</option>').join("")
@@ -1649,16 +1710,16 @@ function renderArena(){
   if(!me)return;
   const s=S(),m=M();
   const team=s.team;
-  let h='<div class="hero"><h1>⚔️ Arène</h1><p>Sans IA : les duels et guerres se feront contre de vrais joueurs. Compose ton équipe, rejoins une guilde, '
+  let h='<div class="hero"><h1>⚔️ Arène</h1><p>Duels, échanges, classement et guildes entre vrais joueurs, sans IA. Compose ton équipe, rejoins une guilde, '
     +'défie et échange avec de vrais joueurs.</p>'
     +'<div class="chiprow"><span class="chip">🏆 Duels : '+fmt(s.duelsWon)+" V · "+fmt(s.duelsLost)+' D</span>'
     +'<span class="chip">🔁 Échanges : '+fmt(s.trades)+'</span>'
     +(s.guild?'<span class="chip gold">🛡️ '+esc(s.guild)+'</span>':"")
     +'</div></div>'
-    +'<div class="banner blue">🛡️⚔️ <b>Guerres de guildes bientôt en ligne !</b> '
-    +'Prépare ton équipe et ta guilde dès maintenant.</div>';
+    +'<div class="banner blue">🛡️⚔️ <b>Guerres de guildes à 12 h et 20 h : bientôt</b> (pas encore automatisées). '
+    +'Les guildes, duels, échanges et le classement sont déjà en ligne.</div>';
   /* Équipe */
-  h+='<div class="panel"><h2>🌐 Jeu en ligne <span class="chip gold">EN PRÉPARATION</span></h2><div class="cols2"><div class="stat"><div class="v">⚔️ Duels 3 contre 3</div><div class="l">EN ATTENTE DE JOUEURS</div></div><div class="stat"><div class="v">🔁 Échanges</div><div class="l">BIENTÔT EN LIGNE</div></div><div class="stat"><div class="v">🏆 Classement</div><div class="l">BIENTÔT EN LIGNE</div></div><div class="stat"><div class="v">🏰 Guerres</div><div class="l">12 H ET 20 H, BIENTÔT</div></div></div></div>'
+  h+='<div class="panel"><h2>🌐 Jeu en ligne <span class="chip gold">EN LIGNE</span></h2><div class="onlinegrid"><div class="stat"><div class="v">' + IC.swords + ' Duels 3 contre 3</div><div class="l">EN LIGNE</div></div><div class="stat"><div class="v">' + IC.swap + ' Échanges</div><div class="l">EN LIGNE</div></div><div class="stat"><div class="v">' + IC.trophy + ' Classement</div><div class="l">EN LIGNE</div></div><div class="stat"><div class="v">Guerres de guildes</div><div class="l">12 H ET 20 H, BIENTÔT</div></div></div></div>'
     +'<div class="panel"><h2>🃏 Mon équipe de combat</h2>'
     +'<div class="teamslots">';
   for(let i=0;i<3;i++){
@@ -1672,7 +1733,7 @@ function renderArena(){
           +'<button class="btn alt small" data-act="team-pick" data-i="'+i+'">Choisir une carte</button></div>')
       +'</div>';
   }
-  h+='</div><p class="small faint">Ton équipe servira pour les duels et les guerres de guildes.</p></div>';
+  h+='</div><p class="small faint">Ton équipe sert pour les duels entre joueurs, et servira aussi pour les guerres de guildes.</p></div>';
   /* Défis / échanges */
   const offers=arena.offers||[];
   const received=offers.filter(o=>offerTo(o)===me.username&&(!o.status||o.status==="pending"));
@@ -1797,7 +1858,7 @@ function renderProfile(){
   const dailyQ=m.quests.filter(q=>!q.weekly),weeklyQ=m.quests.filter(q=>q.weekly);
   let h='<div class="panel"><div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">'
     +'<div class="avatar">'+esc(initial)+'</div>'
-    +'<div style="flex:1;min-width:220px">'
+    +'<div style="flex:1;min-width:0">'
     +'<div style="font-size:1.5rem;font-weight:900">'+esc(displayName())+'</div>'
     +'<div class="muted">@'+esc(me.username)+' · 🏅 '+esc(m.grade||"Dresseur")
     +(s.guild?' · 🛡️ '+esc(s.guild):"")+'</div>'
@@ -1807,12 +1868,12 @@ function renderProfile(){
     +'</div></div></div>';
   /* Stats */
   const stats=[
-    ["🪙 "+fmt(s.coins),"Pièces"],
+    [IC.coin+" "+fmt(s.coins),"Pièces"],
     [fmt(m.counts.distinct),"Cartes différentes"],
     [fmt(m.counts.total),"Cartes au total"],
     [fmt(s.opened),"Boosters ouverts"],
     [fmt(m.counts.packs),"Boosters en stock"],
-    ["🔥 "+fmt(s.streak),"Série quotidienne"],
+    [IC.flame+" "+fmt(s.streak),"Série quotidienne"],
     [fmt(s.duelsWon)+" / "+fmt(s.duelsLost),"Duels gagnés / perdus"],
     [fmt(s.trades),"Échanges"],
     [fmt(s.draws),"Pioches mystères"],
@@ -1820,7 +1881,7 @@ function renderProfile(){
     [fmt(m.season.points||0),"Points de saison"],
     [fmt(me.score||0),"Score général"]
   ];
-  h+='<div class="panel"><h2>📊 Statistiques</h2><div class="statgrid">'
+  h+='<div class="panel"><h2>Statistiques</h2><div class="statgrid profile-stats">'
     +stats.map(([v,l])=>'<div class="stat"><div class="v">'+v+'</div><div class="l">'+l+'</div></div>').join("")
     +'</div></div>';
   /* Événements + saison */
@@ -2057,7 +2118,7 @@ const TUTO=[
   ["🃏","La pioche mystère","Toutes les 12 h, 5 rares cachées, choix définitif."],
   ["📚","Collection, album et souhaits","Paliers 25/50/75/100 %, souhaits 🔔, vente doublons protégée."],
   ["🎯","Quêtes, succès et saison","3+1 quêtes, 20 succès, grades Débutant 🌱 → Mythique 👑, notifications balayables."],
-  ["⚔️","Arène et guilde : bientôt en ligne","Aucun faux adversaire : prépare ton équipe et ta guilde."],
+  ["⚔️","Arène et guildes en ligne","Duels, échanges, classement et guildes entre vrais joueurs, aucun faux adversaire. Seules les guerres de guildes à 12 h et 20 h arrivent bientôt."],
   ["🚀","À toi de jouer !","Récupère ton quotidien, déchire un booster, complète ton album !"]
 ];
 let tutoIdx=0;
