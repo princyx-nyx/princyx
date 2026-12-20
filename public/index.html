@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Princyx — Jeu TCG en ligne</title>
-<meta name="description" content="Princyx, fangame TCG non officiel et gratuit : ouvre des boosters, collectionne les vraies cartes françaises, rejoins une guilde et échange avec de vrais joueurs.">
+<title>Glyphonyx — Jeu TCG en ligne</title>
+<meta name="description" content="Glyphonyx, fangame TCG non officiel et gratuit : ouvre des boosters, collectionne les vraies cartes françaises, rejoins une guilde et échange avec de vrais joueurs.">
 <style>
 :root{
   --bg:#0b0e26; --bg2:#141a42; --panel:#1a2060; --panel2:#232b73; --panel3:#2b357f;
@@ -857,7 +857,7 @@ body .setlogo img.setcardimg,body .setcard .setlogo img.setcardimg{object-fit:co
 .showcase-head .setlogo img.setcardimg{width:110px;height:64px;max-width:110px;object-fit:cover;object-position:50% 16%;border-radius:12px}
 .packlogo.setcardimg{object-fit:cover;object-position:50% 16%;border-radius:10px}
 
-/* ---------- Écran de chargement Princyx ---------- */
+/* ---------- Écran de chargement Glyphonyx ---------- */
 body.boot-lock{overflow:hidden}
 #bootSplash{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;
   padding:24px;color:var(--ink);opacity:1;transition:opacity .45s ease;
@@ -914,9 +914,9 @@ main{padding-top:10px}
 </style>
 </head>
 <body>
-<div id="bootSplash" role="status" aria-label="Chargement de Princyx">
+<div id="bootSplash" role="status" aria-label="Chargement de Glyphonyx">
   <div class="boot-card">
-    <div class="boot-logo"><span class="ball" aria-hidden="true"></span><span>Princ<em>yx</em></span></div>
+    <div class="boot-logo"><span class="ball" aria-hidden="true"></span><span>Glypho<em>nyx</em></span></div>
     <div class="boot-bar" aria-hidden="true"><i></i></div>
     <div class="boot-text">Chargement…</div>
   </div>
@@ -957,7 +957,7 @@ main{padding-top:10px}
   <section data-page="profile" id="page-profile" class="hidden"></section>
   <section data-page="settings" id="page-settings" class="hidden"></section>
 </main>
-<footer id="foot" class="hidden">Princyx — fangame non officiel et gratuit, sans affiliation avec Nintendo, Game Freak ou The Pokémon Company.<br>
+<footer id="foot" class="hidden">Glyphonyx — fangame non officiel et gratuit, sans affiliation avec Nintendo, Game Freak ou The Pokémon Company.<br>
 Données et images des cartes françaises via TCGdex. Tes cartes et ta progression sont sauvegardées en ligne sur ton compte.</footer>
 
 <div id="toasts" aria-live="polite"></div>
@@ -967,7 +967,7 @@ Données et images des cartes françaises via TCGdex. Tes cartes et ta progressi
 <script>
 "use strict";
 /* ============================================================
-   Princyx — interface V3 (vanilla, un seul fichier)
+   Glyphonyx — interface V3 (vanilla, un seul fichier)
    ============================================================ */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1507,7 +1507,7 @@ function renderMenu(){
     }).join("")
     +'<a href="https://discord.gg/UwgyavtCBK" target="_blank" rel="noopener noreferrer" aria-label="Rejoindre le Discord" title="Rejoindre le Discord" style="display:flex;justify-content:center;margin-top:16px;padding:6px;text-decoration:none"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="#5865F2"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.128 12.3 12.3 0 0 1-1.873.891.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03ZM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z"/></svg></a>'
     +'<p class="small" style="margin:12px 4px 0;line-height:1.5"><b>Créé par Nyx et Glyphondor</b></p>'
-    +'<p class="small faint" style="margin:4px 4px 0;line-height:1.5">Princyx — fangame non officiel et gratuit.</p>';
+    +'<p class="small faint" style="margin:4px 4px 0;line-height:1.5">Glyphonyx — fangame non officiel et gratuit.</p>';
 }
 function openMenu(){renderMenu();$("menuOverlay").classList.remove("hidden");}
 function closeMenu(){const o=$("menuOverlay");if(o)o.classList.add("hidden");}
@@ -1570,7 +1570,7 @@ function showAuth(){
   w.innerHTML=
   '<div class="authcard">'
   +'<div style="font-size:3rem">🎴</div>'
-  +'<div class="biglogo">Princ<em>yx</em></div>'
+  +'<div class="biglogo">Glypho<em>nyx</em></div>'
   +'<p class="muted" style="line-height:1.55">Ouvre des boosters, collectionne les <b>vraies cartes françaises</b>, '
   +'complète ton album, rejoins une guilde et échange avec de vrais joueurs.</p>'
   +'<div class="authtabs">'
@@ -1604,7 +1604,7 @@ async function submitAuth(e){
     enterApp();
     if(d.message)toast(d.message,"success");
     if(Array.isArray(d.events))d.events.forEach(ev=>toast(String(ev),"gold"));
-    if(authMode==="register"){toast("Bienvenue sur Princyx, "+displayName()+" ! 🎉","gold");startTutorial();}
+    if(authMode==="register"){toast("Bienvenue sur Glyphonyx, "+displayName()+" ! 🎉","gold");startTutorial();}
     else toast("Bon retour, "+displayName()+" ! 👋","success");
   }catch(err){
     $("authErr").innerHTML='<div class="autherr">⚠️ '+esc(err.message)+'</div>';
@@ -2314,7 +2314,7 @@ function renderOpening(){
     const c=o.cards[o.idx];
     inner='<p class="muted" style="text-align:center;margin:0">Carte '+(o.idx+1)+" / "+fmt(o.cards.length)+'</p>'
       +'<div class="flipwrap"><div class="flipinner" id="flipInner">'
-      +'<div class="flipface"><div class="cardback"><span class="cb-t">PRINCYX</span><span class="ball2"></span><span class="cb-b">🎴</span></div></div>'
+      +'<div class="flipface"><div class="cardback"><span class="cb-t">GLYPHONYX</span><span class="ball2"></span><span class="cb-b">🎴</span></div></div>'
       +'<div class="flipface back"><div class="poke '+rarityClass(c)+'" style="cursor:default;height:100%">'
       +(c.isNew?'<span class="newbadge">✨ NOUVELLE</span>':"")
       +cardImgHTML(c)+'</div></div>'
@@ -2378,7 +2378,7 @@ function openDrawModal(){
     +'les autres te seront montrées… pour te faire rêver !</p>'
     +'<div class="drawbacks">'
     +[0,1,2,3,4].map(i=>'<button class="drawback" data-act="draw-pick" data-i="'+i+'" aria-label="Carte cachée '+(i+1)+'">'
-        +'<span class="cardback"><span class="cb-t">PRINCYX</span><span class="ball2"></span><span class="cb-b">?</span></span></button>').join("")
+        +'<span class="cardback"><span class="cb-t">GLYPHONYX</span><span class="ball2"></span><span class="cb-b">?</span></span></button>').join("")
     +'</div>',true);
 }
 async function pickDraw(choice,btn){
@@ -4129,7 +4129,7 @@ async function admAction(payload){
 
 /* ---------------- Tutoriel guidé dans les menus ---------------- */
 const TUTO=[
-  {page:"home",sel:"#infoBar",icon:"👋",title:"Bienvenue sur Princyx !",
+  {page:"home",sel:"#infoBar",icon:"👋",title:"Bienvenue sur Glyphonyx !",
    text:"Voici l’accueil : tes pièces, tes boosters, tes cartes et ton quotidien gratuit à récupérer chaque jour."},
   {page:"home",menu:true,sel:"#menuPanel",icon:"🧭",title:"Le menu",
    text:"Le bouton Menu en haut à gauche ouvre tout le jeu : Boutique, Collection, Arène, Guildes, Amis, Quêtes, Pass de saison, Profil et Paramètres. Suis-moi, on visite chaque écran !"},
