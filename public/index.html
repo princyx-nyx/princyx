@@ -692,6 +692,31 @@ footer{padding-bottom:34px}
 .cardsell{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
 .cardsell .btn{width:100%;padding:12px 8px}
 .cardsell .wide{grid-column:1/-1}
+/* Titres de profil : badge à côté du pseudo + choix dans le Profil */
+.titlebadge{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;margin-left:7px;
+  background:linear-gradient(145deg,rgba(255,203,5,.28),rgba(255,157,5,.18));
+  border:1px solid rgba(255,203,5,.65);color:#ffe27a;border-radius:999px;
+  padding:2px 9px;font-size:.72rem;font-weight:900;line-height:1.35;white-space:nowrap}
+.titlebadge.admin{background:linear-gradient(145deg,rgba(232,58,82,.4),rgba(123,44,191,.35));
+  border-color:rgba(255,120,150,.8);color:#ffd7e0}
+.hprofile .titlebadge{font-size:.64rem;padding:1px 7px;margin-left:5px}
+.titlegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:11px}
+@media(max-width:560px){.titlegrid{grid-template-columns:minmax(0,1fr)}}
+.titlepick{display:flex;align-items:center;gap:10px;text-align:left;width:100%;min-width:0;
+  background:rgba(0,0,0,.24);border:2px solid var(--line);border-radius:15px;
+  padding:10px 12px;color:var(--ink);font:inherit}
+.titlepick .tic{font-size:1.45rem;flex:none;line-height:1}
+.titlepick .grow{flex:1;min-width:0}
+.titlepick .tn{font-weight:900;line-height:1.2;overflow-wrap:anywhere}
+.titlepick .tc{color:var(--muted);font-size:.8rem;font-weight:700;line-height:1.35;margin-top:2px}
+.titlepick .tprog{height:7px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden;margin-top:6px}
+.titlepick .tprog i{display:block;height:100%;background:linear-gradient(90deg,#ffcb05,#ff9d05);border-radius:999px}
+.titlepick .tstate{flex:none;font-size:.78rem;font-weight:900;text-align:center;line-height:1.3}
+.titlepick.on{border-color:var(--yellow);background:rgba(255,203,5,.15);box-shadow:0 0 0 2px var(--yellow)}
+.titlepick.locked{opacity:.62}
+.titlepick.adminonly{border-color:rgba(255,120,150,.55)}
+button.titlepick:not(:disabled){cursor:pointer}
+button.titlepick:not(:disabled):hover{border-color:var(--yellow)}
 /* Profil public : 3 boutons propres sous l'en-tête */
 .profile-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:16px 0 4px}
 .profile-actions .btn,.profile-actions .chip{width:100%;min-height:52px;display:flex;align-items:center;
@@ -930,7 +955,9 @@ function normalizeState(){
   m.leaderboard=m.leaderboard||[];m.guilds=m.guilds||[];m.topPulls=m.topPulls||[];
   m.albumRewards=m.albumRewards||{};
   m.avatars=Array.isArray(m.avatars)?m.avatars:[];
+  m.titles=Array.isArray(m.titles)?m.titles:[];
   s.avatar=s.avatar||"";
+  s.title=s.title||"debutant";
 }
 const S=()=>me.state, M=()=>me.meta;
 const displayName=()=> (S().displayName||me.username||"Dresseur");
@@ -964,6 +991,24 @@ function avatarHTML(avatar,sizeCls,label){
     +'</span>';
 }
 function summaryName(p){return (p&&(p.displayName||p.username))||"?";}
+/* Titres : résumé {id,label,icon,adminOnly} venu du serveur, ou id du joueur courant */
+function titleList(){return (me&&M().titles)||[];}
+function myTitle(){
+  const t=titleList().find(x=>x.id===S().title);
+  if(t)return t.id==="none"?null:t;
+  return (M().title&&M().title.id===S().title)?M().title:null;
+}
+function titleBadgeHTML(p){
+  let t=null;
+  if(p&&typeof p==="object")t=p.title||null;
+  else if(typeof p==="string")t=titleList().find(x=>x.id===p)||null;
+  if(!t||!t.label||t.id==="none")return "";
+  return '<span class="titlebadge'+(t.adminOnly||t.id==="admin"?" admin":"")+'">'
+    +esc(t.icon||"🏷️")+" "+esc(t.label)+"</span>";
+}
+function nameWithTitleHTML(p){
+  return esc(summaryName(p))+titleBadgeHTML(p);
+}
 function parseTime(v){
   if(v===null||v===undefined||v==="")return 0;
   if(typeof v==="number")return v<1e12?v*1000:v;
@@ -988,8 +1033,9 @@ function statusHTML(p){
 }
 function playerNameBtn(p){
   const un=(p&&p.username)||"";
-  if(!un||un===me.username)return '<b>'+esc(summaryName(p))+(un===me.username?" (toi)":"")+'</b>';
-  return '<button class="namebtn" data-act="player-profile" data-username="'+esc(un)+'">'+esc(summaryName(p))+'</button>';
+  const badge=un===me.username?titleBadgeHTML(myTitle()):titleBadgeHTML(p);
+  if(!un||un===me.username)return '<b>'+esc(summaryName(p))+'</b>'+badge+(un===me.username?" (toi)":"");
+  return '<button class="namebtn" data-act="player-profile" data-username="'+esc(un)+'">'+esc(summaryName(p))+'</button>'+badge;
 }
 function playerRowHTML(p,actions,sub){
   const un=(p&&p.username)||"";
@@ -1299,7 +1345,7 @@ function renderMenu(){
   }
   panel.innerHTML=
     '<div class="menu-head">'+avatarHTML(S().avatar,"avatar-md",displayName())
-    +'<div class="grow"><div class="mn">'+esc(displayName())+'</div>'
+    +'<div class="grow"><div class="mn">'+esc(displayName())+titleBadgeHTML(myTitle())+'</div>'
     +'<div class="small muted">@'+esc(me.username)+' · '+esc(M().grade||"Dresseur")+'</div>'
     +'<div class="small"><span class="yellow"><b>'+fmt(S().coins)+'</b> pièces</span>'
     +' · <b>'+fmt(M().counts.packs)+'</b> boosters</div></div>'
@@ -1317,7 +1363,7 @@ function openMenu(){renderMenu();$("menuOverlay").classList.remove("hidden");}
 function closeMenu(){const o=$("menuOverlay");if(o)o.classList.add("hidden");}
 function renderHeader(){
   if(!me)return;
-  $("hWho").textContent=displayName();
+  $("hWho").innerHTML=esc(displayName())+titleBadgeHTML(myTitle());
   const g=String(M().grade||"Débutant");const ge=g.match(/^(\S+)\s+(.*)$/);
   const ha=$("hAvatar");
   if(ha)ha.outerHTML=avatarHTML(S().avatar,"avatar-sm",displayName()).replace('class="avatar-ring','id="hAvatar" class="avatar-ring');
@@ -2849,15 +2895,16 @@ function guildChatHTML(){
     const payload=msg.payload||{};
     const fromUser=msg.from_user||payload.username||"";
     const isMe=fromUser===me.username;
-    const name=payload.displayName||fromUser||"?";
-    const summary={username:fromUser,displayName:name,avatar:payload.avatar};
+    const name=payload.displayName||msg.displayName||fromUser||"?";
+    const summary={username:fromUser,displayName:name,
+      avatar:payload.avatar||msg.avatar,title:payload.title||msg.title||null};
     const when=parseTime(msg.created_at)
       ?new Date(parseTime(msg.created_at)).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})
       :"";
     return '<div class="chatmsg'+(isMe?" me":"")+'">'
       +avatarHTML(summary,"avatar-xs")
       +'<div class="bubble"><div class="who">'
-      +(isMe?esc(name):playerNameBtn(summary))
+      +(isMe?esc(name)+titleBadgeHTML(myTitle()):playerNameBtn(summary))
       +(when?' <span class="when">'+esc(when)+'</span>':"")
       +'</div>'+esc(payload.text||msg.text||msg.message||"")+'</div></div>';
   }).join("");
@@ -3209,7 +3256,7 @@ function renderPublicProfile(pl){
   let h='<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">'
     +avatarHTML(pl,"avatar-lg")
     +'<div style="flex:1;min-width:0">'
-    +'<div style="font-size:1.5rem;font-weight:900;overflow-wrap:anywhere">'+esc(summaryName(pl))+'</div>'
+    +'<div style="font-size:1.5rem;font-weight:900;overflow-wrap:anywhere">'+esc(summaryName(pl))+titleBadgeHTML(pl)+'</div>'
     +'<div class="muted">@'+esc(pl.username||"")+(pl.grade?' · 🏅 '+esc(pl.grade):"")
     +(guild?' · 🛡️ '+esc(guild):"")+'</div>'
     +'<div style="margin-top:5px">'+statusHTML(pl)+'</div>'
@@ -3245,6 +3292,45 @@ function renderPublicProfile(pl){
       :'<p class="muted">Aucune carte dans ses souhaits pour le moment.</p>');
   openModal(h,true);
 }
+async function pickTitle(id){
+  if(S().title===id)return;
+  const d=await act("/api/title",{titleId:id});
+  if(d&&!d.state){S().title=id;renderAll();observeLazy(document);}
+}
+function titlesHTML(){
+  const list=titleList();
+  if(!list.length)return "";
+  const cur=myTitle();
+  let h='<h3>🏷️ Choisis ton titre</h3>'
+    +'<p class="small muted" style="margin:0">Ton titre s’affiche à côté de ton pseudo partout : '
+    +'en haut, classement, amis et profils. Débloque-en en avançant dans le jeu !'
+    +(cur?' Titre actuel : <b>'+esc(cur.icon||"")+" "+esc(cur.label)+'</b>.'
+      :' Tu n’affiches aucun titre pour le moment.')+'</p>'
+    +'<div class="titlegrid">';
+  h+=list.map(t=>{
+    const locked=!t.unlocked;
+    const pct=(t.target&&t.progress!==null&&t.progress!==undefined)
+      ?Math.max(0,Math.min(100,Math.round(t.progress/t.target*100))):0;
+    const state=t.selected?'<span class="yellow">✓ Équipé</span>'
+      :t.adminOnly?'🔒<br>Réservé<br>ADM'
+      :locked?'🔒<br>Verrouillé'
+      :'Choisir';
+    return '<button class="titlepick'+(t.selected?" on":"")+(locked?" locked":"")
+      +(t.adminOnly?" adminonly":"")+'" data-act="title-pick" data-title="'+esc(t.id)+'"'
+      +((locked||t.selected)?" disabled":"")
+      +' aria-label="Titre '+esc(t.label)+(locked?" (verrouillé)":"")+'">'
+      +'<span class="tic">'+esc(t.icon||"🏷️")+'</span>'
+      +'<span class="grow"><span class="tn">'+esc(t.label)+'</span>'
+      +'<span class="tc" style="display:block">'+esc(t.category||"")
+      +(t.condition?" · "+esc(t.condition):"")
+      +(!t.adminOnly&&t.target?' ('+fmt(t.current||0)+" / "+fmt(t.target)
+        +(t.unit?" "+esc(t.unit):"")+')':"")
+      +'</span>'
+      +(!t.adminOnly&&t.target?'<span class="tprog" style="display:block"><i style="width:'+pct+'%"></i></span>':"")
+      +'</span><span class="tstate">'+state+'</span></button>';
+  }).join("");
+  return h+'</div>';
+}
 async function pickAvatar(id){
   if(S().avatar===id)return;
   const d=await act("/api/avatar",{avatar:id});
@@ -3261,7 +3347,7 @@ function renderProfile(){
   let h='<div class="panel"><div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">'
     +avatarHTML(s.avatar,"avatar-lg",displayName())
     +'<div style="flex:1;min-width:0">'
-    +'<div style="font-size:1.5rem;font-weight:900;overflow-wrap:anywhere">'+esc(displayName())+'</div>'
+    +'<div style="font-size:1.5rem;font-weight:900;overflow-wrap:anywhere">'+esc(displayName())+titleBadgeHTML(myTitle())+'</div>'
     +'<div class="muted">@'+esc(me.username)+' · 🏅 '+esc(m.grade||"Dresseur")
     +(s.guild?' · 🛡️ '+esc(s.guild):"")+'</div>'
     +'<div style="margin-top:5px"><span class="status on"><i></i>Connecté</span></div>'
@@ -3273,7 +3359,9 @@ function renderProfile(){
         +'data-avatar="'+esc(a.id)+'" aria-label="Avatar '+esc(a.name||a.id)+'">'
         +avatarHTML(a.id,"avatar-md",a.name)
         +'<span class="an">'+esc(a.name||a.id)+'</span></button>').join("")
-    +'</div></div>';
+    +'</div>'
+    +titlesHTML()
+    +'</div>';
   const stats=[
     [IC.coin+" "+fmt(s.coins),"Pièces"],
     [fmt(m.counts.distinct),"Cartes différentes"],
@@ -3429,6 +3517,14 @@ function renderAdmPanel(){
     +(adm.card?'<p class="small">Carte choisie : '+offerCardHTML(adm.card)+'</p>':"")
     +'<input type="number" id="admCardQty" value="1" min="1">'
     +'<div class="btnrow" style="margin-top:6px"><button class="btn small" data-act="adm-card">➕ Ajouter la carte</button></div></div>'
+    /* Titre : tous les titres, y compris Admin, pour soi ou le destinataire */
+    +'<div class="admbox"><h3>🏷️ Titre</h3>'
+    +'<select id="admTitle">'+titleList().map(t=>'<option value="'+esc(t.id)+'"'
+        +(t.id===S().title?" selected":"")+'>'+esc(t.icon||"🏷️")+" "+esc(t.label)
+        +(t.adminOnly?" (réservé ADM)":"")+'</option>').join("")+'</select>'
+    +'<p class="muted small" style="margin:6px 0 0">Tous les titres sont attribuables ici, '
+    +'même verrouillés, à toi-même ou au joueur destinataire ci-dessus.</p>'
+    +'<div class="btnrow" style="margin-top:6px"><button class="btn small" data-act="adm-title">🏷️ Attribuer le titre</button></div></div>'
     /* Remise */
     +'<div class="admbox"><h3>🏷️ Remise boutique (%)</h3>'
     +'<input type="number" id="admDiscount" value="'+fmt(S().discount||0)+'" min="0" max="90">'
@@ -3576,6 +3672,7 @@ document.addEventListener("click",async e=>{
     case "menu-close":closeMenu();break;
     case "go-arena-tab":arena.tab=el.dataset.tab||"pvp";goPage("arena");renderArena();observeLazy($("page-arena"));break;
     case "avatar-pick":pickAvatar(el.dataset.avatar);break;
+    case "title-pick":pickTitle(el.dataset.title);break;
     case "player-profile":openPlayerProfile(el.dataset.username);break;
     case "friend-request":friendAction("request",el.dataset.username);break;
     case "friend-accept":friendAction("accept",el.dataset.username,el.dataset.id);break;
@@ -3780,6 +3877,10 @@ document.addEventListener("click",async e=>{
       if(!adm.card){toast("Cherche et choisis d’abord une carte.","error");break;}
       const qty=parseInt($("admCardQty").value,10)||1;
       admAction({action:"card",cardId:adm.card.id,amount:qty});break;}
+    case "adm-title":{
+      const sel=$("admTitle");
+      if(!sel||!sel.value){toast("Choisis un titre.","error");break;}
+      admAction({action:"title",titleId:sel.value});break;}
     case "adm-discount":{
       const pct=clamp(parseInt($("admDiscount").value,10)||0,0,90);
       admAction({action:"discount",amount:pct});break;}
