@@ -989,21 +989,6 @@ async function cancelGuildJoinRequests(offers, predicate) {
     }
   }
 }
-/* Victoire d'un membre : +points de guerre (total + semaine) et
-   +1 victoire totale pour sa guilde. */
-async function awardGuildVictory(winner, points) {
-  if (!winner || !winner.state.guild || !points) return null;
-  const players = (await getPlayers()).map(x => x.username === winner.username ? winner : x);
-  if (!players.some(x => x.username === winner.username)) players.push(winner);
-  const { records } = await syncGuilds(players);
-  const record = records.get(winner.state.guild);
-  if (!record) return null;
-  record.payload.warPoints += points;
-  record.payload.weeklyWarPoints += points;
-  record.payload.victories += 1;
-  await saveGuildRecord(record);
-  return record;
-}
 /* Départ d'une guilde : transfert du rôle de chef (bras droit d'abord),
    dissolution si dernier membre, nettoyage équipe/demandes. players doit
    contenir tous les joueurs, avec p à jour. Renvoie un message. */
@@ -1682,12 +1667,9 @@ const server = http.createServer(async (req, res) => {
       progress(p, 'duelPlay', 1, events);
       if (win) {
         s.duelsWon = (s.duelsWon || 0) + 1; progress(p, 'duel', 1, events);
-        /* Points de guerre de guilde : +3 en ligne, +1 contre un bot. */
-        if (s.guild) {
-          const warPts = mode === 'online' ? 3 : 1;
-          await awardGuildVictory(p, warPts);
-          events.push(`⚔️ +${warPts} point${warPts > 1 ? 's' : ''} de guerre pour ta guilde « ${s.guild} » !`);
-        }
+        /* Arène PvP : aucun point de guilde. Seules les guerres
+           automatiques entre guildes (00/06/12/18) donnent des
+           points de guerre et des victoires de guilde. */
       } else s.duelsLost = (s.duelsLost || 0) + 1;
       checkAchievements(p, events);
       message += win ? ` Victoire : +${reward.coins} pièces, +${reward.season} pts de saison !` : ` Défaite : +${reward.coins} pièces, +${reward.season} pts de saison.`;
@@ -2118,8 +2100,8 @@ const server = http.createServer(async (req, res) => {
           winner.state.coins += 200; winner.state.season += 25; winner.state.duelsWon = (winner.state.duelsWon || 0) + 1;
           loser.state.season += 5; loser.state.duelsLost = (loser.state.duelsLost || 0) + 1;
           if (win) progress(p, 'duel', 1, events); else { const fe = []; progress(from, 'duel', 1, fe); checkAchievements(from, fe); }
-          if (winner.state.guild) await awardGuildVictory(winner, 3);
-          o.payload.result = winner.username + ' gagne le duel (+200 pièces)' + (winner.state.guild ? ' et +3 points de guerre pour sa guilde' : '');
+          /* Duel d'arène : aucun point de guilde, seules les guerres entre guildes comptent. */
+          o.payload.result = winner.username + ' gagne le duel (+200 pièces)';
         }
         await putPlayer(from);
       }
