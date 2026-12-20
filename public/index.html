@@ -1368,6 +1368,27 @@ body.view-mobile .panel,body.view-mobile .hero,body.view-mobile details.howto{
 #menuPanel{border-right:3px solid #ffcb05!important}
 header#topbar{border-bottom:3px solid #ffcb05!important}
 .modal{border:3px solid #ffcb05!important}
+/* Intérieur transparent, seules les bordures encadrent : on voit le
+   design au complet. Texte blanc gras avec contour noir net, plus
+   lisible que du noir sur ce fond sombre et coloré. */
+.panel,.hero,details.howto,.statpanel,.admbox,
+#page-home .panel,#page-home .hero,#page-home details.howto,
+body.view-mobile .panel,body.view-mobile .hero,body.view-mobile details.howto{
+  background:linear-gradient(165deg,rgba(18,24,66,.16),rgba(10,14,44,.22))!important}
+.setcard,.poke,.pickcard,.admcard,.news-item,#page-home .news-item{
+  background:linear-gradient(170deg,rgba(24,24,64,.20),rgba(16,16,50,.26))!important}
+#menuPanel{background:linear-gradient(175deg,rgba(8,38,29,.34),rgba(13,13,42,.38) 46%,rgba(40,9,20,.34))!important}
+.modal{background:linear-gradient(165deg,rgba(24,24,64,.55),rgba(16,16,50,.62))!important}
+body,p,li,td,th,label,small,span,div,h1,h2,h3,h4,.muted,.faint{
+  color:#fff;
+  text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,
+    0 2px 3px rgba(0,0,0,.95),0 3px 14px rgba(0,0,0,.85)}
+.muted,small{color:#f2f4ff}
+a{color:#ffe066;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 2px 8px rgba(0,0,0,.9)}
+.btn,.btn span,button span{color:inherit;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.btn{color:#2a2100}
+.btn.alt,.btn.danger,.btn.green,.btn.redbtn,.menubtn,#musicBtn{color:#fff}
+input,select,textarea{color:#fff;text-shadow:none}
 </style>
 <link rel="preload" as="image" href="/noel.webp">
 <script>
