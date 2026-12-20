@@ -559,7 +559,9 @@ footer{padding-bottom:34px}
 @keyframes menuin{from{transform:translateX(-102%)}to{transform:none}}
 .menu-head{display:flex;align-items:center;gap:11px;padding:4px 2px 14px;border-bottom:1px solid var(--line);margin-bottom:12px;min-width:0}
 .menu-head .grow{flex:1;min-width:0}
-.menu-head .mn{font-weight:900;font-size:1.08rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu-head .mn{font-weight:900;font-size:1.08rem;overflow-wrap:anywhere}
+.menu-me{display:flex;align-items:center;gap:11px;flex:1;min-width:0;background:none;border:0;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}
+.menu-me .titlebadge{margin:4px 0 2px;font-size:.78rem;padding:3px 11px}
 .menu-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:rgba(255,255,255,.06);
   border:1px solid transparent;color:var(--ink);border-radius:15px;padding:13px 13px;margin:6px 0;font-weight:900;font-size:1rem}
 .menu-item .icn{width:22px;height:22px;color:var(--muted)}
@@ -1057,7 +1059,7 @@ function myTitle(){
 }
 function titleBadgeHTML(p){
   let t=null;
-  if(p&&typeof p==="object")t=p.title||null;
+  if(p&&typeof p==="object")t=p.title||(p.label?p:null);
   else if(typeof p==="string")t=titleList().find(x=>x.id===p)||null;
   if(!t||!t.label||t.id==="none")return "";
   return '<span class="titlebadge'+(t.adminOnly||t.id==="admin"?" admin":"")+'">'
@@ -1407,11 +1409,13 @@ function renderMenu(){
     else if(b)b.remove();
   }
   panel.innerHTML=
-    '<div class="menu-head">'+avatarHTML(S().avatar,"avatar-md",displayName())
-    +'<div class="grow"><div class="mn">'+esc(displayName())+titleBadgeHTML(myTitle())+'</div>'
-    +'<div class="small muted">@'+esc(me.username)+' · '+esc(M().grade||"Dresseur")+'</div>'
-    +'<div class="small"><span class="yellow"><b>'+fmt(S().coins)+'</b> pièces</span>'
-    +' · <b>'+fmt(M().counts.packs)+'</b> boosters</div></div>'
+    '<div class="menu-head"><button class="menu-me" data-act="player-profile" data-username="'+esc(me.username)+'" aria-label="Voir mon profil public">'
+    +avatarHTML(S().avatar,"avatar-md",displayName())
+    +'<span class="grow"><span class="mn">'+esc(displayName())+'</span>'
+    +(titleBadgeHTML(myTitle())?'<br>'+titleBadgeHTML(myTitle()):'')
+    +'<br><span class="small muted">@'+esc(me.username)+' · '+esc(M().grade||"Dresseur")+'</span>'
+    +'<br><span class="small"><span class="yellow"><b>'+fmt(S().coins)+'</b> pièces</span>'
+    +' · <b>'+fmt(M().counts.packs)+'</b> boosters</span></span></button>'
     +'<button class="iconbtn" data-act="menu-close" aria-label="Fermer le menu">✕</button></div>'
     +PAGES.map(pg=>{
       const n=menuBadge(pg.id);
@@ -3416,7 +3420,7 @@ function renderSettings(){
 /* ---------------- Profil public ---------------- */
 async function openPlayerProfile(username){
   if(!username)return;
-  if(username===me.username){closeModal();goPage("profile");return;}
+  closeMenu();
   openModal('<h2>Profil du joueur</h2><p class="muted">⏳ Chargement du profil de <b>'
     +esc(username)+'</b>…</p>');
   try{
@@ -3458,11 +3462,13 @@ function renderPublicProfile(pl){
     +'<div class="stat"><div class="v">'+fmt(seasonPts)+'</div><div class="l">Points de saison</div></div>'
     +'</div>'
     +'<div class="profile-actions">'
-    +(pl.isFriend?'<span class="chip gold">✓ Vous êtes amis</span>'
+    +(pl.username===me.username?'<span class="chip gold">👑 C’est toi — voici ton profil public</span>'
+      :pl.isFriend?'<span class="chip gold">✓ Vous êtes amis</span>'
       :pl.friendPending?'<button class="btn ghost" disabled>⏳ Demande d’ami en attente</button>'
       :friendStateBtn(pl))
-    +'<button class="btn alt" data-act="public-trade" data-username="'+esc(pl.username)+'">🔁 Proposer un échange</button>'
-    +'<button class="btn" data-act="public-challenge" data-username="'+esc(pl.username)+'">⚔️ Défier en PvP</button>'
+    +(pl.username===me.username?''
+      :'<button class="btn alt" data-act="public-trade" data-username="'+esc(pl.username)+'">🔁 Proposer un échange</button>'
+      +'<button class="btn" data-act="public-challenge" data-username="'+esc(pl.username)+'">⚔️ Défier en PvP</button>')
     +'</div>';
   if(best){
     h+='<h3>🌟 Son plus beau tirage</h3><div class="detail-flex">'
