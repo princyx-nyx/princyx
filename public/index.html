@@ -1326,6 +1326,33 @@ table{background:rgba(10,12,40,.45);border-radius:14px}
 tr{border-bottom:1px solid rgba(255,255,255,.16)}
 a{color:#ffe066}
 footer{color:#e6e9ff;font-weight:700}
+/* Écriture en gras partout et contours bien visibles sur chaque partie,
+   panneaux moins transparents, design toujours visible derrière. */
+body{font-weight:800}
+p,li,td,th,label,small,.muted,.faint,span,div{font-weight:800}
+h1,h2,h3,h4,strong,b,.btn,button{font-weight:900}
+input,select,textarea{font-weight:800}
+.panel,.hero,details.howto,.statpanel,.admbox{
+  background:linear-gradient(165deg,rgba(20,26,70,.74),rgba(11,15,46,.80));
+  border:2.5px solid rgba(255,203,5,.78);
+  outline:1px solid rgba(0,0,0,.55);outline-offset:-5px;
+  box-shadow:0 16px 38px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.16),inset 0 1px 0 rgba(255,255,255,.20)}
+.hero{background:linear-gradient(140deg,rgba(8,38,29,.78),rgba(24,24,64,.76) 55%,rgba(56,11,25,.78))}
+.setcard,.poke,.pickcard,.admcard,.news-item{
+  background:linear-gradient(170deg,rgba(24,24,64,.82),rgba(16,16,50,.86));
+  border:2px solid rgba(255,203,5,.62);
+  box-shadow:0 10px 26px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.13)}
+#page-home .news-item{background:rgba(12,15,48,.78);border:2px solid rgba(255,203,5,.55)}
+#menuPanel{background:linear-gradient(175deg,rgba(8,38,29,.84),rgba(13,13,42,.86) 46%,rgba(40,9,20,.84));
+  border-right:2.5px solid rgba(255,203,5,.8)}
+.menu-item{background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.30)}
+.menu-item.on{background:rgba(255,203,5,.30);border-color:rgba(255,203,5,.85)}
+header#topbar{background:linear-gradient(90deg,rgba(6,32,25,.86),rgba(12,12,38,.84) 52%,rgba(48,9,19,.86));
+  border-bottom:2.5px solid rgba(255,203,5,.75)}
+.modal{background:linear-gradient(165deg,rgba(24,24,64,.90),rgba(16,16,50,.92));
+  border:2.5px solid rgba(255,203,5,.75)}
+.chip,.tag,.badge,.pill{border:1.5px solid rgba(255,216,61,.65)}
+table{background:rgba(12,15,48,.66);border:2px solid rgba(255,203,5,.5)}
 </style>
 <link rel="preload" as="image" href="/noel.webp">
 <script>
