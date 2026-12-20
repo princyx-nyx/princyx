@@ -1293,6 +1293,35 @@ header#topbar{
   box-shadow:0 10px 26px rgba(0,0,0,.5);text-shadow:0 1px 6px rgba(0,0,0,.7)}
 #musicBtn .note{font-size:1.05rem;line-height:1}
 #musicBtn.on{background:linear-gradient(140deg,rgba(37,165,101,.82),rgba(214,40,40,.82))}
+/* Lisibilité : cadrage et écriture renforcés, design toujours visible.
+   Panneaux un peu plus soutenus, textes secondaires éclaircis,
+   ombres nettes derrière chaque texte. */
+:root{--muted:#d9deff;--faint:#c3c9f5;--line:rgba(255,255,255,.24)}
+body{line-height:1.55}
+.panel,.hero,details.howto,.statpanel,.admbox{
+  background:linear-gradient(165deg,rgba(24,30,78,.60),rgba(13,17,52,.68));
+  border:1.5px solid rgba(255,216,61,.42);
+  box-shadow:0 14px 34px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.14);
+  text-shadow:0 1px 3px rgba(0,0,0,.9),0 2px 12px rgba(0,0,0,.75)}
+.hero{background:linear-gradient(140deg,rgba(10,44,33,.66),rgba(28,28,72,.64) 55%,rgba(66,14,30,.66))}
+.setcard,.poke,.pickcard,.admcard{
+  background:linear-gradient(170deg,rgba(28,28,72,.70),rgba(20,20,58,.74));
+  text-shadow:0 1px 3px rgba(0,0,0,.9),0 2px 10px rgba(0,0,0,.7)}
+#menuPanel{background:linear-gradient(175deg,rgba(10,44,33,.70),rgba(16,16,48,.72) 46%,rgba(48,12,24,.70))}
+header#topbar{background:linear-gradient(90deg,rgba(7,36,28,.74),rgba(14,14,42,.72) 52%,rgba(58,11,22,.74))}
+h1,h2,h3,.panel h2,.hero h1{letter-spacing:.01em;
+  text-shadow:0 2px 4px rgba(0,0,0,.95),0 3px 16px rgba(0,0,0,.8)}
+p,li,td,th,label,small,.muted,.faint{font-weight:600}
+.muted,small{color:#d9deff}
+input,select,textarea{background:rgba(10,12,40,.78)!important;color:#fff!important;
+  border:1.5px solid rgba(255,255,255,.35)!important}
+input::placeholder,textarea::placeholder{color:#c3c9f5}
+.chip,.tag,.badge,.pill{background:rgba(10,12,40,.72);border:1px solid rgba(255,255,255,.28)}
+#page-home .news-item{background:rgba(10,12,40,.58);border-color:rgba(255,255,255,.30)}
+table{background:rgba(10,12,40,.45);border-radius:14px}
+tr{border-bottom:1px solid rgba(255,255,255,.16)}
+a{color:#ffe066}
+footer{color:#e6e9ff;font-weight:700}
 </style>
 <link rel="preload" as="image" href="/noel.webp">
 <link rel="stylesheet" href="/noel-hd.css">
