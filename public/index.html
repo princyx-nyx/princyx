@@ -1250,10 +1250,9 @@ footer{text-shadow:0 2px 10px rgba(0,0,0,.85)}
     background:linear-gradient(165deg,rgba(35,42,105,.46),rgba(18,22,66,.54))}
 }
 /* Version mobile : même transparence que sur PC, sur toutes les pages.
-   Le fond portrait d'origine remplace le fond paysage HD (qui serait
-   rogné sur les côtés sur téléphone) et s'affiche en entier. */
-body.view-mobile::before{background-image:url("/noel.webp")!important;
-  background-size:contain;background-position:center center;background-repeat:no-repeat}
+   Fond plein écran : version paysage HD sur grand écran, version
+   verticale HD 1080×2400 sur téléphone (voir /noel-hd.css). */
+body.view-mobile::before{background-size:cover;background-position:center center;background-repeat:no-repeat}
 body.view-mobile .panel,body.view-mobile .hero,body.view-mobile details.howto,
 body.view-mobile .statpanel,body.view-mobile .admbox{
   background:linear-gradient(165deg,rgba(35,42,105,.46),rgba(18,22,66,.54));
