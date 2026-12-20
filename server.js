@@ -20,14 +20,25 @@ const COMPLETE_IDS = new Set(COMPLETE_SETS.map(x => x.id));
 SETS.forEach(x => { x.complete = COMPLETE_IDS.has(x.id); x.count = (bySet.get(x.id) || []).length || x.count; });
 /* Logos manquants dans le catalogue mais existants chez TCGdex (vérifiés en
    réel, FR/EN webp/png). Règne Delta (me06) et Méga-Évolution Énergie (mee)
-   n'ont aucun logo : le client affiche un badge propre. */
+   n'ont aucun logo chez TCGdex (FR/EN, webp/png, logo et symbol testés en
+   404) : on utilise une carte phare de l'extension comme image, recadrée
+   côté client (logoCard), plutôt qu'un badge initiales. */
 const LOGO_FIX = {
   '30th': 'https://assets.tcgdex.net/fr/me/30th/logo.png',
   base1: 'https://assets.tcgdex.net/en/base/base1/logo.webp',
   basep: 'https://assets.tcgdex.net/en/base/basep/logo.png',
   dpp: 'https://assets.tcgdex.net/en/dp/dpp/logo.webp'
 };
-SETS.forEach(x => { if (!x.logo && LOGO_FIX[x.id]) x.logo = LOGO_FIX[x.id]; });
+/* Cartes phares (URLs vérifiées en 200) : Méga-Rayquaza-ex de Règne Delta,
+   Énergie Feu de Méga-Évolution Énergie. */
+const LOGO_CARD_FIX = {
+  me06: 'https://assets.tcgdex.net/fr/me/me06/084/low.webp',
+  mee: 'https://assets.tcgdex.net/fr/swsh/swsh12.5/153/low.webp'
+};
+SETS.forEach(x => {
+  if (!x.logo && LOGO_FIX[x.id]) x.logo = LOGO_FIX[x.id];
+  if (!x.logo && LOGO_CARD_FIX[x.id]) { x.logo = LOGO_CARD_FIX[x.id]; x.logoCard = true; }
+});
 const SB = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
 const localFile = path.join(ROOT, 'data/local-db.json');
