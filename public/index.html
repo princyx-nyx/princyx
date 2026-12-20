@@ -620,6 +620,51 @@ footer{padding-bottom:34px}
   .playerrow .btnrow{width:100%}
   .playerrow .btnrow .btn{flex:1 1 auto}
 }
+
+/* Correctifs capture Nyx 20/12 : boutique 1 colonne, avatars recadrés, header pseudo visible */
+.setgrid{grid-template-columns:minmax(0,1fr)!important;gap:10px}
+@media(min-width:900px){body:not(.view-mobile) .setgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.setcard{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;min-height:76px}
+.setcard .grow{flex:1 1 auto;min-width:0}
+.setcard .nm{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.25;font-size:1.02rem}
+.setcard .setmeta{white-space:normal;line-height:1.35}
+.setcard .setprice{flex:none;font-weight:900;color:var(--yellow);white-space:nowrap;font-size:1rem}
+.setlogo{flex:none;width:92px;height:48px;display:flex;align-items:center;justify-content:center}
+.setlogo img{width:92px;height:48px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))}
+.setbadge{flex:none;width:92px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(145deg,#4b2a9e,#2a75bb);border:1.5px solid rgba(255,203,5,.55);color:#fff;
+  font-weight:900;font-size:1.05rem;letter-spacing:.5px;text-align:center;padding:2px 6px;line-height:1.1}
+.packlogo-wrap{flex:none}
+@media(max-width:430px){.setlogo,.setbadge{width:76px;height:44px}.setlogo img{width:76px;height:44px}.setcard{gap:10px;padding:11px 12px}}
+/* Avatars : recadrage sur le Pokémon (vars --az zoom, --ax/--ay centre dans la carte) */
+.avatar-ring img{inset:auto;object-fit:fill;transform:none;
+  width:calc(var(--az,1.9)*100%);height:auto;max-width:none;
+  left:calc(50% - var(--ax,.5)*var(--az,1.9)*100%);
+  top:calc(50% - var(--ay,.3)*var(--az,1.9)*137.5%)}
+.showcase-head .setlogo{width:auto;height:auto}.showcase-head .setlogo img{width:auto;height:64px;max-width:220px}
+/* Header mobile : pseudo prioritaire et entier, chips compactes */
+.topbar-in{flex-wrap:nowrap}
+.hprofile{flex:1 1 auto;min-width:0;gap:7px}
+.hprofile>span:last-child{flex:1 1 auto;min-width:0}
+.hprofile .hn{display:block;max-width:none;white-space:normal;overflow:visible;text-overflow:clip;
+  overflow-wrap:anywhere;line-height:1.12;font-size:.98rem}
+.hprofile .hg{display:block;max-width:none;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2}
+.spacer{display:none}
+@media(max-width:430px){
+  .topbar-in{padding:8px;gap:6px;flex-wrap:wrap}
+  .menubtn{order:1;padding:8px 10px;font-size:.94rem;gap:6px}
+  .hprofile{order:2}
+  .iconbtn{order:3}
+  #hPacks{order:4;margin-left:auto}
+  #hCoins{order:5}
+  .hprofile .hn{font-size:1.02rem}
+  .hprofile .avatar-ring{width:38px;height:38px}
+  .pill{padding:4px 6px;font-size:.78rem;gap:4px}
+  .pill .icn{width:14px;height:14px}
+  .iconbtn{width:33px;height:33px}
+  .hprofile .hn{font-size:.94rem}
+  .hprofile .hg{font-size:8.5px;letter-spacing:.3px}
+}
 </style>
 </head>
 <body>
@@ -698,6 +743,7 @@ const TYPE_COLOR={"Plante":"#43a047","Feu":"#e3350d","Eau":"#2196f3","Électriqu
 let token=localStorage.getItem("token")||"";
 let me=null;                 // {username,state,score,meta}
 let sets=[];                 // catalogue extensions
+const shopSets=()=>sets.filter(s=>s.complete!==false); // boutique/pioche/récompenses : extensions complètes seulement
 let setById={};
 let currentPage="home";
 let authMode="login";
@@ -796,7 +842,8 @@ function avatarHTML(avatar,sizeCls,label){
   const shown=(def&&def.name)||name||"?";
   const initial=String(shown).trim().charAt(0).toUpperCase()||"?";
   const url=def?avatarImgURL(def.image):"";
-  return '<span class="avatar-ring '+(sizeCls||"avatar-sm")+'" title="'+esc(shown)+'">'
+  const pos=(def&&Array.isArray(def.pos))?def.pos:[.5,.3], zoom=(def&&def.zoom)||1.9;
+  return '<span class="avatar-ring '+(sizeCls||"avatar-sm")+'" title="'+esc(shown)+'" style="--az:'+zoom+';--ax:'+pos[0]+';--ay:'+pos[1]+'">'
     +esc(initial)
     +(url?'<img src="'+esc(url)+'" alt="'+esc(shown)+'" loading="lazy" onerror="this.remove()">':"")
     +'</span>';
@@ -997,11 +1044,17 @@ function logoURL(logo){
   if(!logo)return "";
   return /\.(webp|png|jpe?g|svg)$/i.test(logo)?logo:logo+".webp";
 }
+function setInitials(name){
+  const w=String(name||"?").replace(/[^\p{L}\p{N} ]/gu," ").split(/\s+/).filter(Boolean);
+  return esc(((w[0]||"?")[0]+((w[1]||"")[0]||"")).toUpperCase());
+}
 function logoImgHTML(set,cls){
-  if(!set||!set.logo)return "";
+  if(!set)return "";
+  const badge='<span class="setbadge" aria-hidden="true">'+setInitials(set.name)+'</span>';
+  if(!set.logo)return '<span class="setlogo">'+badge+'</span>';
   const u=logoURL(set.logo);
-  return '<img class="'+(cls||"")+'" src="'+esc(u)+'" alt="'+esc(set.name||"")+'" loading="lazy" '
-    +'onerror="if(this.dataset.fb){this.style.display=\'none\'}else{this.dataset.fb=1;this.src=\''+esc(set.logo)+'\'}">';
+  return '<span class="setlogo"><img class="'+(cls||"")+'" src="'+esc(u)+'" alt="'+esc(set.name||"")+'" loading="lazy" '
+    +'onerror="if(this.dataset.fb){this.outerHTML=\''+badge.replace(/'/g,"\\'")+'\'}else{this.dataset.fb=1;this.src=\''+esc(set.logo)+'\'}"></span>';
 }
 
 /* ---------------- Helpers cartes ---------------- */
@@ -1220,7 +1273,7 @@ function enterApp(){
   $("topbar").classList.remove("hidden");$("app").classList.remove("hidden");
   $("foot").classList.remove("hidden");
   applyView();
-  if(!shop.setId&&sets.length)shop.setId=(sets.find(s=>s.id==="30th")||sets.find(s=>(s.count||0)>=60)||sets[0]).id;
+  if(!shop.setId&&sets.length)shop.setId=((shopSets().find(s=>s.id==="30th"))||shopSets()[0]||sets[0]).id;
   renderAll();goPage(currentPage||"home");
   loadShowcase();loadSocial(true);loadOffers(true);
 }
@@ -1360,14 +1413,15 @@ function selectSet(id,scroll){
 }
 function stepSet(dir){
   if(!sets.length)return;
-  let i=sets.findIndex(s=>s.id===shop.setId);
-  i=(i+dir+sets.length)%sets.length;
-  selectSet(sets[i].id,false);
+  const list=shopSets(); if(!list.length)return;
+  let i=list.findIndex(s=>s.id===shop.setId);
+  i=((i<0?0:i)+dir+list.length)%list.length;
+  selectSet(list[i].id,false);
 }
 function renderShop(){
   if(!me)return;
   const m=M(),s=S(),nowMs=Date.now();
-  const set=setById[shop.setId]||sets.find(s=>s.id==="30th")||sets[0];
+  const set=(setById[shop.setId]&&setById[shop.setId].complete!==false?setById[shop.setId]:null)||shopSets().find(s=>s.id==="30th")||shopSets()[0]||sets[0];
   if(set&&!shop.setId)shop.setId=set.id;
   const pi=priceInfo();
   const feat=(shop.showcase&&shop.showcaseFor===shop.setId)?(shop.showcase.cards||[]):null;
@@ -1478,16 +1532,19 @@ function renderShop(){
 function renderSetGrid(){
   const el=$("setGrid");if(!el)return;
   const q=shop.search.trim().toLowerCase();
-  const list=sets.filter(s=>!q||s.name.toLowerCase().includes(q));
+  const list=shopSets().filter(s=>!q||s.name.toLowerCase().includes(q));
   if(!list.length){el.innerHTML='<div class="empty"><span class="big">🔎</span>Aucune extension ne correspond à « '+esc(shop.search)+' ».</div>';return;}
   const price=M().priceNormal||400;
-  el.innerHTML='<div class="setgrid">'+list.map(s=>
-    '<button class="setcard'+(s.id===shop.setId?" on":"")+'" data-act="select-set" data-id="'+esc(s.id)+'">'
+  const ownedBySet={};
+  Object.keys(S().collection||{}).forEach(id=>{const sid=id.slice(0,id.lastIndexOf("-"));ownedBySet[sid]=(ownedBySet[sid]||0)+1;});
+  el.innerHTML='<div class="setgrid">'+list.map(s=>{
+    const owned=ownedBySet[s.id]||0, pct=s.count?Math.floor(owned/s.count*100):0;
+    return '<button class="setcard'+(s.id===shop.setId?" on":"")+'" data-act="select-set" data-id="'+esc(s.id)+'">'
     +logoImgHTML(s,"")
     +'<div class="grow"><div class="nm">'+esc(s.name)+'</div>'
-    +'<div class="small muted">'+(s.count?fmt(s.count)+" cartes · ":"")+'album</div></div>'
-    +'<b class="yellow">🪙 '+fmt(price)+'</b>'
-    +'</button>').join("")+'</div>';
+    +'<div class="small muted setmeta">'+(s.count?fmt(s.count)+" cartes · album "+fmt(owned)+"/"+fmt(s.count)+" ("+pct+" %)":"album")+'</div></div>'
+    +'<span class="setprice">🪙 '+fmt(price)+'</span>'
+    +'</button>';}).join("")+'</div>';
 }
 async function buyPacks(open){
   if(!shop.setId){toast("Choisis d’abord une extension.","error");return;}
@@ -3103,7 +3160,7 @@ function renderAdmPanel(){
     +'<button class="btn alt small" data-act="adm-coins" data-sign="-1">➖ Retirer</button></div></div>'
     /* Boosters */
     +'<div class="admbox"><h3>🎒 Boosters</h3>'
-    +'<select id="admSet">'+sets.map(s=>'<option value="'+esc(s.id)+'"'
+    +'<select id="admSet">'+shopSets().map(s=>'<option value="'+esc(s.id)+'"'
         +(s.id===shop.setId?" selected":"")+'>'+esc(s.name)+'</option>').join("")+'</select>'
     +'<input type="number" id="admPackQty" value="10" min="1">'
     +'<div class="btnrow" style="margin-top:6px"><button class="btn small" data-act="adm-packs">➕ Ajouter les boosters</button></div></div>'
