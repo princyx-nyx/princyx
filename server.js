@@ -166,7 +166,11 @@ const AVATARS = [
   { id: 'sulfura', name: 'Sulfura', image: 'https://assets.tcgdex.net/fr/sv/sv03.5/146', pos: [0.52, 0.28], zoom: 2 },
   { id: 'electhor', name: 'Électhor', image: 'https://assets.tcgdex.net/fr/me/30th/055', pos: [0.5, 0.3], zoom: 2 },
   { id: 'artikodin', name: 'Artikodin', image: 'https://assets.tcgdex.net/fr/sv/sv03.5/144', pos: [0.52, 0.29], zoom: 2 },
-  { id: 'goinfrex', name: 'Goinfrex', image: 'https://assets.tcgdex.net/fr/sm/sm11/173', pos: [0.68, 0.31], zoom: 2.1 }
+  { id: 'goinfrex', name: 'Goinfrex', image: 'https://assets.tcgdex.net/fr/sm/sm11/173', pos: [0.68, 0.31], zoom: 2.1 },
+  { id: 'zekrom', name: 'Zekrom', image: 'https://assets.tcgdex.net/fr/sv/sv04/066', pos: [0.5, 0.29], zoom: 2 },
+  { id: 'reshiram', name: 'Reshiram', image: 'https://assets.tcgdex.net/fr/swsh/swsh4.5/17', pos: [0.5, 0.3], zoom: 2 },
+  { id: 'dialga', name: 'Dialga', image: 'https://assets.tcgdex.net/fr/me/me01/095', pos: [0.5, 0.29], zoom: 2 },
+  { id: 'palkia', name: 'Palkia', image: 'https://assets.tcgdex.net/fr/sv/sv08/136', pos: [0.52, 0.29], zoom: 2 }
 ];
 
 function rank(r = '') {
