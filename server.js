@@ -21,6 +21,32 @@ let SETS = catalog.sets.slice();
 const CARDS = catalog.cards;
 const byId = new Map(), bySet = new Map();
 for (const c of CARDS) { byId.set(c.id, c); if (!bySet.has(c.setId)) bySet.set(c.setId, []); bySet.get(c.setId).push(c); }
+/* Cartes légendaires secrètes (demande Nyx 20/12) : les 3 Mew RGB du
+   30ᵉ Anniversaire et le Dracaufeu 1re édition du Set de Base sont les
+   cartes les plus rares du jeu. Elles sont exclues de tous les
+   emplacements normaux d'un booster (communes, peu communes, rare
+   garantie, emplacement pondéré, pity, booster typé) et ne peuvent
+   tomber que via un tirage séparé de 0,1 % par carte et par booster
+   (1 booster sur 1 000 pour une carte précise ; 0,3 % pour un Mew RGB
+   quelconque). C'est volontairement très en dessous des 1 % demandés :
+   les autres cartes les plus rares de ces extensions tombent à
+   ≈ 1,9 % par carte dans le 30ᵉ Anniversaire (emplacements de repli,
+   faute de Peu commune) et ≈ 3,2 % dans le Set de Base, donc à 0,1 %
+   les légendaires sont environ 20 à 30 fois plus rares que tout le
+   reste. Rang 8, au-dessus des Hyper rares. */
+const LEGENDARY_PULL_RARITY = {
+  '30th-R': 'RGB Rare — Légendaire secrète',
+  '30th-G': 'RGB Rare — Légendaire secrète',
+  '30th-B': 'RGB Rare — Légendaire secrète',
+  'base1-4': '1re édition — Légendaire secrète'
+};
+const LEGENDARY_PULL_CHANCE = 0.001; /* 0,1 % par carte et par booster */
+const isLegendaryPull = c => !!(c && LEGENDARY_PULL_RARITY[c.id]);
+function normalizeLegendaryPull(c) {
+  if (isLegendaryPull(c)) c.rarity = LEGENDARY_PULL_RARITY[c.id];
+  return c;
+}
+CARDS.forEach(normalizeLegendaryPull);
 /* Extensions complètes : toutes les cartes ont une image affichable (FR ou EN
    déjà résolue dans le catalogue). Les extensions incomplètes restent
    connues pour la collection/album des joueurs qui les ont.
@@ -183,10 +209,10 @@ const readToken = t => {
 
 /* ---------- Règles du jeu (V3) ---------- */
 const TYPES = ['Feu', 'Eau', 'Plante', 'Électrique', 'Psy', 'Combat', 'Obscurité', 'Métal', 'Dragon', 'Fée', 'Incolore'];
-const SELL = [5, 12, 30, 80, 250, 600, 1500, 4000];
-const RARITY_LABELS = ['Commune', 'Peu commune', 'Rare', 'Holo', 'ex / Double rare', 'Ultra / Illustration', 'Spéciale / Chromatique', 'Hyper / Or'];
-const RARITY_ICONS = ['⚪', '🟢', '🔵', '🟣', '🔥', '💎', '🌈', '👑'];
-const SEASON_PTS = [1, 2, 5, 12, 30, 70, 150, 300];
+const SELL = [5, 12, 30, 80, 250, 600, 1500, 4000, 10000];
+const RARITY_LABELS = ['Commune', 'Peu commune', 'Rare', 'Holo', 'ex / Double rare', 'Ultra / Illustration', 'Spéciale / Chromatique', 'Hyper / Or', 'Légendaire secrète'];
+const RARITY_ICONS = ['⚪', '🟢', '🔵', '🟣', '🔥', '💎', '🌈', '👑', '🌟'];
+const SEASON_PTS = [1, 2, 5, 12, 30, 70, 150, 300, 400];
 const PITY_AT = 25;
 const PRICE = 400, PRICE_TYPED = 500;
 const GRADES = [[0, 'Débutant'], [500, 'Collectionneur'], [2000, 'Chasseur de rares'], [6000, 'Expert TCG'], [15000, 'Maître collectionneur'], [40000, 'Légende Glyphonyx']];
@@ -218,6 +244,7 @@ const AVATARS = [
 
 function rank(r = '') {
   r = String(r).toLowerCase();
+  if (r.includes('légendaire secrète')) return 8;
   if (r.includes('hyper') || r.includes('secr')) return 7;
   if (r.includes('illustration spéciale') || r.includes('chromatique') || r.includes('shiny') || r.includes('radieux') || r.includes('rainbow')) return 6;
   if (r.includes('ultra') || r.includes('illustration') || r.includes('magnifique') || r.includes('high-tech') || r.includes('légende')) return 5;
@@ -1546,12 +1573,13 @@ async function ensureSet(id) {
     } catch {}
   }
   const specialAsset = { 'sm3.5': 'https://assets.tcgdex.net/en/sm/sm35/', 'sm7.5': 'https://assets.tcgdex.net/en/sm/sm75/' }[id];
-  const cards = (d.cards || []).map(c => ({ id: c.id, name: c.name, rarity: c.rarity || 'Commune', image: c.image || enImages[c.id] || (specialAsset ? specialAsset + c.localId : null), hp: c.hp, types: c.types || [], setId: id, setName: d.name, localId: c.localId }));
+  const cards = (d.cards || []).map(c => normalizeLegendaryPull({ id: c.id, name: c.name, rarity: c.rarity || 'Commune', image: c.image || enImages[c.id] || (specialAsset ? specialAsset + c.localId : null), hp: c.hp, types: c.types || [], setId: id, setName: d.name, localId: c.localId }));
   bySet.set(id, cards); cards.forEach(c => byId.set(c.id, c));
   return cards;
 }
-function weightedPick(cards, shinyBoost, rankWeights = [0, 0, 58, 24, 9, 3.5, 1.2, 0.8]) {
+function weightedPick(cards, shinyBoost, rankWeights = [0, 0, 58, 24, 9, 3.5, 1.2, 0.8, 0]) {
   const weights = cards.map(c => {
+    if (isLegendaryPull(c)) return 0; /* jamais via un emplacement pondéré */
     const r = rank(c.rarity);
     let w = rankWeights[r] || 0;
     if (shinyBoost && r === 6) w *= 2;
@@ -1565,28 +1593,41 @@ async function drawPack(p, setId, type) {
   const s = p.state;
   const cards = await ensureSet(setId);
   if (!cards.length) throw new Error('Extension vide');
-  const pool = r => cards.filter(c => rank(c.rarity) === r);
+  /* Les légendaires secrètes ne sortent d'aucun emplacement normal,
+     y compris les replis quand un rang est absent de l'extension
+     (ex. pas de Peu commune dans le 30ᵉ Anniversaire). */
+  const ordinaryCards = cards.filter(c => !isLegendaryPull(c));
+  const pool = r => ordinaryCards.filter(c => rank(c.rarity) === r);
   const out = [];
   const add = (arr, n) => { for (let i = 0; i < n && arr.length; i++) out.push(pick(arr)); };
-  add(pool(0).length ? pool(0) : cards, 5);
-  add(pool(1).length ? pool(1) : cards, 3);
-  add(pool(2).length ? pool(2) : cards, 1);
+  add(pool(0).length ? pool(0) : ordinaryCards, 5);
+  add(pool(1).length ? pool(1) : ordinaryCards, 3);
+  add(pool(2).length ? pool(2) : ordinaryCards, 1);
   // Emplacement rare pondéré, avec garantie (pity) au bout de 25 boosters sans rang ≥ 4.
   const shinyBoost = isWeekend() || (s.event && s.event.kind === 'shiny');
-  let rarePool = cards.filter(c => rank(c.rarity) >= 2);
+  let rarePool = ordinaryCards.filter(c => rank(c.rarity) >= 2);
   if ((s.pity || 0) >= PITY_AT - 1) {
-    const guaranteed = cards.filter(c => rank(c.rarity) >= 4);
+    const guaranteed = ordinaryCards.filter(c => rank(c.rarity) >= 4);
     if (guaranteed.length) rarePool = guaranteed;
   }
-  let chosen = rarePool.length ? weightedPick(rarePool, shinyBoost) : pick(cards);
+  let chosen = rarePool.length ? weightedPick(rarePool, shinyBoost) : pick(ordinaryCards);
   out.push(chosen);
   if (type) {
-    const t = cards.filter(c => (c.types || []).includes(type));
+    const t = ordinaryCards.filter(c => (c.types || []).includes(type));
     /* Tirage typé pondéré par rareté : un tirage uniforme parmi les cartes
        du type donnait trop souvent les cartes les plus chères des types
        rares dans l'extension, et rendait le booster typé rentable en
        revente sur une trentaine d'extensions. */
-    if (t.length && Math.random() < 0.6) out[9] = weightedPick(t, shinyBoost, [45, 25, 18, 7, 3, 1.2, 0.5, 0.3]);
+    if (t.length && Math.random() < 0.6) out[9] = weightedPick(t, shinyBoost, [45, 25, 18, 7, 3, 1.2, 0.5, 0.3, 0]);
+  }
+  /* Tirage légendaire séparé, après tout le reste : 0,1 % par carte
+     légendaire de l'extension et par booster, ni boosté par le
+     week-end chromatique ni par la pity. Si ça tombe, la légendaire
+     prend le dernier emplacement (le booster reste à 10 cartes) et
+     la pity repart à zéro comme pour une ex ou mieux. */
+  const legendary = cards.filter(isLegendaryPull);
+  if (legendary.length && out.length && Math.random() < LEGENDARY_PULL_CHANCE * legendary.length) {
+    out[out.length - 1] = pick(legendary);
   }
   const best = Math.max(...out.map(c => rank(c.rarity)));
   s.pity = best >= 4 ? 0 : (s.pity || 0) + 1;
@@ -2124,8 +2165,11 @@ const server = http.createServer(async (req, res) => {
       if (now - (s.lastDraw || 0) < 12 * 3600e3) return send(res, 400, { error: 'Pioche mystère déjà utilisée, reviens dans moins de 12 h' });
       const set = pick(NORMAL_SETS).id;
       const cards = await ensureSet(set);
-      const rares = cards.filter(c => rank(c.rarity) >= 2);
-      const five = Array.from({ length: 5 }, () => pick(rares.length ? rares : cards));
+      /* Pioche mystère : pas de légendaire secrète, elles ne tombent
+         qu'au tirage séparé des boosters. */
+      const ordinaryCards = cards.filter(c => !isLegendaryPull(c));
+      const rares = ordinaryCards.filter(c => rank(c.rarity) >= 2);
+      const five = Array.from({ length: 5 }, () => pick(rares.length ? rares : ordinaryCards));
       const chosen = five[Math.max(0, Math.min(4, +b.choice || 0))];
       s.lastDraw = now; s.draws = (s.draws || 0) + 1;
       const added = addCards(p, [chosen], events);
@@ -2141,7 +2185,7 @@ const server = http.createServer(async (req, res) => {
         ranks = new Set();
         for (const r of b.ranks) {
           const n = Number(r);
-          if (!Number.isInteger(n) || n < 0 || n > 7)
+          if (!Number.isInteger(n) || n < 0 || n > 8)
             return send(res, 400, { error: 'Rareté invalide' });
           ranks.add(n);
         }
