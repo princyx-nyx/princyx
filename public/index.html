@@ -1030,13 +1030,13 @@ footer::before{content:"Joyeuses fêtes !";display:block;margin-bottom:8px;paddi
 html{background:#141432}
 body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   background:url("/noel.webp") center 32%/cover no-repeat;
-  opacity:.28;filter:blur(2.5px) brightness(.75) saturate(.95);
+  opacity:.48;filter:blur(1px) brightness(1) saturate(1.05);
   transform:scale(1.08);transform-origin:center;
   animation:xmasBgDrift 36s ease-in-out infinite alternate}
 @keyframes xmasBgDrift{from{transform:scale(1.08) translate3d(0,0,0)}
   to{transform:scale(1.13) translate3d(-.8%,-1.2%,0)}}
 main,footer,#authWrap{position:relative;z-index:1}
-@media(max-width:430px){body::before{opacity:.24;background-position:center 28%}}
+@media(max-width:430px){body::before{opacity:.44;background-position:center 28%}}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}}
 </style>
 <link rel="preload" as="image" href="/noel.webp">
