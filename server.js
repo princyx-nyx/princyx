@@ -525,7 +525,7 @@ function grantPassReward(p, level, track, events) {
 function newState() {
   return {
     coins: 300, packs: {}, collection: {}, wishlist: [], lastDaily: 0, streak: 0, lastDraw: 0,
-    opened: 0, team: [], guildTeam: [], guild: null, season: 0, seasonKey: monthKey(), discount: 0, event: null,
+    opened: 0, team: [], guildTeam: [], guild: null, guildLeader: null, guildRole: null, season: 0, seasonKey: monthKey(), discount: 0, event: null,
     pity: 0, displayName: '', avatar: 'pikachu', title: 'debutant', unlockedTitles: ['none', 'debutant'], friends: [], lastSeen: 0, lastPvp: 0, tutorialRewardClaimed: false,
     duelsWon: 0, duelsLost: 0, trades: 0, draws: 0, questsDone: 0,
     quests: { date: dayKey(), week: weekKey(), progress: {}, weeklyProgress: 0, claimed: [] },
@@ -548,6 +548,8 @@ function migrate(p) {
   if (!Array.isArray(s.team)) s.team = [];
   s.team = [...new Set(s.team.filter(id => typeof id === 'string' && id))].slice(0, 3);
   s.guildTeam = normalizeGuildTeam(s.guildTeam);
+  if (!s.guild) { s.guildLeader = null; s.guildRole = null; }
+  if (!['leader', 'deputy', 'member'].includes(s.guildRole)) s.guildRole = s.guild ? (s.guildLeader === p.username ? 'leader' : 'member') : null;
   if (!AVATARS.some(a => a.id === s.avatar)) s.avatar = 'pikachu';
   if (!Array.isArray(s.friends)) s.friends = [];
   s.friends = [...new Set(s.friends.filter(u => typeof u === 'string' && u && u !== p.username))];
@@ -609,15 +611,290 @@ async function touchPresence(p, force = false) {
   p.state.lastSeen = now;
   if (force || now - prev > 30000) await putPlayer(p);
 }
-function playerSummary(x) {
+/* ---------- Guildes : registre, motifs, rôles, guerre ----------
+   Le registre d'une guilde vit dans la table offers existante
+   (kind='guild', id déterministe, to_user = nom de la guilde) : aucune
+   migration Supabase. Il porte motif, mode d'adhésion, bras droits,
+   points de guerre (total + semaine), victoires, honneurs de fin de
+   semaine et l'équipe GDG partagée. Les membres restent dans
+   state.guild de chaque joueur. */
+const GUILD_MOTIFS = [
+  { id: 'dragon', label: 'Dragon', icon: '🐉', color: '#7c4dff', color2: '#311b92' },
+  { id: 'flamme', label: 'Flamme', icon: '🔥', color: '#ff5722', color2: '#7f1d1d' },
+  { id: 'vague', label: 'Vague', icon: '🌊', color: '#2196f3', color2: '#0d2a5c' },
+  { id: 'foret', label: 'Forêt', icon: '🌿', color: '#43a047', color2: '#123d1e' },
+  { id: 'foudre', label: 'Foudre', icon: '⚡', color: '#f9a825', color2: '#6d4c00' },
+  { id: 'lune', label: 'Lune', icon: '🌙', color: '#5c6bc0', color2: '#171a4d' },
+  { id: 'etoile', label: 'Étoile', icon: '⭐', color: '#ffb300', color2: '#5d4037' },
+  { id: 'bouclier', label: 'Bouclier', icon: '🛡️', color: '#78909c', color2: '#263238' },
+  { id: 'couronne', label: 'Couronne', icon: '👑', color: '#ffca28', color2: '#6a1b9a' },
+  { id: 'fantome', label: 'Fantôme', icon: '👻', color: '#9575cd', color2: '#24143d' },
+  { id: 'cristal', label: 'Cristal', icon: '💎', color: '#26c6da', color2: '#123a5c' },
+  { id: 'patte', label: 'Patte', icon: '🐾', color: '#ff8a65', color2: '#4e2600' }
+];
+const GUILD_JOIN_MODES = [
+  { id: 'open', label: 'Ouverte', icon: '🔓', desc: 'Tout le monde peut rejoindre directement (2 000 pièces)' },
+  { id: 'request', label: 'Sur demande', icon: '✉️', desc: 'Le chef ou un bras droit doit accepter la demande (2 000 pièces à l’acceptation)' },
+  { id: 'closed', label: 'Fermée', icon: '🔒', desc: 'Personne ne peut rejoindre pour le moment' }
+];
+const guildMotifById = id => GUILD_MOTIFS.find(m => m.id === id) || GUILD_MOTIFS[0];
+const guildJoinModeById = id => GUILD_JOIN_MODES.find(m => m.id === id) || GUILD_JOIN_MODES[0];
+const GUILD_JOIN_COST = 2000, GUILD_CREATE_COST = 50000;
+/* Semaine de guerre : lundi -> dimanche, heure Europe/Paris. */
+function parisWeekKey(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' }).formatToParts(date);
+  const get = type => (parts.find(x => x.type === type) || {}).value;
+  const d = new Date(Date.UTC(+get('year'), +get('month') - 1, +get('day')));
+  const offset = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 }[get('weekday')] || 0;
+  d.setUTCDate(d.getUTCDate() - offset);
+  return d.toISOString().slice(0, 10);
+}
+const guildRecordId = name => 'guild-' + crypto.createHash('sha256').update(String(name)).digest('hex').slice(0, 32);
+const guildMembersOf = (players, name) => players.filter(x => x.state.guild === name);
+function guildRoleOf(record, username) {
+  if (!record || !username) return null;
+  const pl = record.payload || {};
+  if (pl.leader === username) return 'leader';
+  if (Array.isArray(pl.deputies) && pl.deputies.includes(username)) return 'deputy';
+  return 'member';
+}
+const isGuildManager = (record, username) => ['leader', 'deputy'].includes(guildRoleOf(record, username));
+function freshGuildPayload(name, leader, motif, joinMode) {
+  return {
+    name, leader, deputies: [], motif: guildMotifById(motif).id,
+    joinMode: guildJoinModeById(joinMode).id,
+    warPoints: 0, weeklyWarPoints: 0, weekKey: parisWeekKey(),
+    victories: 0, honors: 0, honorWeeks: [], guildTeam: [],
+    createdAt: new Date().toISOString()
+  };
+}
+function normalizeGuildPayload(raw, name, members) {
+  const pl = (raw && typeof raw === 'object') ? raw : {};
+  const usernames = members.map(x => x.username);
+  let leader = usernames.includes(pl.leader) ? pl.leader : null;
+  if (!leader) { const marked = members.find(x => x.state.guildLeader === x.username); leader = marked ? marked.username : (usernames[0] || null); }
+  const byName = new Map(members.map(x => [x.username, x]));
+  const num = v => Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0;
+  return {
+    name, leader,
+    deputies: [...new Set((Array.isArray(pl.deputies) ? pl.deputies : []).filter(u => usernames.includes(u) && u !== leader))],
+    motif: guildMotifById(pl.motif).id,
+    joinMode: guildJoinModeById(pl.joinMode).id,
+    warPoints: num(pl.warPoints), weeklyWarPoints: num(pl.weeklyWarPoints),
+    weekKey: /^\d{4}-\d{2}-\d{2}$/.test(pl.weekKey || '') ? pl.weekKey : parisWeekKey(),
+    victories: num(pl.victories), honors: num(pl.honors),
+    honorWeeks: [...new Set((Array.isArray(pl.honorWeeks) ? pl.honorWeeks : []).filter(w => typeof w === 'string'))].slice(-104),
+    guildTeam: normalizeGuildTeam(pl.guildTeam).filter(pick => {
+      const owner = byName.get(pick.owner);
+      return owner && owner.state.collection[pick.cardId] > 0 && byId.has(pick.cardId);
+    }),
+    createdAt: pl.createdAt || new Date().toISOString()
+  };
+}
+let guildSyncChain = Promise.resolve();
+/* Synchronise les registres : crée ceux des guildes existantes, nettoie
+   chef/bras droits/équipe, dissout les guildes sans membre et attribue
+   l'honneur de fin de semaine (paresseusement, au premier appel après
+   la fin de la semaine, une seule fois par semaine grâce à honorWeeks).
+   Sérialisé dans le processus pour éviter les doubles attributions.
+   players doit contenir TOUS les joueurs. */
+function syncGuilds(players) {
+  const run = async () => {
+    const offers = await getOffers();
+    const byGuild = new Map();
+    for (const x of players) if (x.state.guild) {
+      if (!byGuild.has(x.state.guild)) byGuild.set(x.state.guild, []);
+      byGuild.get(x.state.guild).push(x);
+    }
+    const records = new Map();
+    for (const o of offers) if (o.kind === 'guild' && o.to_user && !records.has(o.to_user)) records.set(o.to_user, o);
+    const upsert = async record => {
+      const saved = await putOffer(record);
+      const i = offers.findIndex(o => o.id === record.id);
+      if (i >= 0) offers[i] = saved || record; else offers.unshift(saved || record);
+      records.set(record.to_user, saved || record);
+      return saved || record;
+    };
+    /* Guildes sans membre : dissoutes (stats conservées dans le registre,
+       réinitialisées si le nom est recréé). */
+    for (const [name, record] of [...records]) {
+      if (!byGuild.has(name) && record.status === 'active') {
+        record.status = 'dissolved';
+        record.payload = { ...(record.payload || {}), deputies: [], guildTeam: [] };
+        await upsert(record);
+      }
+    }
+    for (const [name, members] of byGuild) {
+      const existing = records.get(name);
+      const payload = normalizeGuildPayload(existing && existing.status === 'active' ? existing.payload : null, name, members);
+      /* Équipe GDG héritée : celle du chef si le registre n'en a pas encore. */
+      if (!payload.guildTeam.length) {
+        const leader = members.find(x => x.username === payload.leader);
+        if (leader) payload.guildTeam = normalizeGuildTeam(leader.state.guildTeam).filter(pick => {
+          const owner = members.find(x => x.username === pick.owner);
+          return owner && owner.state.collection[pick.cardId] > 0 && byId.has(pick.cardId);
+        });
+      }
+      const changed = !existing || existing.status !== 'active' ||
+        JSON.stringify(existing.payload || {}) !== JSON.stringify(payload) ||
+        existing.from_user !== payload.leader;
+      const record = existing && existing.id ? existing : { id: guildRecordId(name), created_at: new Date().toISOString() };
+      record.from_user = payload.leader; record.to_user = name; record.kind = 'guild';
+      record.payload = payload; record.status = 'active';
+      records.set(name, changed ? await upsert(record) : record);
+    }
+    /* Honneur de fin de semaine : la guilde première en points de guerre
+       de la semaine écoulée gagne 1 honneur, puis les compteurs hebdo
+       repartent à zéro. */
+    const currentWeek = parisWeekKey();
+    const active = [...byGuild.keys()].map(name => records.get(name)).filter(Boolean);
+    const old = active.filter(r => r.payload.weekKey < currentWeek);
+    if (old.length) {
+      for (const week of [...new Set(old.map(r => r.payload.weekKey))].sort()) {
+        const candidates = old.filter(r => r.payload.weekKey === week && r.payload.weeklyWarPoints > 0 &&
+          !r.payload.honorWeeks.includes(week));
+        if (candidates.length) {
+          candidates.sort((a, b) => (b.payload.weeklyWarPoints - a.payload.weeklyWarPoints) ||
+            (b.payload.warPoints - a.payload.warPoints) || (b.payload.victories - a.payload.victories) ||
+            a.to_user.localeCompare(b.to_user, 'fr'));
+          candidates[0].payload.honors += 1;
+          candidates[0].payload.honorWeeks.push(week);
+        }
+      }
+      for (const r of old) { r.payload.weeklyWarPoints = 0; r.payload.weekKey = currentWeek; await upsert(r); }
+    }
+    return { offers, records: new Map(active.map(r => [r.to_user, r])) };
+  };
+  const result = guildSyncChain.then(run, run);
+  guildSyncChain = result.catch(() => {});
+  return result;
+}
+async function saveGuildRecord(record) {
+  record.payload = { ...record.payload };
+  return putOffer(record);
+}
+function guildSummary(record, members, viewer, offers) {
+  const pl = record.payload || {};
+  const motif = guildMotifById(pl.motif), mode = guildJoinModeById(pl.joinMode);
+  const leader = members.find(x => x.username === pl.leader) || null;
+  const myRole = viewer && members.some(x => x.username === viewer) ? guildRoleOf(record, viewer) : null;
+  const pendingMine = viewer && offers ? offers.find(o => o.kind === 'guildjoin' && o.status === 'pending' &&
+    o.from_user === viewer && o.to_user === record.to_user) : null;
+  return {
+    name: record.to_user, motif, motifId: motif.id,
+    joinMode: mode.id, joinModeLabel: mode.label, joinModeIcon: mode.icon, joinModeDesc: mode.desc,
+    leader: pl.leader || null, leaderName: leader ? (leader.state.displayName || leader.username) : (pl.leader || null),
+    avatar: leader ? (leader.state.avatar || 'pikachu') : 'pikachu',
+    deputies: (pl.deputies || []).slice(),
+    members: members.length, membersOnline: members.filter(isOnline).length,
+    warPoints: pl.warPoints || 0, weeklyWarPoints: pl.weeklyWarPoints || 0, weekKey: pl.weekKey,
+    victories: pl.victories || 0, honors: pl.honors || 0,
+    level: 1 + [10, 30, 75, 150, 300, 600, 1000].filter(t => (pl.warPoints || 0) >= t).length,
+    badges: [
+      ...((pl.honors || 0) > 0 ? [`🏅 ${pl.honors} honneur${pl.honors > 1 ? 's' : ''}`] : []),
+      ...((pl.victories || 0) >= 25 ? ['⚔️ Combattante'] : []),
+      ...(members.length >= 5 ? ['👥 Guilde active'] : [])
+    ],
+    guildTeam: normalizeGuildTeam(pl.guildTeam),
+    mine: !!myRole, myRole, isLeader: myRole === 'leader', isDeputy: myRole === 'deputy',
+    canManage: myRole === 'leader' || myRole === 'deputy',
+    myRequestPending: !!pendingMine, myRequestId: pendingMine ? pendingMine.id : null,
+    season: members.reduce((a, x) => a + (x.state.season || 0), 0),
+    score: members.reduce((a, x) => a + score(x.state), 0),
+    cards: members.reduce((a, x) => a + distinct(x.state), 0),
+    duelsWon: members.reduce((a, x) => a + (x.state.duelsWon || 0), 0)
+  };
+}
+const guildRoleRank = r => r === 'leader' ? 0 : r === 'deputy' ? 1 : 2;
+function guildMemberSummaries(record, members) {
+  return members.map(x => ({ ...playerSummary(x, record), role: guildRoleOf(record, x.username) }))
+    .sort((a, b) => (guildRoleRank(a.role) - guildRoleRank(b.role)) || byOnlineThenName(a, b));
+}
+function guildRequestView(o, byName, records) {
+  const from = byName.get(o.from_user);
+  return {
+    id: o.id, from_user: o.from_user, to_user: o.to_user, guild: o.to_user,
+    status: o.status, created_at: o.created_at,
+    from: from ? playerSummary(from, records && from.state.guild ? records.get(from.state.guild) : null) : fallbackSummary(o.from_user)
+  };
+}
+function guildProfile(record, members, viewer, offers, players) {
+  const summary = guildSummary(record, members, viewer, offers);
+  const byName = new Map((players || members).map(x => [x.username, x]));
+  const requests = summary.canManage && offers
+    ? offers.filter(o => o.kind === 'guildjoin' && o.status === 'pending' && o.to_user === record.to_user)
+        .map(o => guildRequestView(o, byName, null))
+    : [];
+  return { ...summary, membersList: guildMemberSummaries(record, members), requests };
+}
+async function cancelGuildJoinRequests(offers, predicate) {
+  for (const o of offers) {
+    if (o.kind === 'guildjoin' && o.status === 'pending' && predicate(o)) {
+      o.status = 'cancelled'; await putOffer(o);
+    }
+  }
+}
+/* Victoire d'un membre : +points de guerre (total + semaine) et
+   +1 victoire totale pour sa guilde. */
+async function awardGuildVictory(winner, points) {
+  if (!winner || !winner.state.guild || !points) return null;
+  const players = (await getPlayers()).map(x => x.username === winner.username ? winner : x);
+  if (!players.some(x => x.username === winner.username)) players.push(winner);
+  const { records } = await syncGuilds(players);
+  const record = records.get(winner.state.guild);
+  if (!record) return null;
+  record.payload.warPoints += points;
+  record.payload.weeklyWarPoints += points;
+  record.payload.victories += 1;
+  await saveGuildRecord(record);
+  return record;
+}
+/* Départ d'une guilde : transfert du rôle de chef (bras droit d'abord),
+   dissolution si dernier membre, nettoyage équipe/demandes. players doit
+   contenir tous les joueurs, avec p à jour. Renvoie un message. */
+async function leaveGuildInternal(p, players, offers, records) {
+  const name = p.state.guild;
+  if (!name) return null;
+  const record = records.get(name);
+  const others = guildMembersOf(players, name).filter(x => x.username !== p.username);
+  p.state.guild = null; p.state.guildLeader = null; p.state.guildRole = null; p.state.guildTeam = [];
+  if (record) {
+    record.payload.deputies = (record.payload.deputies || []).filter(u => u !== p.username);
+    record.payload.guildTeam = normalizeGuildTeam(record.payload.guildTeam).filter(pick => pick.owner !== p.username);
+    if (!others.length) {
+      record.status = 'dissolved';
+      record.payload.deputies = []; record.payload.guildTeam = [];
+      await saveGuildRecord(record);
+      await cancelGuildJoinRequests(offers, o => o.to_user === name);
+      return `Tu as quitté « ${name} », la guilde est dissoute.`;
+    }
+    if (record.payload.leader === p.username) {
+      const next = others.find(x => record.payload.deputies.includes(x.username)) || others[0];
+      record.payload.leader = next.username;
+      record.payload.deputies = record.payload.deputies.filter(u => u !== next.username);
+      record.from_user = next.username;
+      next.state.guildLeader = next.username; next.state.guildRole = 'leader';
+      next.state.guildTeam = record.payload.guildTeam;
+      await putPlayer(next);
+      await saveGuildRecord(record);
+      return `Tu as quitté « ${name} ». ${next.state.displayName || next.username} devient chef de la guilde.`;
+    }
+    await saveGuildRecord(record);
+  }
+  return `Tu as quitté « ${name} ».`;
+}
+function playerSummary(x, record) {
   if (!x) return null;
+  const motif = record ? guildMotifById(record.payload && record.payload.motif) : null;
   return {
     username: x.username, displayName: x.state.displayName || x.username,
     avatar: x.state.avatar || 'pikachu', title: titleSummary(x.state), online: isOnline(x), lastSeen: x.state.lastSeen || 0,
-    guild: x.state.guild || null, cards: distinct(x.state), grade: grade(x.state)
+    guild: x.state.guild || null,
+    guildMotif: motif, guildRole: record ? guildRoleOf(record, x.username) : (x.state.guildRole || null),
+    cards: distinct(x.state), grade: grade(x.state)
   };
 }
-const fallbackSummary = u => ({ username: u, displayName: u, avatar: 'pikachu', title: titleSummary({ title: 'debutant' }), online: false, lastSeen: 0, guild: null, cards: 0, grade: GRADES[0][1] });
+const fallbackSummary = u => ({ username: u, displayName: u, avatar: 'pikachu', title: titleSummary({ title: 'debutant' }), online: false, lastSeen: 0, guild: null, guildMotif: null, guildRole: null, cards: 0, grade: GRADES[0][1] });
 const byOnlineThenName = (a, b) => (b.online - a.online) || String(a.displayName).localeCompare(String(b.displayName), 'fr');
 function guildChatView(offers, guild) {
   if (!guild) return [];
@@ -629,13 +906,21 @@ function guildChatView(offers, guild) {
       text: (o.payload && o.payload.text) || '', message: (o.payload && o.payload.text) || '',
       displayName: (o.payload && o.payload.displayName) || o.from_user,
       avatar: (o.payload && o.payload.avatar) || 'pikachu',
-      title: (o.payload && o.payload.title) || null, created_at: o.created_at
+      title: (o.payload && o.payload.title) || null,
+      guildMotif: (o.payload && o.payload.guildMotif) || null,
+      guildRole: (o.payload && o.payload.guildRole) || null,
+      created_at: o.created_at
     }));
 }
 async function buildSocial(p) {
-  const [players, offers] = await Promise.all([getPlayers(), getOffers()]);
+  const players = (await getPlayers()).map(x => x.username === p.username ? p : x);
+  if (!players.some(x => x.username === p.username)) players.push(p);
+  const { offers, records } = await syncGuilds(players);
   const byName = new Map(players.map(x => [x.username, x]));
-  const summaryOf = u => playerSummary(byName.get(u)) || fallbackSummary(u);
+  const summaryOf = u => {
+    const x = byName.get(u);
+    return x ? playerSummary(x, x.state.guild ? records.get(x.state.guild) : null) : fallbackSummary(u);
+  };
   const friends = (p.state.friends || []).filter(u => byName.has(u)).map(summaryOf).sort(byOnlineThenName);
   const pendingFriend = offers.filter(o => o.kind === 'friend' && o.status === 'pending');
   const requestsIn = pendingFriend.filter(o => o.to_user === p.username)
@@ -643,64 +928,70 @@ async function buildSocial(p) {
   const requestsOut = pendingFriend.filter(o => o.from_user === p.username)
     .map(o => ({ id: o.id, to_user: o.to_user, to: summaryOf(o.to_user), created_at: o.created_at, status: o.status }));
   const playersList = players.filter(x => x.username !== p.username)
-    .map(x => ({ ...playerSummary(x), isFriend: (p.state.friends || []).includes(x.username) }))
+    .map(x => ({ ...summaryOf(x.username), isFriend: (p.state.friends || []).includes(x.username) }))
     .sort((a, b) => (b.online - a.online) || (b.cards - a.cards) || byOnlineThenName(a, b));
   const guild = p.state.guild || null;
-  const guildMembers = guild ? players.filter(x => x.state.guild === guild).map(playerSummary).sort(byOnlineThenName) : [];
-  return { friends, requestsIn, requestsOut, players: playersList, guildChat: guildChatView(offers, guild), guildMembers };
+  const record = guild ? records.get(guild) : null;
+  const members = guild ? guildMembersOf(players, guild) : [];
+  const guildMembers = record ? guildMemberSummaries(record, members) : [];
+  const myGuild = record ? guildProfile(record, members, p.username, offers, players) : null;
+  if (myGuild) {
+    p.state.guildRole = myGuild.myRole;
+    p.state.guildLeader = myGuild.leader;
+    p.state.guildTeam = myGuild.guildTeam;
+  }
+  const guildRequestsIn = myGuild && myGuild.canManage ? myGuild.requests : [];
+  const guildRequestsOut = offers.filter(o => o.kind === 'guildjoin' && o.status === 'pending' && o.from_user === p.username)
+    .map(o => guildRequestView(o, byName, records));
+  return {
+    friends, requestsIn, requestsOut, players: playersList,
+    guildChat: guildChatView(offers, guild), guildMembers,
+    guild: myGuild, myGuild, guildRequestsIn, guildRequestsOut,
+    guildMotifs: GUILD_MOTIFS, guildJoinModes: GUILD_JOIN_MODES
+  };
 }
-function enrichOffer(o, byName) {
+function enrichOffer(o, byName, records) {
   const give = o.payload && o.payload.give ? publicCard(byId.get(o.payload.give)) : null;
   const want = o.payload && o.payload.want ? publicCard(byId.get(o.payload.want)) : null;
-  return {
-    ...o,
-    from: playerSummary(byName.get(o.from_user)) || fallbackSummary(o.from_user),
-    to: playerSummary(byName.get(o.to_user)) || fallbackSummary(o.to_user),
-    giveCard: give, wantCard: want, cards: { give, want }
+  const sum = u => {
+    const x = byName.get(u);
+    return x ? playerSummary(x, records && x.state.guild ? records.get(x.state.guild) : null) : fallbackSummary(u);
   };
+  return { ...o, from: sum(o.from_user), to: sum(o.to_user), giveCard: give, wantCard: want, cards: { give, want } };
 }
 
 async function meta(p) {
   const s = p.state;
-  const players = await getPlayers().catch(() => [p]);
+  const players = (await getPlayers().catch(() => [p])).map(x => x.username === p.username ? p : x);
+  if (!players.some(x => x.username === p.username)) players.push(p);
+  const { offers, records } = await syncGuilds(players);
+  const summaryOf = x => playerSummary(x, x.state.guild ? records.get(x.state.guild) : null);
   const leaderboard = players.map(x => ({
-    username: x.username, displayName: x.state.displayName || x.username,
-    avatar: x.state.avatar || 'pikachu', title: titleSummary(x.state), online: isOnline(x), lastSeen: x.state.lastSeen || 0,
-    score: score(x.state), season: x.state.season || 0, cards: distinct(x.state), guild: x.state.guild || null
+    ...summaryOf(x), score: score(x.state), season: x.state.season || 0
   })).sort((a, b) => b.score - a.score).slice(0, 100);
   const seasonBoard = leaderboard.slice().sort((a, b) => b.season - a.season);
-  const guildMap = {};
-  for (const x of players) if (x.state.guild) {
-    if (!guildMap[x.state.guild]) guildMap[x.state.guild] = { name: x.state.guild, members: 0, membersOnline: 0, leader: null, leaderName: null, avatar: 'pikachu', online: false, lastSeen: 0, season: 0, score: 0, cards: 0, duelsWon: 0 };
-    const g = guildMap[x.state.guild];
-    g.members++;
-    g.season += x.state.season || 0;
-    g.score += score(x.state);
-    g.cards += distinct(x.state);
-    g.duelsWon += x.state.duelsWon || 0;
-    if (isOnline(x)) g.membersOnline++;
-    if (x.state.guildLeader === x.username || !g.leader) {
-      if (x.state.guildLeader === x.username) { g.leader = x.username; g.leaderName = x.state.displayName || x.username; }
-      g.avatar = x.state.avatar || 'pikachu'; g.online = isOnline(x); g.lastSeen = x.state.lastSeen || 0;
-      if (x.state.guildLeader === x.username) g._leaderSeen = true;
-    }
-  }
-  /* Classement des guildes : points de saison des membres, niveau et badges */
-  const guildBoard = Object.values(guildMap).map(g => {
-    delete g._leaderSeen;
-    g.level = 1 + [500, 1500, 3500, 7000, 12000, 20000, 32000, 50000, 75000].filter(t => g.season >= t).length;
-    g.badges = [
-      ...(g.members >= 5 ? ['👥 Guilde active'] : []),
-      ...(g.season >= 5000 ? ['🏆 Saison en feu'] : []),
-      ...(g.duelsWon >= 25 ? ['⚔️ Combattante'] : []),
-      ...(g.cards >= 1000 ? ['📚 Grande collection'] : [])
-    ];
-    g.mine = g.name === (s.guild || null);
-    return g;
-  }).sort((a, b) => (b.season - a.season) || (b.score - a.score) || (b.members - a.members));
+  /* Classement des guildes : points de guerre de la semaine d'abord
+     (l'honneur du dimanche va à la première), puis total de guerre,
+     victoires totales et membres. Plus les points des joueurs. */
+  const guildBoard = [...records.values()].map(record => {
+    const members = guildMembersOf(players, record.to_user);
+    return guildSummary(record, members, p.username, offers);
+  }).sort((a, b) => (b.weeklyWarPoints - a.weeklyWarPoints) || (b.warPoints - a.warPoints) ||
+    (b.victories - a.victories) || (b.members - a.members) || a.name.localeCompare(b.name, 'fr'));
   guildBoard.forEach((g, i) => { g.rank = i + 1; });
+  const myRecord = s.guild ? records.get(s.guild) : null;
+  const myGuild = myRecord ? guildProfile(myRecord, guildMembersOf(players, s.guild), p.username, offers, players) : null;
+  if (myGuild) {
+    const ranked = guildBoard.find(g => g.name === s.guild);
+    if (ranked) myGuild.rank = ranked.rank;
+    s.guildRole = myGuild.myRole;
+    s.guildLeader = myGuild.leader;
+    s.guildTeam = myGuild.guildTeam;
+  } else if (s.guild) {
+    /* Guilde sans registre (ne devrait pas arriver après sync) : on garde l'état. */
+  } else { s.guildRole = null; s.guildLeader = null; }
   const topPulls = players.filter(x => x.state.bestPull)
-    .map(x => ({ username: x.username, displayName: x.state.displayName || x.username, avatar: x.state.avatar || 'pikachu', title: titleSummary(x.state), online: isOnline(x), lastSeen: x.state.lastSeen || 0, card: x.state.bestPull.card, score: x.state.bestPull.score, at: x.state.bestPull.at }))
+    .map(x => ({ ...summaryOf(x), card: x.state.bestPull.card, score: x.state.bestPull.score, at: x.state.bestPull.at }))
     .sort((a, b) => b.score - a.score).slice(0, 10);
   const ends = new Date(); ends.setMonth(ends.getMonth() + 1, 1); ends.setHours(0, 0, 0, 0);
   return {
@@ -712,7 +1003,11 @@ async function meta(p) {
     discountPct: (isWeekend() ? 20 : 0) + (s.discount || 0),
     priceNormal: priceFor(s, false), priceTyped: priceFor(s, true),
     counts: { distinct: distinct(s), total: totalCards(s), packs: Object.values(s.packs).reduce((a, n) => a + n, 0) },
-    albumRewards: s.albumRewards, topPulls, leaderboard, guilds: guildBoard, guildLeaderboard: guildBoard, avatars: AVATARS, titles: titleView(s), title: titleSummary(s), pass: passView(s),
+    albumRewards: s.albumRewards, topPulls, leaderboard,
+    guilds: guildBoard, guildLeaderboard: guildBoard, myGuild,
+    guildMotifs: GUILD_MOTIFS, guildJoinModes: GUILD_JOIN_MODES,
+    guildWeekKey: parisWeekKey(),
+    avatars: AVATARS, titles: titleView(s), title: titleSummary(s), pass: passView(s),
     team: s.team || [], guildTeam: s.guildTeam || []
   };
 }
@@ -1023,7 +1318,8 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/leaderboard') {
       const ps = await getPlayers();
-      return send(res, 200, { players: ps.map(x => ({ username: x.username, displayName: x.state.displayName || x.username, avatar: x.state.avatar || 'pikachu', title: titleSummary(x.state), online: isOnline(x), lastSeen: x.state.lastSeen || 0, score: score(x.state), season: x.state.season || 0, cards: distinct(x.state), guild: x.state.guild || null })).sort((a, b) => b.score - a.score).slice(0, 100) });
+      const { records } = await syncGuilds(ps);
+      return send(res, 200, { players: ps.map(x => ({ ...playerSummary(x, x.state.guild ? records.get(x.state.guild) : null), score: score(x.state), season: x.state.season || 0 })).sort((a, b) => b.score - a.score).slice(0, 100) });
     }
     const b = req.method === 'POST' ? await body(req) : {};
     if (url.pathname === '/api/cards-by-ids') {
@@ -1131,7 +1427,9 @@ const server = http.createServer(async (req, res) => {
         .sort((a, b2) => (rank(b2.card.rarity) - rank(a.card.rarity)) || ((b2.card.hp || 0) - (a.card.hp || 0)) || a.card.name.localeCompare(b2.card.name, 'fr'))
         .slice(0, 600)
         .map(({ card, count }) => ({ ...publicCard(card), count }));
-      const offers = await getOffers();
+      const allPlayers = (await getPlayers()).map(x => x.username === p.username ? p : x.username === target.username ? target : x);
+      const { offers, records } = await syncGuilds(allPlayers);
+      const guildRecord = ts.guild ? records.get(ts.guild) : null;
       const pending = offers.find(o => o.kind === 'friend' && o.status === 'pending' &&
         ((o.from_user === p.username && o.to_user === target.username) || (o.from_user === target.username && o.to_user === p.username)));
       return send(res, 200, { player: {
@@ -1139,6 +1437,9 @@ const server = http.createServer(async (req, res) => {
         avatar: ts.avatar || 'pikachu', title: titleSummary(ts), online: isOnline(target), lastSeen: ts.lastSeen || 0,
         grade: grade(ts), score: score(ts), season: ts.season || 0,
         cards: distinct(ts), total: totalCards(ts), guild: ts.guild || null,
+        guildMotif: guildRecord ? guildMotifById(guildRecord.payload.motif) : null,
+        guildRole: guildRecord ? guildRoleOf(guildRecord, target.username) : null,
+        guildSummary: guildRecord ? guildSummary(guildRecord, guildMembersOf(allPlayers, ts.guild), p.username, offers) : null,
         bestPull: ts.bestPull || null,
         wishlist: (ts.wishlist || []).filter(id => byId.has(id)).map(id => publicCard(byId.get(id))),
         collection,
@@ -1152,7 +1453,10 @@ const server = http.createServer(async (req, res) => {
       const text = String(b.message || '').trim();
       if (!s.guild) return send(res, 400, { error: 'Rejoins une guilde pour discuter' });
       if (text.length < 1 || text.length > 300) return send(res, 400, { error: 'Message de 1 à 300 caractères' });
-      await putOffer({ id: crypto.randomUUID(), from_user: p.username, to_user: s.guild, kind: 'guildchat', payload: { text, displayName: s.displayName || p.username, avatar: s.avatar || 'pikachu', title: titleSummary(s) }, status: 'sent', created_at: new Date().toISOString() });
+      const chatPlayers = (await getPlayers()).map(x => x.username === p.username ? p : x);
+      const { records: chatRecords } = await syncGuilds(chatPlayers);
+      const chatRecord = chatRecords.get(s.guild);
+      await putOffer({ id: crypto.randomUUID(), from_user: p.username, to_user: s.guild, kind: 'guildchat', payload: { text, displayName: s.displayName || p.username, avatar: s.avatar || 'pikachu', title: titleSummary(s), guildMotif: chatRecord ? guildMotifById(chatRecord.payload.motif) : null, guildRole: chatRecord ? guildRoleOf(chatRecord, p.username) : null }, status: 'sent', created_at: new Date().toISOString() });
       progress(p, 'guildchat', 1, events);
       const offers = await getOffers();
       return done({ message: 'Message envoyé dans le chat de guilde', guildChat: guildChatView(offers, s.guild) });
@@ -1191,8 +1495,15 @@ const server = http.createServer(async (req, res) => {
       const reward = win ? { coins: 200, season: 25 } : { coins: 50, season: 5 };
       s.coins += reward.coins; s.season += reward.season;
       progress(p, 'duelPlay', 1, events);
-      if (win) { s.duelsWon = (s.duelsWon || 0) + 1; progress(p, 'duel', 1, events); }
-      else s.duelsLost = (s.duelsLost || 0) + 1;
+      if (win) {
+        s.duelsWon = (s.duelsWon || 0) + 1; progress(p, 'duel', 1, events);
+        /* Points de guerre de guilde : +3 en ligne, +1 contre un bot. */
+        if (s.guild) {
+          const warPts = mode === 'online' ? 3 : 1;
+          await awardGuildVictory(p, warPts);
+          events.push(`⚔️ +${warPts} point${warPts > 1 ? 's' : ''} de guerre pour ta guilde « ${s.guild} » !`);
+        }
+      } else s.duelsLost = (s.duelsLost || 0) + 1;
       checkAchievements(p, events);
       message += win ? ` Victoire : +${reward.coins} pièces, +${reward.season} pts de saison !` : ` Défaite : +${reward.coins} pièces, +${reward.season} pts de saison.`;
       return done({ message, battle: { mode, opponent, win, log, myTeam: myTeam.map(publicCard), oppTeam: oppTeam.map(publicCard), reward } });
@@ -1333,10 +1644,19 @@ const server = http.createServer(async (req, res) => {
       if (mode === 'pvp')
         return send(res, 200, { mode, guild: s.guild || null, candidates: teamCandidates(p, [p]), selected: validatedSelected(p, 'pvp') });
       if (!s.guild) return send(res, 400, { error: 'Rejoins une guilde pour choisir ton équipe de guerre de guildes' });
-      let members = (await getPlayers()).filter(x => x.state.guild === s.guild);
-      members = members.map(x => x.username === p.username ? p : x);
-      if (!members.some(x => x.username === p.username)) members.push(p);
-      return send(res, 200, { mode, guild: s.guild, candidates: teamCandidates(p, members), selected: validatedSelected(p, 'gdg', members) });
+      const allP = (await getPlayers()).map(x => x.username === p.username ? p : x);
+      if (!allP.some(x => x.username === p.username)) allP.push(p);
+      const { records } = await syncGuilds(allP);
+      const record = records.get(s.guild);
+      const members = guildMembersOf(allP, s.guild);
+      const shared = record ? normalizeGuildTeam(record.payload.guildTeam) : [];
+      const probe = { username: p.username, state: { ...s, guildTeam: shared } };
+      return send(res, 200, {
+        mode, guild: s.guild, candidates: teamCandidates(p, members),
+        selected: validatedSelected(probe, 'gdg', members),
+        canManage: record ? isGuildManager(record, p.username) : false,
+        myRole: record ? guildRoleOf(record, p.username) : null
+      });
     }
     if (url.pathname === '/api/team') {
       // Nouveau format du sélecteur global : {mode:'pvp'|'gdg', picks:[{cardId,owner}]}
@@ -1366,9 +1686,13 @@ const server = http.createServer(async (req, res) => {
           return done({ message: '⚔️ Équipe PvP mise à jour' });
         }
         if (!s.guild) return send(res, 400, { error: 'Rejoins une guilde pour choisir ton équipe de guerre de guildes' });
-        let members = (await getPlayers()).filter(x => x.state.guild === s.guild);
-        members = members.map(x => x.username === p.username ? p : x);
-        if (!members.some(x => x.username === p.username)) members.push(p);
+        const allP = (await getPlayers()).map(x => x.username === p.username ? p : x);
+        if (!allP.some(x => x.username === p.username)) allP.push(p);
+        const { records } = await syncGuilds(allP);
+        const record = records.get(s.guild);
+        if (!record || !isGuildManager(record, p.username))
+          return send(res, 403, { error: 'Seuls le chef et les bras droits peuvent choisir les Pokémon de la guilde (équipe GDG)' });
+        const members = guildMembersOf(allP, s.guild);
         const byName = new Map(members.map(x => [x.username, x]));
         for (const pick of picks) {
           const owner = byName.get(pick.owner);
@@ -1376,42 +1700,197 @@ const server = http.createServer(async (req, res) => {
           if (!byId.has(pick.cardId) || !(owner.state.collection[pick.cardId] > 0))
             return send(res, 400, { error: 'Un membre de ta guilde ne possède pas une des cartes choisies' });
         }
+        record.payload.guildTeam = picks;
+        await saveGuildRecord(record);
         s.guildTeam = picks;
-        return done({ message: '🏰 Équipe de guerre de guildes mise à jour' });
+        return done({ message: '🏰 Équipe de guerre de guildes mise à jour pour toute la guilde' });
       }
       // Ancien format, inchangé : {cardIds}
       s.team = (Array.isArray(b.cardIds) ? b.cardIds : []).filter(id => s.collection[id] > 0).slice(0, 3);
       return done({ message: '⚔️ Équipe mise à jour' });
     }
+    if (url.pathname === '/api/guild' && req.method === 'GET') {
+      const name = String(url.searchParams.get('name') || '').trim().slice(0, 24);
+      if (!name) return send(res, 400, { error: 'Nom de guilde manquant' });
+      const players = (await getPlayers()).map(x => x.username === p.username ? p : x);
+      const { offers, records } = await syncGuilds(players);
+      const record = records.get(name);
+      if (!record) return send(res, 404, { error: 'Guilde introuvable' });
+      const profile = guildProfile(record, guildMembersOf(players, name), p.username, offers, players);
+      const board = [...records.values()]
+        .map(r => guildSummary(r, guildMembersOf(players, r.to_user), p.username, offers))
+        .sort((a, b) => (b.weeklyWarPoints - a.weeklyWarPoints) || (b.warPoints - a.warPoints) ||
+          (b.victories - a.victories) || (b.members - a.members) || a.name.localeCompare(b.name, 'fr'));
+      profile.rank = board.findIndex(g => g.name === name) + 1 || null;
+      return send(res, 200, { guild: profile, guildMotifs: GUILD_MOTIFS, guildJoinModes: GUILD_JOIN_MODES });
+    }
     if (url.pathname === '/api/guild') {
+      const action = String(b.action || '');
       const name = String(b.name || '').trim().slice(0, 24);
-      if (b.action === 'create') {
+      const players = (await getPlayers()).map(x => x.username === p.username ? p : x);
+      if (!players.some(x => x.username === p.username)) players.push(p);
+      const { offers, records } = await syncGuilds(players);
+      const myRecord = s.guild ? records.get(s.guild) : null;
+      const requireManager = () => {
+        if (!s.guild || !myRecord) return 'Tu n’es pas dans une guilde';
+        if (name && name !== s.guild) return 'Tu ne peux gérer que ta propre guilde';
+        if (!isGuildManager(myRecord, p.username)) return 'Seuls le chef et les bras droits peuvent faire ça';
+        return null;
+      };
+      const requireLeader = () => {
+        if (!s.guild || !myRecord) return 'Tu n’es pas dans une guilde';
+        if (name && name !== s.guild) return 'Tu ne peux gérer que ta propre guilde';
+        if (guildRoleOf(myRecord, p.username) !== 'leader') return 'Seul le chef de la guilde peut faire ça';
+        return null;
+      };
+      if (action === 'create') {
         if (name.length < 3) return send(res, 400, { error: 'Nom de guilde : 3 caractères minimum' });
         if (s.guild) return send(res, 400, { error: 'Tu es déjà dans une guilde' });
-        const players = await getPlayers();
-        if (players.some(x => x.state.guild === name)) return send(res, 409, { error: 'Cette guilde existe déjà' });
-        if (s.coins < 50000) return send(res, 400, { error: 'Création de guilde : 50 000 pièces' });
-        s.coins -= 50000; s.guild = name; s.guildLeader = p.username; s.guildTeam = [];
-        return done({ message: `🏰 Guilde « ${name} » créée, tu en es le chef !` });
+        if (records.has(name) || players.some(x => x.state.guild === name))
+          return send(res, 409, { error: 'Cette guilde existe déjà' });
+        if (b.motif !== undefined && !GUILD_MOTIFS.some(m => m.id === b.motif))
+          return send(res, 400, { error: 'Motif inconnu' });
+        if (b.joinMode !== undefined && !GUILD_JOIN_MODES.some(m => m.id === b.joinMode))
+          return send(res, 400, { error: 'Mode d’adhésion inconnu (open, request ou closed)' });
+        if (s.coins < GUILD_CREATE_COST) return send(res, 400, { error: 'Création de guilde : 50 000 pièces' });
+        s.coins -= GUILD_CREATE_COST;
+        s.guild = name; s.guildLeader = p.username; s.guildRole = 'leader'; s.guildTeam = [];
+        const record = {
+          id: guildRecordId(name), from_user: p.username, to_user: name, kind: 'guild',
+          payload: freshGuildPayload(name, p.username, b.motif, b.joinMode),
+          status: 'active', created_at: new Date().toISOString()
+        };
+        await putOffer(record);
+        await cancelGuildJoinRequests(offers, o => o.from_user === p.username);
+        const motif = guildMotifById(record.payload.motif);
+        return done({ message: `🏰 Guilde ${motif.icon} « ${name} » créée, tu en es le chef !` });
       }
-      if (b.action === 'join') {
+      if (action === 'join' || action === 'request') {
         if (s.guild) return send(res, 400, { error: 'Tu es déjà dans une guilde' });
-        const players = await getPlayers();
-        if (!players.some(x => x.state.guild === name)) return send(res, 404, { error: 'Guilde introuvable' });
-        if (s.coins < 2000) return send(res, 400, { error: 'Entrée dans une guilde : 2 000 pièces' });
-        s.coins -= 2000; s.guild = name; s.guildLeader = null; s.guildTeam = [];
-        return done({ message: `🏰 Tu as rejoint « ${name} » !` });
+        const record = records.get(name);
+        if (!record) return send(res, 404, { error: 'Guilde introuvable' });
+        const mode = record.payload.joinMode;
+        if (mode === 'closed')
+          return send(res, 403, { error: `🔒 La guilde « ${name} » est fermée : impossible de la rejoindre pour le moment` });
+        if (s.coins < GUILD_JOIN_COST)
+          return send(res, 400, { error: 'Entrée dans une guilde : 2 000 pièces' });
+        if (mode === 'request' || action === 'request') {
+          if (mode !== 'request')
+            return send(res, 400, { error: `La guilde « ${name} » est ouverte : rejoins-la directement` });
+          if (offers.some(o => o.kind === 'guildjoin' && o.status === 'pending' &&
+              o.from_user === p.username && o.to_user === name))
+            return send(res, 409, { error: `Ta demande pour « ${name} » est déjà en attente` });
+          await putOffer({
+            id: crypto.randomUUID(), from_user: p.username, to_user: name, kind: 'guildjoin',
+            payload: { guild: name, displayName: s.displayName || p.username, avatar: s.avatar || 'pikachu' },
+            status: 'pending', created_at: new Date().toISOString()
+          });
+          return done({ message: `✉️ Demande envoyée à « ${name} » : le chef ou un bras droit doit l’accepter (2 000 pièces à l’acceptation).` });
+        }
+        s.coins -= GUILD_JOIN_COST;
+        s.guild = name; s.guildLeader = record.payload.leader; s.guildRole = 'member';
+        s.guildTeam = normalizeGuildTeam(record.payload.guildTeam);
+        await cancelGuildJoinRequests(offers, o => o.from_user === p.username);
+        return done({ message: `🏰 Tu as rejoint ${guildMotifById(record.payload.motif).icon} « ${name} » !` });
       }
-      if (b.action === 'leave') { s.guild = null; s.guildLeader = null; s.guildTeam = []; return done({ message: 'Tu as quitté ta guilde' }); }
+      if (action === 'cancelRequest') {
+        const o = offers.find(x => x.kind === 'guildjoin' && x.status === 'pending' &&
+          x.from_user === p.username && (!name || x.to_user === name) && (!b.id || x.id === b.id));
+        if (!o) return send(res, 400, { error: 'Aucune demande en attente pour cette guilde' });
+        o.status = 'cancelled'; await putOffer(o);
+        return done({ message: `Demande pour « ${o.to_user} » annulée.` });
+      }
+      if (action === 'acceptRequest' || action === 'refuseRequest') {
+        const err = requireManager();
+        if (err) return send(res, 403, { error: err });
+        const o = offers.find(x => x.kind === 'guildjoin' && x.status === 'pending' &&
+          x.to_user === s.guild && (b.id ? x.id === b.id : x.from_user === String(b.username || '').trim()));
+        if (!o) return send(res, 400, { error: 'Demande introuvable ou déjà traitée' });
+        const applicant = players.find(x => x.username === o.from_user) || await getPlayer(o.from_user);
+        if (action === 'refuseRequest') {
+          o.status = 'refused'; await putOffer(o);
+          return done({ message: `Demande de ${applicant ? (applicant.state.displayName || applicant.username) : o.from_user} refusée.` });
+        }
+        if (!applicant) return send(res, 404, { error: 'Joueur introuvable' });
+        if (applicant.state.guild) {
+          o.status = 'cancelled'; await putOffer(o);
+          return send(res, 409, { error: 'Ce joueur est déjà dans une guilde, demande annulée' });
+        }
+        if (applicant.state.coins < GUILD_JOIN_COST)
+          return send(res, 400, { error: `Ce joueur n’a pas les 2 000 pièces d’entrée (il en a ${(applicant.state.coins || 0).toLocaleString('fr')})` });
+        applicant.state.coins -= GUILD_JOIN_COST;
+        applicant.state.guild = s.guild;
+        applicant.state.guildLeader = myRecord.payload.leader;
+        applicant.state.guildRole = 'member';
+        applicant.state.guildTeam = normalizeGuildTeam(myRecord.payload.guildTeam);
+        await putPlayer(applicant);
+        o.status = 'accepted'; await putOffer(o);
+        await cancelGuildJoinRequests(offers, x => x.from_user === applicant.username);
+        return done({ message: `✅ ${applicant.state.displayName || applicant.username} rejoint « ${s.guild} » !` });
+      }
+      if (action === 'setMotif') {
+        const err = requireManager();
+        if (err) return send(res, 403, { error: err });
+        const motif = GUILD_MOTIFS.find(m => m.id === String(b.motif || ''));
+        if (!motif) return send(res, 400, { error: 'Motif inconnu' });
+        myRecord.payload.motif = motif.id;
+        await saveGuildRecord(myRecord);
+        return done({ message: `${motif.icon} Motif de la guilde : ${motif.label}` });
+      }
+      if (action === 'setJoinMode') {
+        const err = requireLeader();
+        if (err) return send(res, 403, { error: err });
+        const mode = GUILD_JOIN_MODES.find(m => m.id === String(b.joinMode || ''));
+        if (!mode) return send(res, 400, { error: 'Mode d’adhésion inconnu (open, request ou closed)' });
+        myRecord.payload.joinMode = mode.id;
+        await saveGuildRecord(myRecord);
+        if (mode.id === 'closed') await cancelGuildJoinRequests(offers, o => o.to_user === s.guild);
+        return done({ message: `${mode.icon} Guilde « ${s.guild} » : ${mode.label.toLowerCase()}. ${mode.desc}` });
+      }
+      if (action === 'appointDeputy' || action === 'removeDeputy') {
+        const err = requireLeader();
+        if (err) return send(res, 403, { error: err });
+        const targetName = String(b.username || '').trim();
+        const target = players.find(x => x.username === targetName) ||
+          players.find(x => x.username.toLowerCase() === targetName.toLowerCase());
+        if (!target || target.state.guild !== s.guild)
+          return send(res, 404, { error: 'Ce joueur n’est pas membre de ta guilde' });
+        if (target.username === p.username)
+          return send(res, 400, { error: 'Tu es déjà le chef de la guilde' });
+        const deputies = myRecord.payload.deputies || [];
+        if (action === 'appointDeputy') {
+          if (deputies.includes(target.username))
+            return send(res, 409, { error: `${target.state.displayName || target.username} est déjà bras droit` });
+          myRecord.payload.deputies = [...deputies, target.username];
+          target.state.guildRole = 'deputy';
+          await saveGuildRecord(myRecord);
+          await putPlayer(target);
+          return done({ message: `🛡️ ${target.state.displayName || target.username} devient bras droit de « ${s.guild} » !` });
+        }
+        if (!deputies.includes(target.username))
+          return send(res, 400, { error: `${target.state.displayName || target.username} n’est pas bras droit` });
+        myRecord.payload.deputies = deputies.filter(u => u !== target.username);
+        target.state.guildRole = 'member';
+        await saveGuildRecord(myRecord);
+        await putPlayer(target);
+        return done({ message: `${target.state.displayName || target.username} n’est plus bras droit.` });
+      }
+      if (action === 'leave') {
+        if (!s.guild) return send(res, 400, { error: 'Tu n’es pas dans une guilde' });
+        const message = await leaveGuildInternal(p, players, offers, records);
+        return done({ message: message || 'Tu as quitté ta guilde' });
+      }
       return send(res, 400, { error: 'Action de guilde inconnue' });
     }
     if (url.pathname === '/api/guilds') {
-      const m = await meta(p); return send(res, 200, { guilds: m.guilds });
+      const m = await meta(p);
+      return send(res, 200, { guilds: m.guilds, guildLeaderboard: m.guildLeaderboard, myGuild: m.myGuild, guildMotifs: GUILD_MOTIFS, guildJoinModes: GUILD_JOIN_MODES });
     }
     if (url.pathname === '/api/offers' && req.method === 'GET') {
-      const [a, players] = await Promise.all([getOffers(), getPlayers()]);
+      const players = (await getPlayers()).map(x => x.username === p.username ? p : x);
+      const { offers: a, records } = await syncGuilds(players);
       const byName = new Map(players.map(x => [x.username, x]));
-      return send(res, 200, { offers: a.filter(o => (o.kind === 'trade' || o.kind === 'duel' || !o.kind) && (o.from_user === p.username || o.to_user === p.username)).slice(0, 50).map(o => enrichOffer(o, byName)) });
+      return send(res, 200, { offers: a.filter(o => (o.kind === 'trade' || o.kind === 'duel' || !o.kind) && (o.from_user === p.username || o.to_user === p.username)).slice(0, 50).map(o => enrichOffer(o, byName, records)) });
     }
     if (url.pathname === '/api/offer') {
       const to = await getPlayer(String(b.to || '').trim());
@@ -1431,7 +1910,7 @@ const server = http.createServer(async (req, res) => {
       const o = { id: crypto.randomUUID(), from_user: p.username, to_user: to.username, kind, payload: { give: b.give || null, want: b.want || null }, status: 'pending', created_at: new Date().toISOString() };
       await putOffer(o);
       const byName = new Map([[p.username, p], [to.username, to]]);
-      return done({ offer: enrichOffer(o, byName), message: o.kind === 'duel' ? '⚔️ Défi envoyé !' : '🔁 Proposition d’échange envoyée !' });
+      return done({ offer: enrichOffer(o, byName, null), message: o.kind === 'duel' ? '⚔️ Défi envoyé !' : '🔁 Proposition d’échange envoyée !' });
     }
     if (url.pathname === '/api/offer/respond') {
       const a = await getOffers();
@@ -1454,7 +1933,8 @@ const server = http.createServer(async (req, res) => {
           winner.state.coins += 200; winner.state.season += 25; winner.state.duelsWon = (winner.state.duelsWon || 0) + 1;
           loser.state.season += 5; loser.state.duelsLost = (loser.state.duelsLost || 0) + 1;
           if (win) progress(p, 'duel', 1, events); else { const fe = []; progress(from, 'duel', 1, fe); checkAchievements(from, fe); }
-          o.payload.result = winner.username + ' gagne le duel (+200 pièces)';
+          if (winner.state.guild) await awardGuildVictory(winner, 3);
+          o.payload.result = winner.username + ' gagne le duel (+200 pièces)' + (winner.state.guild ? ' et +3 points de guerre pour sa guilde' : '');
         }
         await putPlayer(from);
       }
@@ -1518,6 +1998,11 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/reset') {
       if (hash(String(b.password || ''), p.salt) !== p.pass_hash) return send(res, 403, { error: 'Mot de passe incorrect' });
+      if (s.guild) {
+        const players = (await getPlayers()).map(x => x.username === p.username ? p : x);
+        const { offers, records } = await syncGuilds(players);
+        await leaveGuildInternal(p, players, offers, records);
+      }
       const keep = { avatar: s.avatar, friends: s.friends, lastSeen: Date.now(), tutorialRewardClaimed: s.tutorialRewardClaimed === true, pass: s.pass,
         ...(s.title === 'admin' ? { title: 'admin', unlockedTitles: ['none', 'debutant'] } : {}) };
       p.state = newState(); p.state.displayName = p.username;
