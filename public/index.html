@@ -731,9 +731,57 @@ body .setcard .setprice{flex:none;white-space:nowrap;font-weight:900;color:var(-
 body .setlogo img.setcardimg,body .setcard .setlogo img.setcardimg{object-fit:cover;object-position:50% 16%;border-radius:10px}
 .showcase-head .setlogo img.setcardimg{width:110px;height:64px;max-width:110px;object-fit:cover;object-position:50% 16%;border-radius:12px}
 .packlogo.setcardimg{object-fit:cover;object-position:50% 16%;border-radius:10px}
+
+/* ---------- Écran de chargement Princyx ---------- */
+body.boot-lock{overflow:hidden}
+#bootSplash{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;
+  padding:24px;color:var(--ink);opacity:1;transition:opacity .45s ease;
+  background:
+    radial-gradient(900px 520px at 85% -10%,rgba(123,92,255,.42),transparent 60%),
+    radial-gradient(760px 480px at -10% 12%,rgba(42,117,187,.38),transparent 60%),
+    radial-gradient(620px 420px at 50% 115%,rgba(255,92,168,.18),transparent 60%),
+    linear-gradient(180deg,#0d1233,var(--bg) 340px)}
+#bootSplash.boot-done{opacity:0;pointer-events:none}
+.boot-card{width:min(340px,86vw);text-align:center}
+.boot-logo{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 26px;
+  font-size:clamp(2.35rem,11vw,3.4rem);line-height:1;font-weight:950;letter-spacing:.2px;color:#fff;
+  text-shadow:0 8px 28px rgba(0,0,0,.45)}
+.boot-logo .ball{width:44px;height:44px;border-radius:50%;flex:none;position:relative;
+  background:linear-gradient(180deg,#ee1515 0 46%,#222 46% 54%,#fff 54% 100%);
+  border:2px solid #141414;box-shadow:0 5px 16px rgba(0,0,0,.5)}
+.boot-logo .ball::after{content:"";position:absolute;left:50%;top:50%;width:13px;height:13px;border-radius:50%;
+  background:#fff;border:2px solid #141414;transform:translate(-50%,-50%)}
+.boot-logo em{font-style:normal;color:var(--yellow)}
+.boot-bar{height:10px;overflow:hidden;border-radius:999px;background:rgba(255,255,255,.13);
+  border:1px solid rgba(160,175,255,.28);box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
+.boot-bar i{display:block;width:100%;height:100%;border-radius:inherit;transform:scaleX(0);transform-origin:left center;
+  background:linear-gradient(90deg,var(--yellow),var(--orange),var(--pink),var(--violet));
+  animation:bootFill 5s linear forwards}
+@keyframes bootFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.boot-text{margin-top:14px;color:var(--muted);font-size:.95rem;font-weight:750;letter-spacing:.02em}
+@media(prefers-reduced-motion:reduce){#bootSplash{transition:none}}
 </style>
 </head>
 <body>
+<div id="bootSplash" role="status" aria-label="Chargement de Princyx">
+  <div class="boot-card">
+    <div class="boot-logo"><span class="ball" aria-hidden="true"></span><span>Princ<em>yx</em></span></div>
+    <div class="boot-bar" aria-hidden="true"><i></i></div>
+    <div class="boot-text">Chargement…</div>
+  </div>
+</div>
+<script>
+(function(){
+  var splash=document.getElementById("bootSplash");
+  if(!splash)return;
+  document.body.classList.add("boot-lock");
+  setTimeout(function(){
+    splash.classList.add("boot-done");
+    document.body.classList.remove("boot-lock");
+    setTimeout(function(){splash.remove();},450);
+  },5000);
+})();
+</script>
 <header id="topbar" class="hidden">
   <div class="topbar-in">
     <button class="menubtn" id="menuBtn" data-act="menu-open" aria-label="Ouvrir le menu"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button><button class="hprofile" data-act="go" data-page="profile"><span class="avatar-ring avatar-sm" id="hAvatar"></span><span><span class="hn" id="hWho">…</span><br><span class="hg" id="hGrade">Grade</span></span></button>
@@ -741,7 +789,7 @@ body .setlogo img.setcardimg,body .setcard .setlogo img.setcardimg{object-fit:co
     <span class="pill hstreak" id="hStreak" title="Série quotidienne">0</span>
     <button class="pill" id="hPacks" data-act="go" data-page="shop" title="Boosters dans ton sac">0</button>
     <span class="pill coins" id="hCoins">0</span>
-    <button class="iconbtn" id="refreshBtn" data-act="refresh" title="Rafraîchir" aria-label="Rafraîchir"><span class="spin"></span></button>
+    <button class="iconbtn" id="refreshBtn" data-act="refresh" title="Recharger la page" aria-label="Recharger la page"><span class="spin"></span></button>
   </div>
 </header>
 <div id="menuOverlay" class="hidden" role="dialog" aria-label="Menu principal"><aside id="menuPanel"></aside></div>
@@ -1375,24 +1423,6 @@ async function loadCatalog(){
     setById={};sets.forEach(s=>setById[s.id]=s);
   }catch(e){toast("Catalogue des extensions indisponible : "+e.message,"error");}
 }
-async function refreshAll(){
-  if(!token||!me)return;
-  const btn=$("refreshBtn");btn.classList.add("spinning");
-  try{
-    const d=await api("/api/me");
-    me={username:d.username,state:d.state,score:d.score,meta:d.meta};normalizeState();
-    await loadCatalog();
-    coll.cards=null;coll.wishCards=null;arena.teamCards=null;coll.sellPreview=null;
-    renderAll();
-    if(currentPage==="collection")ensureCollection();
-    if(currentPage==="arena"){ensureTeamCards();loadOffers(true);}
-    loadSocial(true);loadOffers(true);
-    loadShowcase(true);
-    toast("Actualisé 🔄","success");
-  }catch(e){toast(e.message,"error");}
-  btn.classList.remove("spinning");
-}
-
 /* ---------------- Accueil ---------------- */
 function questHTML(q){
   const pct=q.target?clamp(Math.round(100*(q.progress||0)/q.target),0,100):0;
@@ -3130,7 +3160,7 @@ function renderSettings(){
     +'</div>'
     +'<div class="btnrow">'
     +'<button class="btn alt" data-act="tutorial">'+(s.tutorialRewardClaimed?"Relancer le tutoriel":"🎓 Faire le tutoriel (+1 booster 30e Anniversaire)")+'</button>'
-    +'<button class="btn ghost" data-act="refresh">Rafraîchir</button>'
+    +'<button class="btn ghost" data-act="refresh">Recharger la page</button>'
     +'</div></div>';
   h+='<div class="panel"><h2>Compte</h2>'
     +'<div class="btnrow" style="margin-top:0">'
@@ -3602,7 +3632,7 @@ document.addEventListener("click",async e=>{
       break;}
     case "guild-chat-send":sendGuildChat();break;
     case "guild-chat-refresh":await loadSocial(true);scrollChatBottom();break;
-    case "refresh":refreshAll();break;
+    case "refresh":location.reload();break;
     case "toggle-view":toggleView();if(!me)showAuth();else{renderSettings();observeLazy(document);}break;
     case "set-view":
       localStorage.setItem("princyx-view",el.dataset.view);applyView();
