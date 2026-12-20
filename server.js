@@ -1721,7 +1721,8 @@ const server = http.createServer(async (req, res) => {
         : fp.endsWith('.png') ? 'image/png'
         : /\.jpe?g$/i.test(fp) ? 'image/jpeg'
         : 'text/plain; charset=utf-8';
-      res.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': 'no-cache' });
+      const cacheable = /^\/(noel\.webp|noel-(pc|mobile)\.css)$/.test(file);
+      res.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': cacheable ? 'public, max-age=31536000, immutable' : 'no-cache' });
       return fs.createReadStream(fp).pipe(res);
     }
     if (url.pathname === '/api/version') return send(res, 200, { version: APP_VERSION, serverTime: Date.now() });
