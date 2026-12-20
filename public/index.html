@@ -907,37 +907,16 @@ body.boot-lock{overflow:hidden}
 .boot-logo em{font-style:normal;color:var(--yellow)}
 .boot-fetes{margin:0 0 20px;font-size:1.08rem;font-weight:900;letter-spacing:.04em;color:#ffe9a8;
   text-shadow:0 3px 14px rgba(0,0,0,.6)}
-/* Barre de chargement en sucre d'orge qui grandit : rayures rouges et
-   blanches diagonales défilantes, crochet dessiné en SVG au bout qui avance
-   avec le remplissage (5 s, comme la durée du splash). La marge de droite
-   réserve la place du crochet à la fin, celle du haut évite le texte. */
-.boot-bar{position:relative;height:18px;margin:32px 32px 2px 2px;border-radius:999px;
-  background:
-    repeating-linear-gradient(45deg,rgba(255,255,255,.10) 0 10px,rgba(255,255,255,.03) 10px 20px),
-    rgba(8,12,38,.55);
-  border:1px solid rgba(255,255,255,.5);
-  box-shadow:inset 0 2px 6px rgba(0,0,0,.45),0 2px 10px rgba(0,0,0,.3)}
-.boot-bar i{position:relative;display:block;width:0;min-width:18px;height:100%;border-radius:999px;
-  background:repeating-linear-gradient(45deg,#ffffff 0 10px,#e11d2e 10px 20px);
-  background-size:28px 28px;
-  box-shadow:inset 0 -3px 5px rgba(127,29,29,.45),inset 0 2px 3px rgba(255,255,255,.75),
-    0 0 14px rgba(225,29,46,.45);
-  animation:bootFill 5s linear forwards,bootCaneStripes .55s linear infinite}
-.boot-bar i::before{content:"";position:absolute;left:3px;right:3px;top:2px;height:6px;
-  border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(255,255,255,0));
-  pointer-events:none}
-@keyframes bootFill{from{width:0}to{width:100%}}
-@keyframes bootCaneStripes{from{background-position:0 0}to{background-position:28px 0}}
-.boot-cane-hook{position:absolute;right:-26px;bottom:-4px;width:36px;height:44px;
-  pointer-events:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.45));
-  animation:bootCaneBob 1s ease-in-out infinite alternate}
-.boot-cane-hook svg{display:block;width:100%;height:100%;overflow:visible}
-@keyframes bootCaneBob{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-3px) rotate(2deg)}}
+.boot-bar{height:12px;overflow:hidden;border-radius:999px;background:rgba(255,255,255,.22);
+  border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
+.boot-bar i{display:block;width:100%;height:100%;border-radius:inherit;transform:scaleX(0);transform-origin:left center;
+  background:linear-gradient(90deg,#ff5a5a,var(--yellow),#7ee787,#8ecbff);
+  animation:bootFill 5s linear forwards}
+@keyframes bootFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .boot-text{margin-top:12px;color:#eef2ff;font-size:.95rem;font-weight:750;letter-spacing:.02em;
   text-shadow:0 2px 10px rgba(0,0,0,.65)}
 @media(min-width:760px){#bootSplash{background-position:center,center 32%,center}}
-@media(prefers-reduced-motion:reduce){#bootSplash{transition:none}.boot-snow i{animation:none}
-  .boot-bar i{animation:bootFill .01s linear forwards}.boot-cane-hook{animation:none}}
+@media(prefers-reduced-motion:reduce){#bootSplash{transition:none}.boot-snow i{animation:none}.boot-bar i{animation-duration:.01s}}
 
 /* Infos compactes sous le header (capture Nyx 20/12 : vert -> rouge, en petit) */
 .infobar{max-width:48rem;margin:0 auto;padding:0 14px 8px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
@@ -1068,7 +1047,7 @@ main,footer,#authWrap{position:relative;z-index:1}
   <div class="boot-card">
     <div class="boot-logo"><span class="ball" aria-hidden="true"></span><span>Glypho<em>nyx</em></span></div>
     <p class="boot-fetes">Joyeuses fêtes !</p>
-    <div class="boot-bar" aria-hidden="true"><i><span class="boot-cane-hook"><svg viewBox="0 0 36 44" aria-hidden="true"><path d="M10 42V20a12 12 0 0 1 24 0v5" fill="none" stroke="rgba(127,29,29,.4)" stroke-width="13.5" stroke-linecap="round"/><path d="M10 42V20a12 12 0 0 1 24 0v5" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/><path d="M10 42V20a12 12 0 0 1 24 0v5" fill="none" stroke="#e11d2e" stroke-width="11" stroke-linecap="round" stroke-dasharray="7 9" stroke-dashoffset="3"/><path d="M7 39V21a9 9 0 0 1 18 0" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2.4" stroke-linecap="round"/></svg></span></i></div>
+    <div class="boot-bar" aria-hidden="true"><i></i></div>
     <div class="boot-text">Chargement…</div>
   </div>
 </div>
@@ -1290,7 +1269,9 @@ function avatarList(){const a=me&&M().avatars;return (a&&a.length)?a:AVATAR_FALL
 function avatarDef(id){return avatarList().find(a=>a.id===id)||null;}
 function avatarImgURL(image){
   if(!image)return "";
-  return /\.(webp|png|jpe?g|gif|svg)(\?.*)?$/i.test(image)?image:image+"/low.webp";
+  /* URL complète (fichier, ou CDN externe sans extension type Scrydex) :
+     directe. Seules les bases TCGdex prennent /low.webp. */
+  return /\.(webp|png|jpe?g|gif|svg)(\?.*)?$/i.test(image)||(/^https?:\/\//i.test(image)&&!/assets\.tcgdex\.net/i.test(image))?image:image+"/low.webp";
 }
 /* avatar : id, ou résumé joueur {avatar,displayName,username} */
 function avatarHTML(avatar,sizeCls,label){
@@ -1497,7 +1478,8 @@ function tryLoad(url){
 async function loadCardImg(base){
   if(imgCache[base])return imgCache[base];
   if(imgFailed[base])return null;
-  const seq=/\.(webp|png|jpe?g|gif|svg)(\?.*)?$/i.test(base)?[base,base]:[base+"/low.webp",base+"/low.webp",base+"/low.webp",base+"/high.webp",base+"/high.webp"];
+  const direct=/\.(webp|png|jpe?g|gif|svg)(\?.*)?$/i.test(base)||(/^https?:\/\//i.test(base)&&!/assets\.tcgdex\.net/i.test(base));
+  const seq=direct?[base,base]:[base+"/low.webp",base+"/low.webp",base+"/low.webp",base+"/high.webp",base+"/high.webp"];
   for(let k=0;k<seq.length;k++){
     if(k>0)await new Promise(r=>setTimeout(r,380*k));
     const ok=await tryLoad(seq[k]);

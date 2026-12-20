@@ -73,11 +73,13 @@ const LOGO_FIX = {
   basep: 'https://assets.tcgdex.net/en/base/basep/logo.png',
   dpp: 'https://assets.tcgdex.net/en/dp/dpp/logo.webp'
 };
-/* Cartes phares (URLs vérifiées en 200) : Méga-Rayquaza-ex de Règne Delta,
-   Énergie Feu de Méga-Évolution Énergie. */
+/* Cartes phares : Méga-Rayquaza-ex de Règne Delta, Énergie Feu de
+   Méga-Évolution Énergie, Ancient Mew pour Promos diverses (scan Scrydex,
+   aucune image TCGdex/Pokécardex/Pokedexia disponible pour miscp). */
 const LOGO_CARD_FIX = {
   me06: 'https://assets.tcgdex.net/fr/me/me06/084/low.webp',
-  mee: 'https://assets.tcgdex.net/fr/swsh/swsh12.5/153/low.webp'
+  mee: 'https://assets.tcgdex.net/fr/swsh/swsh12.5/153/low.webp',
+  miscp: 'https://images.scrydex.com/pokemon/miscp_ja-101/large'
 };
 SETS.forEach(x => {
   if (!x.logo && LOGO_FIX[x.id]) x.logo = LOGO_FIX[x.id];
@@ -386,7 +388,7 @@ const PASS_RARE_BOOSTERS = [
   '2018sm-fr', '2019sm-fr', '2021swsh', '2022swsh', '2023sv', '2024sv',
   'cel25', 'cel25cc', '30th-c',
   /* Saison 2 : promos, POP, spéciales */
-  'bwp', 'hgssp', 'mep', 'np', 'smp', 'svp', 'swshp', 'xyp', 'xya',
+  'bwp', 'hgssp', 'mep', 'np', 'smp', 'svp', 'swshp', 'xyp', 'xya', 'miscp',
   'pop1', 'pop2', 'pop3', 'pop4', 'pop5', 'pop6', 'pop7', 'pop8', 'pop9',
   'bog', 'det1', 'dv1', 'ex5.5', 'exu', 'fut2020',
   /* Saisons suivantes : galeries/coffres, spéciales, kits du dresseur */
@@ -1669,7 +1671,12 @@ const server = http.createServer(async (req, res) => {
       const file = url.pathname === '/' ? '/index.html' : url.pathname;
       const fp = path.join(ROOT, 'public', file);
       if (!fp.startsWith(path.join(ROOT, 'public')) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) { res.writeHead(404); return res.end('404'); }
-      res.writeHead(200, { 'Content-Type': fp.endsWith('.html') ? 'text/html; charset=utf-8' : 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' });
+      const contentType = fp.endsWith('.html') ? 'text/html; charset=utf-8'
+        : fp.endsWith('.webp') ? 'image/webp'
+        : fp.endsWith('.png') ? 'image/png'
+        : /\.jpe?g$/i.test(fp) ? 'image/jpeg'
+        : 'text/plain; charset=utf-8';
+      res.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': 'no-cache' });
       return fs.createReadStream(fp).pipe(res);
     }
     if (url.pathname === '/api/version') return send(res, 200, { version: APP_VERSION, serverTime: Date.now() });
