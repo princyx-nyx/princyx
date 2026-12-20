@@ -660,7 +660,7 @@ function newState() {
     coins: 300, packs: {}, collection: {}, wishlist: [], lastDaily: 0, streak: 0, lastDraw: 0,
     opened: 0, team: [], guildTeam: [], guild: null, guildLeader: null, guildRole: null, season: 0, seasonKey: monthKey(), discount: 0, event: null,
     pity: 0, displayName: '', avatar: 'pikachu', title: 'debutant', unlockedTitles: ['none', 'debutant'], friends: [], lastSeen: 0, lastPvp: 0, tutorialRewardClaimed: false, holidayGift: null,
-    duelsWon: 0, duelsLost: 0, trades: 0, draws: 0, questsDone: 0,
+    duelsWon: 0, duelsLost: 0, trades: 0, draws: 0, questsDone: 0, globalChatRulesAcceptedAt: 0,
     quests: { date: dayKey(), week: weekKey(), progress: {}, weeklyProgress: 0, claimed: [] },
     achievements: [], albumRewards: {}, bestPull: null, pulls: [], pass: null,
     stats: { bestRank: 0, wishesGranted: 0 }, guildNotices: [], ban: null
@@ -695,6 +695,7 @@ function migrate(p) {
   if (!s.packs || typeof s.packs !== 'object') s.packs = {};
   if (!s.collection || typeof s.collection !== 'object') s.collection = {};
   if (!Number.isFinite(s.duelsWon)) s.duelsWon = 0;
+  if (!Number.isFinite(s.globalChatRulesAcceptedAt)) s.globalChatRulesAcceptedAt = 0;
   if (!Number.isFinite(s.season)) s.season = 0;
   refreshTitleUnlocks(s);
   ensurePass(s); /* nouveau pass à chaque saison, progression de l'ancienne effacée */
@@ -1221,6 +1222,46 @@ function guildChatView(offers, guild, bannedNames) {
       created_at: o.created_at
     }));
 }
+/* Chat global du jeu : messages dans offers (kind='globalchat',
+   to_user='global', id uuid), comme le chat de guilde. Les bannis du
+   jeu sont invisibles, les messages supprimés par l'ADM aussi. */
+const GLOBAL_CHAT_MAX = 80;
+const GLOBAL_CHAT_RULES = [
+  'Langage respectueux avec tous les joueurs',
+  'Pas d’insultes ni de harcèlement',
+  'Pas de spam ni de messages répétés',
+  'Pas de pub ni de liens',
+  'Pas d’infos personnelles (nom, adresse, école, téléphone…)'
+];
+function globalChatView(offers, bannedNames) {
+  const hidden = bannedNames || new Set();
+  return (offers || []).filter(o => o.kind === 'globalchat' && o.status !== 'deleted' &&
+      !(o.payload && o.payload.deleted) && !hidden.has(o.from_user))
+    .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
+    .slice(-GLOBAL_CHAT_MAX)
+    .map(o => ({
+      id: o.id, from_user: o.from_user,
+      text: (o.payload && o.payload.text) || '', message: (o.payload && o.payload.text) || '',
+      displayName: (o.payload && o.payload.displayName) || o.from_user,
+      avatar: (o.payload && o.payload.avatar) || 'pikachu',
+      title: (o.payload && o.payload.title) || null,
+      guild: (o.payload && o.payload.guild) || null,
+      guildMotif: (o.payload && o.payload.guildMotif) || null,
+      created_at: o.created_at
+    }));
+}
+async function globalChatPayload(p) {
+  const players = (await getPlayers()).map(x => x.username === p.username ? p : x);
+  if (!players.some(x => x.username === p.username)) players.push(p);
+  const offers = await getOffers();
+  return {
+    globalChat: globalChatView(offers, bannedUsernameSet(players)),
+    rules: GLOBAL_CHAT_RULES,
+    rulesAccepted: !!(p.state && p.state.globalChatRulesAcceptedAt),
+    online: visiblePlayers(players).filter(isOnline).length,
+    serverTime: Date.now()
+  };
+}
 async function buildSocial(p) {
   const players = (await getPlayers()).map(x => x.username === p.username ? p : x);
   if (!players.some(x => x.username === p.username)) players.push(p);
@@ -1259,7 +1300,7 @@ async function buildSocial(p) {
     .map(o => guildRequestView(o, byName, records));
   return {
     friends, requestsIn, requestsOut, players: playersList,
-    guildChat: guildChatView(offers, guild, bannedNames), guildMembers,
+    guildChat: guildChatView(offers, guild, bannedNames), globalChat: globalChatView(offers, bannedNames), globalChatRulesAccepted: !!p.state.globalChatRulesAcceptedAt, guildMembers,
     guild: myGuild, myGuild, guildRequestsIn, guildRequestsOut,
     guildMotifs: GUILD_MOTIFS, guildJoinModes: GUILD_JOIN_MODES,
     guildWar: guildWarSchedule()
@@ -1839,6 +1880,51 @@ const server = http.createServer(async (req, res) => {
       progress(p, 'guildchat', 1, events);
       const offers = await getOffers();
       return done({ message: 'Message envoyé dans le chat de guilde', guildChat: guildChatView(offers, s.guild, bannedUsernameSet(chatPlayers)) });
+    }
+    if (url.pathname === '/api/chat/rules' && req.method === 'POST') {
+      if (b.accept !== true && b.accepted !== true)
+        return send(res, 400, { error: 'Coche « J’accepte les règles » pour pouvoir écrire dans le chat' });
+      if (!s.globalChatRulesAcceptedAt) s.globalChatRulesAcceptedAt = Date.now();
+      await putPlayer(p);
+      return send(res, 200, { message: 'Règles du chat acceptées, à toi d’écrire !', ...(await globalChatPayload(p)) });
+    }
+    if (url.pathname === '/api/chat' && req.method === 'GET') {
+      return send(res, 200, await globalChatPayload(p));
+    }
+    if (url.pathname === '/api/chat' && req.method === 'POST') {
+      if (!s.globalChatRulesAcceptedAt)
+        return send(res, 403, { error: 'Accepte d’abord les règles du chat pour pouvoir écrire', rules: GLOBAL_CHAT_RULES, rulesAccepted: false });
+      const text = String(b.message || b.text || '').trim().replace(/\s+/g, ' ');
+      if (text.length < 1 || text.length > 300) return send(res, 400, { error: 'Message de 1 à 300 caractères' });
+      if (/(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|fr|net|org|io|gg|xyz)\b)/i.test(text))
+        return send(res, 400, { error: 'Pas de pub ni de liens dans le chat du jeu.' });
+      const offersBefore = await getOffers();
+      /* Anti-spam simple : 2 s entre deux messages, 5 par minute,
+         pas le même message répété dans les 30 s. */
+      const nowMs = Date.now();
+      const mine = offersBefore.filter(o => o.kind === 'globalchat' && o.from_user === p.username && o.status !== 'deleted')
+        .sort((a, b2) => String(b2.created_at).localeCompare(String(a.created_at)));
+      const lastAt = mine.length ? Date.parse(mine[0].created_at) || 0 : 0;
+      if (nowMs - lastAt < 2000)
+        return send(res, 429, { error: 'Doucement ! Attends 2 secondes entre deux messages.' });
+      if (mine.filter(o => nowMs - (Date.parse(o.created_at) || 0) < 60000).length >= 5)
+        return send(res, 429, { error: 'Trop de messages : attends un peu avant de réécrire.' });
+      if (mine.some(o => nowMs - (Date.parse(o.created_at) || 0) < 30000 &&
+          String((o.payload && o.payload.text) || '').toLowerCase() === text.toLowerCase()))
+        return send(res, 429, { error: 'Message déjà envoyé à l’instant.' });
+      const chatPlayers = (await getPlayers()).map(x => x.username === p.username ? p : x);
+      const { records: chatRecords } = await syncGuilds(chatPlayers);
+      const chatRecord = s.guild ? chatRecords.get(s.guild) : null;
+      await putOffer({
+        id: crypto.randomUUID(), from_user: p.username, to_user: 'global', kind: 'globalchat',
+        payload: {
+          text, displayName: s.displayName || p.username, avatar: s.avatar || 'pikachu',
+          title: titleSummary(s), guild: s.guild || null,
+          guildMotif: chatRecord ? guildMotifById(chatRecord.payload.motif) : null
+        },
+        status: 'sent', created_at: new Date().toISOString()
+      });
+      return send(res, 200, { message: 'Message envoyé', ...(await globalChatPayload(p)) });
     }
     if (url.pathname === '/api/pvp') {
       const mode = b.mode === 'online' ? 'online' : b.mode === 'bot' ? 'bot' : null;
@@ -2478,7 +2564,7 @@ const server = http.createServer(async (req, res) => {
         const { offers, records } = await syncGuilds(players);
         await leaveGuildInternal(p, players, offers, records);
       }
-      const keep = { avatar: s.avatar, friends: s.friends, lastSeen: Date.now(), tutorialRewardClaimed: s.tutorialRewardClaimed === true, holidayGift: s.holidayGift || null, pass: s.pass, ban: s.ban || null, guildNotices: s.guildNotices || [],
+      const keep = { avatar: s.avatar, friends: s.friends, lastSeen: Date.now(), tutorialRewardClaimed: s.tutorialRewardClaimed === true, holidayGift: s.holidayGift || null, globalChatRulesAcceptedAt: s.globalChatRulesAcceptedAt || 0, pass: s.pass, ban: s.ban || null, guildNotices: s.guildNotices || [],
         ...(s.title === 'admin' ? { title: 'admin', unlockedTitles: ['none', 'debutant'] } : {}) };
       p.state = newState(); p.state.displayName = p.username;
       Object.assign(p.state, keep);
@@ -2568,6 +2654,19 @@ const server = http.createServer(async (req, res) => {
           message: `🚫 ${banDisplay} (@${banTarget.username}) ${wasBanned ? 'reste banni' : 'est banni'} du jeu ${untilLabel}.${reason ? ' Raison : ' + reason : ''}`,
           bannedPlayers: await bannedPlayersView()
         });
+      }
+      /* Modération du chat global : suppression d'un message (il reste
+         en base marqué deleted, invisible pour tout le monde). */
+      if (b.action === 'deleteGlobalChat' || b.action === 'chatDelete' || b.action === 'deleteChatMessage') {
+        const msgId = String(b.id || b.messageId || '').trim();
+        if (!msgId) return send(res, 400, { error: 'Message introuvable' });
+        const offers = await getOffers();
+        const msg = offers.find(o => o.id === msgId && o.kind === 'globalchat' && o.status !== 'deleted');
+        if (!msg) return send(res, 404, { error: 'Message introuvable ou déjà supprimé' });
+        msg.status = 'deleted';
+        msg.payload = { ...(msg.payload || {}), deleted: true, deletedBy: p.username, deletedAt: Date.now() };
+        await putOffer(msg);
+        return send(res, 200, { message: '🗑️ Message du chat global supprimé', ...(await globalChatPayload(p)) });
       }
       /* Destinataire : vide (ou son propre pseudo) = moi-même, par défaut.
          Sinon, le don est appliqué à l'état sauvegardé de ce joueur. */
