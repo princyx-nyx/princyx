@@ -718,6 +718,11 @@ body .setcard .setlogo img{width:76px;height:44px;max-width:76px;max-height:44px
 body .setcard .grow{flex:1 1 auto;min-width:0}
 body .setcard .nm{white-space:normal;overflow-wrap:normal;word-break:normal;line-height:1.25;font-weight:900}
 body .setcard .setprice{flex:none;white-space:nowrap;font-weight:900;color:var(--yellow)}
+/* Extensions sans logo TCGdex (Règne Delta, Méga-Évolution Énergie) :
+   carte phare recadrée sur l'illustration, coins arrondis. */
+body .setlogo img.setcardimg,body .setcard .setlogo img.setcardimg{object-fit:cover;object-position:50% 16%;border-radius:10px}
+.showcase-head .setlogo img.setcardimg{width:110px;height:64px;max-width:110px;object-fit:cover;object-position:50% 16%;border-radius:12px}
+.packlogo.setcardimg{object-fit:cover;object-position:50% 16%;border-radius:10px}
 </style>
 </head>
 <body>
@@ -1121,8 +1126,8 @@ function logoImgHTML(set,cls){
   if(!set)return "";
   const badge='<span class="setbadge" aria-hidden="true"'+(set.logo?" hidden":"")+'>'+setInitials(set.name)+'</span>';
   if(!set.logo)return '<span class="setlogo">'+badge+'</span>';
-  const urls=logoFallbacks(set.logo);
-  return '<span class="setlogo"><img class="'+(cls||"")+'" src="'+esc(urls[0])+'" alt="'+esc(set.name||"")+'" loading="lazy" '
+  const urls=set.logoCard?[set.logo]:logoFallbacks(set.logo);
+  return '<span class="setlogo"><img class="'+(cls||"")+(set.logoCard?" setcardimg":"")+'" src="'+esc(urls[0])+'" alt="'+esc(set.name||"")+'" loading="lazy" '
     +'data-fb="'+esc(urls.slice(1).join("|"))+'" onerror="logoFallback(this)">'+badge+'</span>';
 }
 
