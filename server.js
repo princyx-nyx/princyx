@@ -64,6 +64,20 @@ const SEASON_PTS = [1, 2, 5, 12, 30, 70, 150, 300];
 const PITY_AT = 25;
 const PRICE = 400, PRICE_TYPED = 500;
 const GRADES = [[0, 'Débutant'], [500, 'Collectionneur'], [2000, 'Chasseur de rares'], [6000, 'Expert TCG'], [15000, 'Maître collectionneur'], [40000, 'Légende Princyx']];
+/* Avatars : images de base TCGdex FR de vraies cartes portant exactement
+   ces noms dans data/catalog.json (vérifiées, image non nulle). */
+const AVATARS = [
+  { id: 'bulbizarre', name: 'Bulbizarre', image: 'https://assets.tcgdex.net/fr/sv/sv03.5/166' },
+  { id: 'dracaufeu', name: 'Dracaufeu', image: 'https://assets.tcgdex.net/fr/bw/bw8/136' },
+  { id: 'tortank', name: 'Tortank', image: 'https://assets.tcgdex.net/fr/bw/bw8/137' },
+  { id: 'pikachu', name: 'Pikachu', image: 'https://assets.tcgdex.net/fr/swsh/swsh12.5/160' },
+  { id: 'evoli', name: 'Évoli', image: 'https://assets.tcgdex.net/fr/me/me06/114' },
+  { id: 'ectoplasma', name: 'Ectoplasma', image: 'https://assets.tcgdex.net/fr/swsh/swsh11/066' },
+  { id: 'ronflex', name: 'Ronflex', image: 'https://assets.tcgdex.net/fr/swsh/swsh6/224' },
+  { id: 'mewtwo', name: 'Mewtwo', image: 'https://assets.tcgdex.net/fr/swsh/swsh12.5/059' },
+  { id: 'mew', name: 'Mew', image: 'https://assets.tcgdex.net/fr/swsh/cel25/11' },
+  { id: 'dracolosse', name: 'Dracolosse', image: 'https://assets.tcgdex.net/fr/swsh/swsh12/131' }
+];
 
 function rank(r = '') {
   r = String(r).toLowerCase();
@@ -143,8 +157,9 @@ const typeOfDay = () => TYPES[new Date().getDate() % TYPES.length];
 function newState() {
   return {
     coins: 300, packs: {}, collection: {}, wishlist: [], lastDaily: 0, streak: 0, lastDraw: 0,
-    opened: 0, team: [], guild: null, season: 0, seasonKey: monthKey(), discount: 0, event: null,
-    pity: 0, displayName: '', duelsWon: 0, duelsLost: 0, trades: 0, draws: 0, questsDone: 0,
+    opened: 0, team: [], guildTeam: [], guild: null, season: 0, seasonKey: monthKey(), discount: 0, event: null,
+    pity: 0, displayName: '', avatar: 'pikachu', friends: [], lastSeen: 0, lastPvp: 0,
+    duelsWon: 0, duelsLost: 0, trades: 0, draws: 0, questsDone: 0,
     quests: { date: dayKey(), week: weekKey(), progress: {}, weeklyProgress: 0, claimed: [] },
     achievements: [], albumRewards: {}, bestPull: null, pulls: [],
     stats: { bestRank: 0, wishesGranted: 0 }
@@ -163,6 +178,13 @@ function migrate(p) {
   if (!Array.isArray(s.achievements)) s.achievements = [];
   if (!Array.isArray(s.wishlist)) s.wishlist = [];
   if (!Array.isArray(s.team)) s.team = [];
+  s.team = [...new Set(s.team.filter(id => typeof id === 'string' && id))].slice(0, 3);
+  s.guildTeam = normalizeGuildTeam(s.guildTeam);
+  if (!AVATARS.some(a => a.id === s.avatar)) s.avatar = 'pikachu';
+  if (!Array.isArray(s.friends)) s.friends = [];
+  s.friends = [...new Set(s.friends.filter(u => typeof u === 'string' && u && u !== p.username))];
+  if (!Number.isFinite(s.lastSeen)) s.lastSeen = 0;
+  if (!Number.isFinite(s.lastPvp)) s.lastPvp = 0;
   if (!Array.isArray(s.pulls)) s.pulls = [];
   if (!s.albumRewards || typeof s.albumRewards !== 'object') s.albumRewards = {};
   if (!s.packs || typeof s.packs !== 'object') s.packs = {};
@@ -207,22 +229,87 @@ function achievementView(s) {
     done: s.achievements.includes(id), rewardCoins: coins
   }));
 }
+/* ---------- Présence, avatars, résumés publics ---------- */
+const isOnline = x => !!x && (x.state.lastSeen || 0) > 0 && Date.now() - x.state.lastSeen < 120000;
+async function touchPresence(p, force = false) {
+  const now = Date.now(), prev = p.state.lastSeen || 0;
+  p.state.lastSeen = now;
+  if (force || now - prev > 30000) await putPlayer(p);
+}
+function playerSummary(x) {
+  if (!x) return null;
+  return {
+    username: x.username, displayName: x.state.displayName || x.username,
+    avatar: x.state.avatar || 'pikachu', online: isOnline(x), lastSeen: x.state.lastSeen || 0,
+    guild: x.state.guild || null, cards: distinct(x.state), grade: grade(x.state)
+  };
+}
+const fallbackSummary = u => ({ username: u, displayName: u, avatar: 'pikachu', online: false, lastSeen: 0, guild: null, cards: 0, grade: GRADES[0][1] });
+const byOnlineThenName = (a, b) => (b.online - a.online) || String(a.displayName).localeCompare(String(b.displayName), 'fr');
+function guildChatView(offers, guild) {
+  if (!guild) return [];
+  return offers.filter(o => o.kind === 'guildchat' && o.to_user === guild)
+    .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
+    .slice(-50)
+    .map(o => ({
+      id: o.id, from_user: o.from_user, to_user: o.to_user, guild: o.to_user,
+      text: (o.payload && o.payload.text) || '', message: (o.payload && o.payload.text) || '',
+      displayName: (o.payload && o.payload.displayName) || o.from_user,
+      avatar: (o.payload && o.payload.avatar) || 'pikachu', created_at: o.created_at
+    }));
+}
+async function buildSocial(p) {
+  const [players, offers] = await Promise.all([getPlayers(), getOffers()]);
+  const byName = new Map(players.map(x => [x.username, x]));
+  const summaryOf = u => playerSummary(byName.get(u)) || fallbackSummary(u);
+  const friends = (p.state.friends || []).filter(u => byName.has(u)).map(summaryOf).sort(byOnlineThenName);
+  const pendingFriend = offers.filter(o => o.kind === 'friend' && o.status === 'pending');
+  const requestsIn = pendingFriend.filter(o => o.to_user === p.username)
+    .map(o => ({ id: o.id, from_user: o.from_user, from: summaryOf(o.from_user), created_at: o.created_at, status: o.status }));
+  const requestsOut = pendingFriend.filter(o => o.from_user === p.username)
+    .map(o => ({ id: o.id, to_user: o.to_user, to: summaryOf(o.to_user), created_at: o.created_at, status: o.status }));
+  const playersList = players.filter(x => x.username !== p.username)
+    .map(x => ({ ...playerSummary(x), isFriend: (p.state.friends || []).includes(x.username) }))
+    .sort((a, b) => (b.online - a.online) || (b.cards - a.cards) || byOnlineThenName(a, b));
+  const guild = p.state.guild || null;
+  const guildMembers = guild ? players.filter(x => x.state.guild === guild).map(playerSummary).sort(byOnlineThenName) : [];
+  return { friends, requestsIn, requestsOut, players: playersList, guildChat: guildChatView(offers, guild), guildMembers };
+}
+function enrichOffer(o, byName) {
+  const give = o.payload && o.payload.give ? publicCard(byId.get(o.payload.give)) : null;
+  const want = o.payload && o.payload.want ? publicCard(byId.get(o.payload.want)) : null;
+  return {
+    ...o,
+    from: playerSummary(byName.get(o.from_user)) || fallbackSummary(o.from_user),
+    to: playerSummary(byName.get(o.to_user)) || fallbackSummary(o.to_user),
+    giveCard: give, wantCard: want, cards: { give, want }
+  };
+}
+
 async function meta(p) {
   const s = p.state;
   const players = await getPlayers().catch(() => [p]);
   const leaderboard = players.map(x => ({
     username: x.username, displayName: x.state.displayName || x.username,
+    avatar: x.state.avatar || 'pikachu', online: isOnline(x), lastSeen: x.state.lastSeen || 0,
     score: score(x.state), season: x.state.season || 0, cards: distinct(x.state), guild: x.state.guild || null
   })).sort((a, b) => b.score - a.score).slice(0, 100);
   const seasonBoard = leaderboard.slice().sort((a, b) => b.season - a.season);
   const guildMap = {};
   for (const x of players) if (x.state.guild) {
-    if (!guildMap[x.state.guild]) guildMap[x.state.guild] = { name: x.state.guild, members: 0, leader: x.state.guildLeader === x.username ? x.username : null };
-    guildMap[x.state.guild].members++;
-    if (x.state.guildLeader === x.username) guildMap[x.state.guild].leader = x.username;
+    if (!guildMap[x.state.guild]) guildMap[x.state.guild] = { name: x.state.guild, members: 0, membersOnline: 0, leader: null, avatar: 'pikachu', online: false, lastSeen: 0 };
+    const g = guildMap[x.state.guild];
+    g.members++;
+    if (isOnline(x)) g.membersOnline++;
+    if (x.state.guildLeader === x.username || !g.leader) {
+      if (x.state.guildLeader === x.username) g.leader = x.username;
+      g.avatar = x.state.avatar || 'pikachu'; g.online = isOnline(x); g.lastSeen = x.state.lastSeen || 0;
+      if (x.state.guildLeader === x.username) g._leaderSeen = true;
+    }
   }
+  for (const g of Object.values(guildMap)) delete g._leaderSeen;
   const topPulls = players.filter(x => x.state.bestPull)
-    .map(x => ({ username: x.username, card: x.state.bestPull.card, score: x.state.bestPull.score, at: x.state.bestPull.at }))
+    .map(x => ({ username: x.username, displayName: x.state.displayName || x.username, avatar: x.state.avatar || 'pikachu', online: isOnline(x), lastSeen: x.state.lastSeen || 0, card: x.state.bestPull.card, score: x.state.bestPull.score, at: x.state.bestPull.at }))
     .sort((a, b) => b.score - a.score).slice(0, 10);
   const ends = new Date(); ends.setMonth(ends.getMonth() + 1, 1); ends.setHours(0, 0, 0, 0);
   return {
@@ -234,7 +321,8 @@ async function meta(p) {
     discountPct: (isWeekend() ? 20 : 0) + (s.discount || 0),
     priceNormal: priceFor(s, false), priceTyped: priceFor(s, true),
     counts: { distinct: distinct(s), total: totalCards(s), packs: Object.values(s.packs).reduce((a, n) => a + n, 0) },
-    albumRewards: s.albumRewards, topPulls, leaderboard, guilds: Object.values(guildMap)
+    albumRewards: s.albumRewards, topPulls, leaderboard, guilds: Object.values(guildMap), avatars: AVATARS,
+    team: s.team || [], guildTeam: s.guildTeam || []
   };
 }
 async function publicState(p, extra = {}) { return { username: p.username, state: p.state, score: score(p.state), meta: await meta(p), ...extra }; }
@@ -387,6 +475,132 @@ async function openPacks(p, packKey, qty, events) {
   return cards;
 }
 
+/* ---------- PvP (simulation serveur manche par manche) ---------- */
+const cardPower = c => (c.hp || 50) + rank(c.rarity) * 20;
+function strongestCards(state, exclude = new Set()) {
+  return Object.keys(state.collection || {})
+    .filter(id => state.collection[id] > 0 && !exclude.has(id) && byId.has(id))
+    .map(id => byId.get(id))
+    .sort((a, b) => cardPower(b) - cardPower(a));
+}
+function battleTeam(state) {
+  const seen = new Set(), team = [];
+  for (const id of state.team || []) {
+    if (team.length >= 3) break;
+    if (!seen.has(id) && state.collection[id] > 0 && byId.has(id)) { seen.add(id); team.push(byId.get(id)); }
+  }
+  if (team.length < 3) for (const c of strongestCards(state, seen)) { if (team.length >= 3) break; team.push(c); }
+  return team;
+}
+/* ---------- Sélecteur d'équipe global (PvP + guerre de guildes) ----------
+   state.team : ids de mes cartes (PvP, compat). state.guildTeam :
+   [{cardId, owner}] où owner est le username du propriétaire (GDG). */
+function normalizeGuildTeam(v) {
+  if (!Array.isArray(v)) return [];
+  const seen = new Set(), out = [];
+  for (const pick of v) {
+    if (!pick || typeof pick !== 'object') continue;
+    const cardId = typeof pick.cardId === 'string' ? pick.cardId : '';
+    const owner = typeof pick.owner === 'string' ? pick.owner : '';
+    if (!cardId || !owner) continue;
+    const key = owner + '\0' + cardId;
+    if (seen.has(key)) continue;
+    seen.add(key); out.push({ cardId, owner });
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+/* Candidats du sélecteur : une entrée par (owner, cardId) distinct,
+   même carte gardée chez plusieurs propriétaires, meilleurs d'abord. */
+function teamCandidates(p, owners) {
+  const seen = new Set(), out = [];
+  for (const owner of owners) {
+    for (const [cardId, n] of Object.entries(owner.state.collection || {})) {
+      if (!(n > 0)) continue;
+      const key = owner.username + '\0' + cardId;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const c = byId.get(cardId);
+      if (!c) continue;
+      out.push({
+        card: publicCard(c), owner: owner.username,
+        ownerName: owner.state.displayName || owner.username,
+        avatar: owner.state.avatar || 'pikachu',
+        mine: owner.username === p.username, power: cardPower(c)
+      });
+    }
+  }
+  out.sort((a, b) => (b.power - a.power) || (b.card.rank - a.card.rank) ||
+    ((b.card.hp || 0) - (a.card.hp || 0)) ||
+    a.card.name.localeCompare(b.card.name, 'fr') ||
+    a.ownerName.localeCompare(b.ownerName, 'fr'));
+  return out.slice(0, 900);
+}
+/* Équipe actuelle du mode, revalidée (propriétaire toujours membre de
+   la guilde et carte toujours possédée), sans modifier l'état. */
+function validatedSelected(p, mode, members) {
+  if (mode === 'pvp')
+    return [...new Set(p.state.team || [])]
+      .filter(id => p.state.collection[id] > 0 && byId.has(id))
+      .slice(0, 3).map(cardId => ({ cardId, owner: p.username }));
+  const byName = new Map((members || []).map(x => [x.username, x]));
+  const out = [];
+  for (const pick of normalizeGuildTeam(p.state.guildTeam)) {
+    const owner = byName.get(pick.owner);
+    if (!owner || !(owner.state.collection[pick.cardId] > 0) || !byId.has(pick.cardId)) continue;
+    out.push(pick);
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+const WEAK = {
+  'Feu': ['Plante', 'Métal'], 'Eau': ['Feu'], 'Plante': ['Eau'], 'Électrique': ['Eau'],
+  'Psy': ['Combat'], 'Combat': ['Incolore', 'Obscurité', 'Métal'], 'Obscurité': ['Psy'],
+  'Métal': ['Fée'], 'Dragon': ['Dragon'], 'Fée': ['Dragon', 'Combat', 'Obscurité'], 'Incolore': []
+};
+function botTeam(myTeam) {
+  const target = myTeam.reduce((a, c) => a + cardPower(c), 0) / Math.max(1, myTeam.length);
+  const pool = CARDS.filter(c => c.hp && c.image && (c.types || []).length);
+  let near = pool.filter(c => cardPower(c) >= target * 0.65 && cardPower(c) <= target * 1.35);
+  if (near.length < 30) near = pool.slice().sort((a, b) => Math.abs(cardPower(a) - target) - Math.abs(cardPower(b) - target)).slice(0, 200);
+  const team = [], used = new Set();
+  while (team.length < 3 && near.length) {
+    const c = pick(near);
+    if (!used.has(c.id)) { used.add(c.id); team.push(c); }
+  }
+  return team;
+}
+function simulateBattle(myCards, oppCards, myName, oppName) {
+  const mk = cards => cards.map(c => ({ card: c, maxHp: c.hp || 60, hp: c.hp || 60 }));
+  const mine = mk(myCards), opp = mk(oppCards), log = [];
+  let i = 0, j = 0, round = 1;
+  const dmg = (att, def) => {
+    let d = 18 + rank(att.card.rarity) * 7 + (att.card.hp || 60) / 12 + Math.random() * 12;
+    const weak = (att.card.types || []).some(t => (WEAK[t] || []).some(w => (def.card.types || []).includes(w)));
+    if (weak) d *= 1.35;
+    return { amount: Math.max(5, Math.round(d)), weak };
+  };
+  while (i < mine.length && j < opp.length) {
+    const a = mine[i], b = opp[j];
+    log.push(`⚔️ Manche ${round} : ${a.card.name} (${a.hp} PV, ${myName}) contre ${b.card.name} (${b.hp} PV, ${oppName})`);
+    let myTurn = Math.random() < 0.5, guard = 0;
+    while (a.hp > 0 && b.hp > 0 && guard++ < 60) {
+      const att = myTurn ? a : b, def = myTurn ? b : a;
+      const { amount, weak } = dmg(att, def);
+      def.hp = Math.max(0, def.hp - amount);
+      log.push(`💥 ${att.card.name} attaque ${def.card.name} : −${amount} PV${weak ? ' (faiblesse de type !)' : ''} — il reste ${def.hp} PV à ${def.card.name}.`);
+      myTurn = !myTurn;
+    }
+    if (a.hp <= 0 && b.hp <= 0) { log.push('🤝 Double K.O. !'); i++; j++; }
+    else if (b.hp <= 0) { log.push(`🏆 ${a.card.name} remporte la manche ${round} !`); j++; }
+    else { log.push(`🏆 ${b.card.name} remporte la manche ${round} !`); i++; }
+    round++;
+  }
+  const win = j >= opp.length && i < mine.length ? true : i >= mine.length && j < opp.length ? false : mine.reduce((x, f) => x + f.hp, 0) >= opp.reduce((x, f) => x + f.hp, 0);
+  log.push(win ? `🎉 Victoire de ${myName} !` : `😖 Victoire de ${oppName}.`);
+  return { win, log };
+}
+
 /* ---------- HTTP ---------- */
 function send(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(obj)); }
 async function body(req) { let s = ''; for await (const c of req) { s += c; if (s.length > 1e6) throw new Error('Requête trop grande'); } return s ? JSON.parse(s) : {}; }
@@ -417,7 +631,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/leaderboard') {
       const ps = await getPlayers();
-      return send(res, 200, { players: ps.map(x => ({ username: x.username, score: score(x.state), season: x.state.season || 0, cards: distinct(x.state), guild: x.state.guild || null })).sort((a, b) => b.score - a.score).slice(0, 100) });
+      return send(res, 200, { players: ps.map(x => ({ username: x.username, displayName: x.state.displayName || x.username, avatar: x.state.avatar || 'pikachu', online: isOnline(x), lastSeen: x.state.lastSeen || 0, score: score(x.state), season: x.state.season || 0, cards: distinct(x.state), guild: x.state.guild || null })).sort((a, b) => b.score - a.score).slice(0, 100) });
     }
     const b = req.method === 'POST' ? await body(req) : {};
     if (url.pathname === '/api/cards-by-ids') {
@@ -437,20 +651,148 @@ const server = http.createServer(async (req, res) => {
       const salt = crypto.randomBytes(16).toString('hex');
       const p = { username: u, salt, pass_hash: hash(b.password, salt), state: newState() };
       p.state.displayName = u;
+      p.state.lastSeen = Date.now();
       await putPlayer(p);
       return send(res, 200, { token: mkToken(u), ...(await publicState(p)) });
     }
     if (url.pathname === '/api/login') {
       const p = await getPlayer(String(b.username || '').trim());
       if (!p || hash(String(b.password || ''), p.salt) !== p.pass_hash) return send(res, 401, { error: 'Identifiants incorrects' });
+      await touchPresence(p, true);
       return send(res, 200, { token: mkToken(p.username), ...(await publicState(p)) });
     }
     const p = await auth(req);
     if (!p) return send(res, 401, { error: 'Connecte-toi' });
+    await touchPresence(p);
     const s = p.state, events = [];
     const done = async (extra = {}) => { await putPlayer(p); return send(res, 200, await publicState(p, { events, ...extra })); };
 
     if (url.pathname === '/api/me') return send(res, 200, await publicState(p));
+    if (url.pathname === '/api/avatar') {
+      const av = AVATARS.find(a => a.id === String(b.avatar || ''));
+      if (!av) return send(res, 400, { error: 'Avatar inconnu' });
+      s.avatar = av.id;
+      return done({ message: `Avatar ${av.name} choisi !` });
+    }
+    if (url.pathname === '/api/social') return send(res, 200, await buildSocial(p));
+    if (url.pathname === '/api/friend') {
+      const action = String(b.action || '');
+      if (action === 'request') {
+        const to = await getPlayer(String(b.username || '').trim());
+        if (!to) return send(res, 404, { error: 'Joueur introuvable' });
+        if (to.username === p.username) return send(res, 400, { error: 'Tu ne peux pas t’ajouter toi-même' });
+        if ((s.friends || []).includes(to.username)) return send(res, 409, { error: 'Vous êtes déjà amis' });
+        const offers = await getOffers();
+        if (offers.some(o => o.kind === 'friend' && o.status === 'pending' &&
+          ((o.from_user === p.username && o.to_user === to.username) || (o.from_user === to.username && o.to_user === p.username))))
+          return send(res, 409, { error: 'Une demande d’ami est déjà en attente entre vous' });
+        await putOffer({ id: crypto.randomUUID(), from_user: p.username, to_user: to.username, kind: 'friend', payload: {}, status: 'pending', created_at: new Date().toISOString() });
+        await putPlayer(p);
+        return done({ message: `Demande d’ami envoyée à ${to.state.displayName || to.username} !`, social: await buildSocial(p) });
+      }
+      if (action === 'accept' || action === 'refuse') {
+        const offers = await getOffers();
+        const o = offers.find(x => x.kind === 'friend' && x.status === 'pending' && x.to_user === p.username &&
+          (b.id ? x.id === b.id : x.from_user === String(b.username || '').trim()));
+        if (!o) return send(res, 400, { error: 'Demande d’ami invalide' });
+        const from = await getPlayer(o.from_user);
+        if (action === 'accept') {
+          if (!from) return send(res, 404, { error: 'Joueur introuvable' });
+          if (!s.friends.includes(from.username)) s.friends.push(from.username);
+          if (!from.state.friends.includes(p.username)) from.state.friends.push(p.username);
+          await putPlayer(from);
+          o.status = 'accepted';
+        } else o.status = 'refused';
+        await putOffer(o);
+        await putPlayer(p);
+        return done({ message: action === 'accept' ? `🤝 ${from ? (from.state.displayName || from.username) : o.from_user} est maintenant ton ami !` : 'Demande refusée', social: await buildSocial(p) });
+      }
+      if (action === 'remove') {
+        const other = await getPlayer(String(b.username || '').trim());
+        if (!other) return send(res, 404, { error: 'Joueur introuvable' });
+        if (!(s.friends || []).includes(other.username)) return send(res, 400, { error: 'Ce joueur n’est pas dans tes amis' });
+        s.friends = s.friends.filter(u => u !== other.username);
+        other.state.friends = (other.state.friends || []).filter(u => u !== p.username);
+        await putPlayer(other);
+        await putPlayer(p);
+        return done({ message: `${other.state.displayName || other.username} retiré de tes amis`, social: await buildSocial(p) });
+      }
+      return send(res, 400, { error: 'Action ami inconnue' });
+    }
+    if (url.pathname === '/api/player') {
+      const target = await getPlayer(String(url.searchParams.get('username') || '').trim());
+      if (!target) return send(res, 404, { error: 'Joueur introuvable' });
+      const ts = target.state;
+      const collection = Object.entries(ts.collection || {})
+        .filter(([id, n]) => n > 0 && byId.has(id))
+        .map(([id, n]) => ({ card: byId.get(id), count: n }))
+        .sort((a, b2) => (rank(b2.card.rarity) - rank(a.card.rarity)) || ((b2.card.hp || 0) - (a.card.hp || 0)) || a.card.name.localeCompare(b2.card.name, 'fr'))
+        .slice(0, 600)
+        .map(({ card, count }) => ({ ...publicCard(card), count }));
+      const offers = await getOffers();
+      const pending = offers.find(o => o.kind === 'friend' && o.status === 'pending' &&
+        ((o.from_user === p.username && o.to_user === target.username) || (o.from_user === target.username && o.to_user === p.username)));
+      return send(res, 200, { player: {
+        username: target.username, displayName: ts.displayName || target.username,
+        avatar: ts.avatar || 'pikachu', online: isOnline(target), lastSeen: ts.lastSeen || 0,
+        grade: grade(ts), score: score(ts), season: ts.season || 0,
+        cards: distinct(ts), total: totalCards(ts), guild: ts.guild || null,
+        bestPull: ts.bestPull || null,
+        wishlist: (ts.wishlist || []).filter(id => byId.has(id)).map(id => publicCard(byId.get(id))),
+        collection,
+        team: [...new Set(ts.team || [])].filter(id => ts.collection[id] > 0 && byId.has(id)).slice(0, 3).map(id => publicCard(byId.get(id))),
+        isFriend: (s.friends || []).includes(target.username),
+        friendPending: pending ? (pending.from_user === p.username ? 'out' : 'in') : null,
+        duelsWon: ts.duelsWon || 0, duelsLost: ts.duelsLost || 0
+      } });
+    }
+    if (url.pathname === '/api/guild/chat') {
+      const text = String(b.message || '').trim();
+      if (!s.guild) return send(res, 400, { error: 'Rejoins une guilde pour discuter' });
+      if (text.length < 1 || text.length > 300) return send(res, 400, { error: 'Message de 1 à 300 caractères' });
+      await putOffer({ id: crypto.randomUUID(), from_user: p.username, to_user: s.guild, kind: 'guildchat', payload: { text, displayName: s.displayName || p.username, avatar: s.avatar || 'pikachu' }, status: 'sent', created_at: new Date().toISOString() });
+      const offers = await getOffers();
+      return done({ message: 'Message envoyé dans le chat de guilde', guildChat: guildChatView(offers, s.guild) });
+    }
+    if (url.pathname === '/api/pvp') {
+      const mode = b.mode === 'online' ? 'online' : b.mode === 'bot' ? 'bot' : null;
+      if (!mode) return send(res, 400, { error: 'Mode PvP inconnu (bot ou online)' });
+      const now = Date.now();
+      if (now - (s.lastPvp || 0) < 20000)
+        return send(res, 429, { error: `Attends encore ${Math.ceil((20000 - (now - s.lastPvp)) / 1000)} s avant le prochain duel récompensé` });
+      const myTeam = battleTeam(s);
+      if (!myTeam.length) return send(res, 400, { error: 'Il te faut au moins une carte pour combattre : ouvre un booster !' });
+      let oppTeam, opponent, message;
+      if (mode === 'bot') {
+        const names = ['Dresseur Léo', 'Dresseuse Mia', 'Dresseur Hugo', 'Dresseuse Jade', 'Dresseur Noah', 'Dresseuse Lina'];
+        const name = pick(names);
+        oppTeam = botTeam(myTeam);
+        opponent = { username: null, displayName: name, avatar: pick(AVATARS).id, online: false, botSubstitute: false };
+        message = `🤖 Duel contre ${name} (IA) !`;
+      } else {
+        const opp = await getPlayer(String(b.opponent || '').trim());
+        if (!b.opponent) return send(res, 400, { error: 'Choisis un adversaire' });
+        if (!opp) return send(res, 404, { error: 'Joueur introuvable' });
+        if (opp.username === p.username) return send(res, 400, { error: 'Choisis un autre joueur' });
+        oppTeam = battleTeam(opp.state);
+        if (!oppTeam.length) return send(res, 400, { error: 'Cet adversaire n’a pas encore de cartes' });
+        const online = isOnline(opp);
+        opponent = { username: opp.username, displayName: opp.state.displayName || opp.username, avatar: opp.state.avatar || 'pikachu', online, botSubstitute: !online };
+        message = online
+          ? `⚔️ Duel contre ${opponent.displayName} (en ligne) !`
+          : `🤖 ${opponent.displayName} est hors ligne : un bot joue à sa place avec son équipe.`;
+      }
+      if (!oppTeam.length) return send(res, 400, { error: 'Adversaire sans équipe' });
+      const { win, log } = simulateBattle(myTeam, oppTeam, s.displayName || p.username, opponent.displayName);
+      s.lastPvp = now;
+      const reward = win ? { coins: 200, season: 25 } : { coins: 50, season: 5 };
+      s.coins += reward.coins; s.season += reward.season;
+      if (win) { s.duelsWon = (s.duelsWon || 0) + 1; progress(p, 'duel', 1, events); }
+      else s.duelsLost = (s.duelsLost || 0) + 1;
+      checkAchievements(p, events);
+      message += win ? ` Victoire : +${reward.coins} pièces, +${reward.season} pts de saison !` : ` Défaite : +${reward.coins} pièces, +${reward.season} pts de saison.`;
+      return done({ message, battle: { mode, opponent, win, log, myTeam: myTeam.map(publicCard), oppTeam: oppTeam.map(publicCard), reward } });
+    }
     if (url.pathname === '/api/album') {
       const setId = url.searchParams.get('set') || SETS[0].id;
       const cards = await ensureSet(setId);
@@ -537,7 +879,59 @@ const server = http.createServer(async (req, res) => {
       s.wishlist = s.wishlist.includes(id) ? s.wishlist.filter(x => x !== id) : [...s.wishlist, id].slice(0, 25);
       return done({ message: s.wishlist.includes(id) ? '💫 Ajoutée à tes souhaits' : 'Retirée de tes souhaits' });
     }
+    if (url.pathname === '/api/team-pool') {
+      const mode = url.searchParams.get('mode') || 'pvp';
+      if (mode !== 'pvp' && mode !== 'gdg') return send(res, 400, { error: 'Mode d’équipe inconnu (pvp ou gdg)' });
+      if (mode === 'pvp')
+        return send(res, 200, { mode, guild: s.guild || null, candidates: teamCandidates(p, [p]), selected: validatedSelected(p, 'pvp') });
+      if (!s.guild) return send(res, 400, { error: 'Rejoins une guilde pour choisir ton équipe de guerre de guildes' });
+      let members = (await getPlayers()).filter(x => x.state.guild === s.guild);
+      members = members.map(x => x.username === p.username ? p : x);
+      if (!members.some(x => x.username === p.username)) members.push(p);
+      return send(res, 200, { mode, guild: s.guild, candidates: teamCandidates(p, members), selected: validatedSelected(p, 'gdg', members) });
+    }
     if (url.pathname === '/api/team') {
+      // Nouveau format du sélecteur global : {mode:'pvp'|'gdg', picks:[{cardId,owner}]}
+      if (b.mode !== undefined || b.picks !== undefined) {
+        const mode = b.mode;
+        if (mode !== 'pvp' && mode !== 'gdg') return send(res, 400, { error: 'Mode d’équipe inconnu (pvp ou gdg)' });
+        if (!Array.isArray(b.picks)) return send(res, 400, { error: 'Équipe invalide : picks doit être un tableau' });
+        if (b.picks.length > 3) return send(res, 400, { error: 'Équipe de 3 cartes maximum' });
+        const picks = [];
+        const seen = new Set();
+        for (const raw of b.picks) {
+          if (!raw || typeof raw !== 'object' || typeof raw.cardId !== 'string' || !raw.cardId)
+            return send(res, 400, { error: 'Équipe invalide : chaque carte doit avoir un cardId' });
+          const owner = typeof raw.owner === 'string' && raw.owner ? raw.owner : p.username;
+          const key = owner + '\0' + raw.cardId;
+          if (seen.has(key)) return send(res, 400, { error: 'Carte en double dans l’équipe' });
+          seen.add(key);
+          picks.push({ cardId: raw.cardId, owner });
+        }
+        if (mode === 'pvp') {
+          for (const pick of picks) {
+            if (pick.owner !== p.username) return send(res, 400, { error: 'En PvP, tu ne peux choisir que tes propres cartes' });
+            if (!byId.has(pick.cardId) || !(s.collection[pick.cardId] > 0))
+              return send(res, 400, { error: 'Tu ne possèdes pas une des cartes choisies' });
+          }
+          s.team = picks.map(x => x.cardId);
+          return done({ message: '⚔️ Équipe PvP mise à jour' });
+        }
+        if (!s.guild) return send(res, 400, { error: 'Rejoins une guilde pour choisir ton équipe de guerre de guildes' });
+        let members = (await getPlayers()).filter(x => x.state.guild === s.guild);
+        members = members.map(x => x.username === p.username ? p : x);
+        if (!members.some(x => x.username === p.username)) members.push(p);
+        const byName = new Map(members.map(x => [x.username, x]));
+        for (const pick of picks) {
+          const owner = byName.get(pick.owner);
+          if (!owner) return send(res, 400, { error: 'En guerre de guildes, les cartes doivent appartenir à un membre de ta guilde' });
+          if (!byId.has(pick.cardId) || !(owner.state.collection[pick.cardId] > 0))
+            return send(res, 400, { error: 'Un membre de ta guilde ne possède pas une des cartes choisies' });
+        }
+        s.guildTeam = picks;
+        return done({ message: '🏰 Équipe de guerre de guildes mise à jour' });
+      }
+      // Ancien format, inchangé : {cardIds}
       s.team = (Array.isArray(b.cardIds) ? b.cardIds : []).filter(id => s.collection[id] > 0).slice(0, 3);
       return done({ message: '⚔️ Équipe mise à jour' });
     }
@@ -549,7 +943,7 @@ const server = http.createServer(async (req, res) => {
         const players = await getPlayers();
         if (players.some(x => x.state.guild === name)) return send(res, 409, { error: 'Cette guilde existe déjà' });
         if (s.coins < 50000) return send(res, 400, { error: 'Création de guilde : 50 000 pièces' });
-        s.coins -= 50000; s.guild = name; s.guildLeader = p.username;
+        s.coins -= 50000; s.guild = name; s.guildLeader = p.username; s.guildTeam = [];
         return done({ message: `🏰 Guilde « ${name} » créée, tu en es le chef !` });
       }
       if (b.action === 'join') {
@@ -557,27 +951,39 @@ const server = http.createServer(async (req, res) => {
         const players = await getPlayers();
         if (!players.some(x => x.state.guild === name)) return send(res, 404, { error: 'Guilde introuvable' });
         if (s.coins < 2000) return send(res, 400, { error: 'Entrée dans une guilde : 2 000 pièces' });
-        s.coins -= 2000; s.guild = name; s.guildLeader = null;
+        s.coins -= 2000; s.guild = name; s.guildLeader = null; s.guildTeam = [];
         return done({ message: `🏰 Tu as rejoint « ${name} » !` });
       }
-      if (b.action === 'leave') { s.guild = null; s.guildLeader = null; return done({ message: 'Tu as quitté ta guilde' }); }
+      if (b.action === 'leave') { s.guild = null; s.guildLeader = null; s.guildTeam = []; return done({ message: 'Tu as quitté ta guilde' }); }
       return send(res, 400, { error: 'Action de guilde inconnue' });
     }
     if (url.pathname === '/api/guilds') {
       const m = await meta(p); return send(res, 200, { guilds: m.guilds });
     }
     if (url.pathname === '/api/offers' && req.method === 'GET') {
-      const a = await getOffers();
-      return send(res, 200, { offers: a.filter(o => o.from_user === p.username || o.to_user === p.username).slice(0, 50) });
+      const [a, players] = await Promise.all([getOffers(), getPlayers()]);
+      const byName = new Map(players.map(x => [x.username, x]));
+      return send(res, 200, { offers: a.filter(o => (o.kind === 'trade' || o.kind === 'duel' || !o.kind) && (o.from_user === p.username || o.to_user === p.username)).slice(0, 50).map(o => enrichOffer(o, byName)) });
     }
     if (url.pathname === '/api/offer') {
       const to = await getPlayer(String(b.to || '').trim());
       if (!to) return send(res, 404, { error: 'Joueur introuvable' });
       if (to.username === p.username) return send(res, 400, { error: 'Choisis un autre joueur' });
-      if (b.kind === 'trade' && !(s.collection[b.give] > 0)) return send(res, 400, { error: 'Tu ne possèdes pas cette carte' });
-      const o = { id: crypto.randomUUID(), from_user: p.username, to_user: to.username, kind: b.kind === 'duel' ? 'duel' : 'trade', payload: { give: b.give || null, want: b.want || null }, status: 'pending', created_at: new Date().toISOString() };
+      const kind = b.kind === 'duel' ? 'duel' : 'trade';
+      if (kind === 'trade') {
+        if (!b.give || !(s.collection[b.give] > 0)) return send(res, 400, { error: 'Tu ne possèdes pas la carte proposée' });
+        if (!b.want) return send(res, 400, { error: 'Choisis la carte que tu veux recevoir' });
+        if (b.give === b.want) return send(res, 400, { error: 'Choisis deux cartes différentes' });
+        if (!(to.state.collection[b.want] > 0)) return send(res, 400, { error: 'Ce joueur ne possède pas la carte demandée' });
+        const existing = await getOffers();
+        if (existing.some(o => o.kind === 'trade' && o.status === 'pending' && o.from_user === p.username && o.to_user === to.username &&
+          o.payload && o.payload.give === b.give && o.payload.want === b.want))
+          return send(res, 409, { error: 'Cette proposition d’échange est déjà en attente' });
+      }
+      const o = { id: crypto.randomUUID(), from_user: p.username, to_user: to.username, kind, payload: { give: b.give || null, want: b.want || null }, status: 'pending', created_at: new Date().toISOString() };
       await putOffer(o);
-      return done({ offer: o, message: o.kind === 'duel' ? '⚔️ Défi envoyé !' : '🔁 Proposition d’échange envoyée !' });
+      const byName = new Map([[p.username, p], [to.username, to]]);
+      return done({ offer: enrichOffer(o, byName), message: o.kind === 'duel' ? '⚔️ Défi envoyé !' : '🔁 Proposition d’échange envoyée !' });
     }
     if (url.pathname === '/api/offer/respond') {
       const a = await getOffers();
@@ -617,7 +1023,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/reset') {
       if (hash(String(b.password || ''), p.salt) !== p.pass_hash) return send(res, 403, { error: 'Mot de passe incorrect' });
+      const keep = { avatar: s.avatar, friends: s.friends, lastSeen: Date.now() };
       p.state = newState(); p.state.displayName = p.username;
+      Object.assign(p.state, keep);
       return done({ message: 'Compte réinitialisé, nouvelle partie !' });
     }
     if (url.pathname === '/api/admin/verify') {
