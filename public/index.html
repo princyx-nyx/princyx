@@ -184,6 +184,31 @@ label.f{display:block;font-weight:800;margin:12px 0 6px;color:var(--muted);font-
 .price{font-size:1.5rem;font-weight:900;color:var(--yellow)}
 .strike{text-decoration:line-through;color:var(--faint);font-weight:700}
 .offbadge{background:#e83a52;color:#fff;font-weight:900;border-radius:999px;padding:3px 10px;font-size:.85rem}
+/* ---------- Pass de saison ---------- */
+.passhero{background:linear-gradient(120deg,#5c1608,#a32c0d 48%,#e85d04 78%,#ff9d05);border-color:rgba(255,203,5,.75)}
+.passhero::after{content:"🔥"}
+.passgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+body.view-mobile .passgrid{grid-template-columns:1fr}
+@media(max-width:560px){.passgrid{grid-template-columns:1fr}}
+.passlevel{background:rgba(0,0,0,.24);border:1.5px solid var(--line);border-radius:16px;padding:12px}
+.passlevel.reached{border-color:rgba(255,157,5,.8);box-shadow:0 0 14px rgba(255,122,0,.28)}
+.passlevel .plv{display:flex;align-items:center;gap:9px;font-weight:900;font-size:1.05rem;margin-bottom:9px}
+.passlevel .plv .num{background:linear-gradient(180deg,#ff9d05,#e85d04);color:#fff;border-radius:999px;
+  min-width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;padding:0 8px;
+  box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.passreward{border:1px solid var(--line);border-radius:13px;padding:10px;margin-top:8px;background:rgba(255,255,255,.045)}
+.passreward.premium{border-color:rgba(255,203,5,.55);background:linear-gradient(160deg,rgba(255,157,5,.14),rgba(255,92,168,.08))}
+.passreward.claimed{opacity:.72;border-color:rgba(46,230,168,.55)}
+.passreward .rt{font-weight:900;font-size:.82rem;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
+.passreward.premium .rt{color:var(--yellow)}
+.passreward .rl{font-weight:800;line-height:1.4;margin:4px 0 8px}
+.passreward img.passcard{width:104px;aspect-ratio:63/88;object-fit:contain;display:block;margin:6px auto;border-radius:9px;
+  filter:drop-shadow(0 6px 14px rgba(0,0,0,.55))}
+.passquest .diff{font-weight:900;font-size:.78rem;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.passquest .diff.Facile{background:rgba(46,230,168,.2);color:var(--green)}
+.passquest .diff.Moyenne{background:rgba(255,203,5,.2);color:var(--yellow)}
+.passquest .diff.Difficile{background:rgba(255,90,110,.22);color:#ff8a9a}
+
 /* ---------- Toasts ---------- */
 #toasts{position:fixed;top:70px;right:12px;z-index:200;display:flex;flex-direction:column;gap:9px;
   width:min(350px,calc(100vw - 24px));pointer-events:none}
@@ -828,6 +853,7 @@ body.boot-lock{overflow:hidden}
   <section data-page="arena" id="page-arena" class="hidden"></section>
   <section data-page="friends" id="page-friends" class="hidden"></section>
   <section data-page="quests" id="page-quests" class="hidden"></section>
+  <section data-page="pass" id="page-pass" class="hidden"></section>
   <section data-page="profile" id="page-profile" class="hidden"></section>
   <section data-page="settings" id="page-settings" class="hidden"></section>
 </main>
@@ -956,6 +982,9 @@ function normalizeState(){
   m.albumRewards=m.albumRewards||{};
   m.avatars=Array.isArray(m.avatars)?m.avatars:[];
   m.titles=Array.isArray(m.titles)?m.titles:[];
+  m.pass=(m.pass&&typeof m.pass==="object")?m.pass:null;
+  if(m.pass){m.pass.quests=Array.isArray(m.pass.quests)?m.pass.quests:[];
+    m.pass.levels=Array.isArray(m.pass.levels)?m.pass.levels:[];}
   s.avatar=s.avatar||"";
   s.title=s.title||"debutant";
 }
@@ -1323,6 +1352,7 @@ const PAGES=[
   {id:"arena",icon:"swords",label:"Arène"},
   {id:"friends",icon:"users",label:"Amis"},
   {id:"quests",icon:"target",label:"Quêtes"},
+  {id:"pass",icon:"flame",label:"Pass de saison"},
   {id:"profile",icon:"user",label:"Profil"},
   {id:"settings",icon:"gear",label:"Paramètres"}
 ];
@@ -1332,6 +1362,11 @@ function menuBadge(id){
   if(id==="arena")return pendingOffersCount();
   if(id==="home"){const at=M().dailyAvailableAt;return (!at||at<=Date.now())?1:0;}
   if(id==="quests")return unseenDoneQuests();
+  if(id==="pass"&&M().pass){
+    const p=M().pass;
+    return p.quests.filter(q=>q.claimable).length
+      +p.levels.reduce((a,l)=>a+(l.free&&l.free.claimable?1:0)+(l.premium&&l.premium.claimable?1:0),0);
+  }
   return 0;
 }
 function renderMenu(){
@@ -1354,7 +1389,7 @@ function renderMenu(){
       const n=menuBadge(pg.id);
       return '<button class="menu-item'+(currentPage===pg.id?" on":"")+'" data-act="go" data-page="'+pg.id+'">'
         +(IC[pg.icon]||"")+'<span class="grow">'+pg.label+'</span>'
-        +(n?'<span class="menu-badge'+(pg.id==="home"||pg.id==="quests"?" gold":"")+'">'+(n>99?"99":n)+'</span>':"")
+        +(n?'<span class="menu-badge'+(pg.id==="home"||pg.id==="quests"||pg.id==="pass"?" gold":"")+'">'+(n>99?"99":n)+'</span>':"")
         +'</button>';
     }).join("")
     +'<p class="small faint" style="margin:14px 4px 0;line-height:1.5">Princyx — fangame non officiel et gratuit.</p>';
@@ -1391,7 +1426,7 @@ function renderAll(){
   if(!me)return;
   renderHeader();renderMenu();
   renderHome();renderShop();renderCollectionPage();renderArena();
-  renderFriends();renderQuests();renderProfile();renderSettings();
+  renderFriends();renderQuests();renderPass();renderProfile();renderSettings();
   observeLazy(document);
 }
 
@@ -3189,6 +3224,87 @@ function renderQuests(){
   $("page-quests").innerHTML=h;
 }
 
+/* ---------------- Pass de saison Feu ---------------- */
+function passRewardHTML(level,track,r){
+  if(!r)return "";
+  const premium=track==="premium";
+  let btn;
+  if(r.claimed)btn='<button class="btn green small" disabled>✅ Réclamé</button>';
+  else if(r.claimable)btn='<button class="btn small" data-act="pass-claim" data-level="'+level+'" data-track="'+track+'">🎁 Réclamer</button>';
+  else if(r.locked&&r.reached)btn='<button class="btn alt small" data-act="pass-buy">🔒 Pass premium requis</button>';
+  else if(r.locked)btn='<span class="small muted">🔒 Premium · niveau '+level+'</span>';
+  else btn='<span class="small muted">Niveau '+level+' requis</span>';
+  return '<div class="passreward'+(premium?" premium":"")+(r.claimed?" claimed":"")+'">'
+    +'<div class="rt">'+(premium?"🔥 Premium":"🎁 Gratuit")+'</div>'
+    +(r.card&&r.card.image?'<img class="passcard" src="'+esc(r.card.image)+'/low.webp" alt="'+esc(r.card.name||"")+'" loading="lazy" onerror="this.remove()">':"")
+    +'<div class="rl">'+esc(r.label||"Récompense")+'</div>'
+    +btn+'</div>';
+}
+function renderPass(){
+  const el=$("page-pass");if(!el||!me)return;
+  const p=M().pass;
+  if(!p){el.innerHTML='<div class="hero passhero"><h1>🔥 Pass de saison</h1><p>Le pass arrive très bientôt.</p></div>';return;}
+  const season=p.season||{};
+  const pct=p.level>=p.maxLevel?100:clamp(Math.round(100*(p.pointsInLevel||0)/(p.pointsPerLevel||100)),0,100);
+  const claimableQuests=p.quests.filter(q=>q.claimable).length;
+  const claimableRewards=p.levels.reduce((a,l)=>a+(l.free.claimable?1:0)+(l.premium.claimable?1:0),0);
+  let h='<div class="hero passhero"><h1>🔥 '+esc(season.name||"Pass de saison")+'</h1>'
+    +'<p>50 niveaux, 1 niveau = 100 points. Chaque quête de pass terminée et réclamée rapporte <b>+100 points</b>. '
+    +'Première récompense premium : <b>Salamèche Illustration rare</b>, niveau 50 : <b>Dracaufeu-ex Hyper rare</b> !</p>'
+    +'<div class="chiprow">'
+    +'<span class="chip">📅 Du '+esc(fmtDate(season.startAt))+' au '+esc(fmtDate((season.endAt||0)-1))+'</span>'
+    +(season.endAt?'<span class="chip gold">⏳ Encore <span class="countdown" data-until="'+season.endAt+'">'+fmtCountdown(season.endAt)+'</span></span>':"")
+    +(season.temporary?'<span class="chip">Premier pass temporaire, ensuite du 1er à la fin de chaque mois</span>':"")
+    +'</div></div>';
+  h+='<div class="panel"><h2>⭐ Ton niveau : '+fmt(p.level)+' / '+fmt(p.maxLevel)+'</h2>'
+    +'<div class="progress gold" style="margin:8px 0"><i style="width:'+pct+'%"></i></div>'
+    +'<p class="muted" style="margin:0"><b class="yellow">'+fmt(p.points)+' points</b>'
+    +(p.level>=p.maxLevel?' — niveau maximum atteint, bravo ! 🎉'
+      :' · encore '+fmt((p.pointsPerLevel||100)-(p.pointsInLevel||0))+' points pour le niveau '+(p.level+1))
+    +'</p>'
+    +(claimableQuests||claimableRewards
+      ?'<p><b class="yellow">🎁 À réclamer : '+fmt(claimableQuests)+' quête(s) et '+fmt(claimableRewards)+' récompense(s) !</b></p>':"")
+    +(p.premium
+      ?'<p><b class="green">🔥 Pass premium actif</b> — toutes les récompenses premium atteintes sont réclamables.</p>'
+      :'<div class="btnrow"><button class="btn" data-act="pass-buy">🔥 Acheter le Pass premium — '+fmt(p.price)+' pièces</button></div>'
+       +'<p class="small muted">Tu as '+fmt(S().coins)+' pièces. Le premium débloque les 50 récompenses premium : '
+       +'Salamèche AR, titres feu, boosters rares, Dracaufeu-ex Hyper rare au niveau 50. '
+       +'Les récompenses des niveaux déjà atteints deviennent réclamables tout de suite.</p>')
+    +'</div>';
+  h+='<div class="panel"><h2>🎯 Quêtes du pass ('+fmt(p.quests.length)+')</h2>'
+    +'<p class="muted">15 quêtes au lancement, puis <b>20 nouvelles chaque dimanche à 9 h</b>.'
+    +(p.nextBatchAt?' Prochaines quêtes dans <span class="countdown" data-until="'+p.nextBatchAt+'">'+fmtCountdown(p.nextBatchAt)+'</span>.':"")
+    +'</p>';
+  if(p.quests.length){
+    h+=p.quests.map(q=>{
+      const qp=q.target?clamp(Math.round(100*(q.progress||0)/q.target),0,100):0;
+      return '<div class="quest passquest'+(q.claimed?" done":"")+'">'
+        +'<span style="font-size:1.35rem">'+(q.claimed?"✅":q.claimable?"🎁":"🔥")+'</span>'
+        +'<div class="grow"><b>'+esc(q.label)+'</b> <span class="diff '+esc(q.difficulty||"")+'">'+esc(q.difficulty||"")+'</span>'
+        +'<div class="progress gold" style="margin:6px 0 4px"><i style="width:'+qp+'%"></i></div>'
+        +'<span class="small muted">'+fmt(q.progress||0)+" / "+fmt(q.target)
+        +(q.claimed?" — points réclamés !":q.claimable?" — terminée !":"")+'</span></div>'
+        +(q.claimed?'<div class="reward">✅ +100</div>'
+          :q.claimable?'<button class="btn small" data-act="pass-quest-claim" data-quest="'+esc(q.id)+'">+100 points</button>'
+          :'<div class="reward">+100 pts</div>')
+        +'</div>';
+    }).join("");
+  }else h+='<p class="muted">Aucune quête disponible pour le moment.</p>';
+  h+='</div>';
+  h+='<div class="panel"><h2>🎁 Récompenses des 50 niveaux</h2>'
+    +'<p class="muted">Voie gratuite : pièces et pack Méga-Évolution Énergie tous les 5 niveaux. '
+    +'Voie premium : titres feu, pièces, boosters rares normalement non obtenables et pack Énergie tous les 5 niveaux.</p>'
+    +'<div class="passgrid">'
+    +p.levels.map(l=>'<div class="passlevel'+(p.level>=l.level?" reached":"")+'">'
+      +'<div class="plv"><span class="num">'+l.level+'</span><span>Niveau '+l.level+'</span>'
+      +'<span class="small muted">'+fmt(l.pointsRequired)+' pts</span></div>'
+      +passRewardHTML(l.level,"free",l.free)
+      +passRewardHTML(l.level,"premium",l.premium)
+      +'</div>').join("")
+    +'</div></div>';
+  el.innerHTML=h;
+}
+
 /* ---------------- Paramètres ---------------- */
 function renderSettings(){
   if(!me)return;
@@ -3601,7 +3717,7 @@ const TUTO=[
   {page:"home",sel:"#page-home .statpanels",icon:"👋",title:"Bienvenue sur Princyx !",
    text:"Voici l’accueil : tes pièces, tes boosters, tes cartes et ton quotidien gratuit à récupérer chaque jour."},
   {page:"home",menu:true,sel:"#menuPanel",icon:"🧭",title:"Le menu",
-   text:"Le bouton Menu en haut à gauche ouvre tout le jeu : Boutique, Collection, Arène, Amis, Quêtes, Profil et Paramètres. Suis-moi, on visite chaque écran !"},
+   text:"Le bouton Menu en haut à gauche ouvre tout le jeu : Boutique, Collection, Arène, Amis, Quêtes, Pass de saison, Profil et Paramètres. Suis-moi, on visite chaque écran !"},
   {page:"shop",sel:"#page-shop .hero",icon:"🏪",title:"La boutique",
    text:"Choisis une extension, le nombre de boosters, puis Acheter ou Acheter & ouvrir. Le week-end : −20 % et chromatiques ×2."},
   {page:"shop",sel:"#bagPanel",icon:"🎒",title:"Ton sac : ouvrir un booster",
@@ -3673,6 +3789,18 @@ document.addEventListener("click",async e=>{
     case "go-arena-tab":arena.tab=el.dataset.tab||"pvp";goPage("arena");renderArena();observeLazy($("page-arena"));break;
     case "avatar-pick":pickAvatar(el.dataset.avatar);break;
     case "title-pick":pickTitle(el.dataset.title);break;
+    case "pass-buy":{
+      const p=M().pass;
+      if(p&&p.premium){toast("Tu as déjà le Pass premium de cette saison 🔥","success");break;}
+      const price=p?p.price:50000;
+      const ok=await confirmModal("🔥 Pass premium",
+        "Acheter le Pass premium de cette saison pour <b>"+fmt(price)+" pièces</b> ?<br>"
+        +"Tu débloques les 50 récompenses premium : Salamèche AR, titres feu, boosters rares "
+        +"et Dracaufeu-ex Hyper rare au niveau 50.", "Oui, acheter");
+      if(ok)await act("/api/pass/buy",{});
+      break;}
+    case "pass-quest-claim":await act("/api/pass/claim-quest",{questId:el.dataset.quest});break;
+    case "pass-claim":await act("/api/pass/claim",{level:parseInt(el.dataset.level,10),track:el.dataset.track});break;
     case "player-profile":openPlayerProfile(el.dataset.username);break;
     case "friend-request":friendAction("request",el.dataset.username);break;
     case "friend-accept":friendAction("accept",el.dataset.username,el.dataset.id);break;
