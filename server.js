@@ -1225,7 +1225,7 @@ function guildChatView(offers, guild, bannedNames) {
 /* Chat global du jeu : messages dans offers (kind='globalchat',
    to_user='global', id uuid), comme le chat de guilde. Les bannis du
    jeu sont invisibles, les messages supprimés par l'ADM aussi. */
-const GLOBAL_CHAT_MAX = 80;
+const GLOBAL_CHAT_MAX = 30; // seuls les 30 derniers messages sont visibles
 const GLOBAL_CHAT_RULES = [
   'Langage respectueux avec tous les joueurs',
   'Pas d’insultes ni de harcèlement',
