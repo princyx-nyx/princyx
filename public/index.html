@@ -255,15 +255,20 @@ label.f{display:block;font-weight:800;margin:12px 0 6px;color:var(--muted);font-
 .drawback.picked{outline:4px solid var(--yellow);transform:translateY(-9px) scale(1.05)}
 @media(max-width:560px){.drawback{width:17vw;min-width:56px}}
 
-/* ---------- Tutoriel ---------- */
-#tutoOverlay{z-index:180}
-.tuto{text-align:center}
-.tuto .tic{font-size:4rem;line-height:1.15}
-.tuto h2{margin:8px 0}
-.tuto p{color:#dbe1ff;line-height:1.55;min-height:72px}
-.dots{display:flex;gap:7px;justify-content:center;margin:14px 0}
-.dots i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.28)}
-.dots i.on{background:var(--yellow);transform:scale(1.3)}
+/* ---------- Tutoriel guidé dans les menus ---------- */
+#tutoGuide{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:190;
+  width:min(560px,calc(100vw - 24px));background:linear-gradient(165deg,rgba(43,53,127,.98),rgba(20,26,78,.98));
+  border:2px solid var(--yellow);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.6);padding:16px 18px}
+#tutoGuide .tg-head{display:flex;align-items:center;gap:10px}
+#tutoGuide .tg-ic{font-size:2rem;line-height:1}
+#tutoGuide h2{margin:0;font-size:1.2rem}
+#tutoGuide p{color:#dbe1ff;line-height:1.5;margin:8px 0 4px}
+#tutoGuide .tg-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden;margin:10px 0 4px}
+#tutoGuide .tg-bar i{display:block;height:100%;background:var(--yellow);border-radius:99px;transition:width .3s}
+#tutoGuide .btnrow{justify-content:flex-end;margin-top:10px}
+.tuto-highlight{outline:3px solid var(--yellow)!important;outline-offset:3px;
+  box-shadow:0 0 0 6px rgba(255,203,5,.25),0 0 34px rgba(255,203,5,.55)!important;border-radius:14px}
+@media(max-width:560px){#tutoGuide{bottom:8px;padding:13px 14px}#tutoGuide h2{font-size:1.05rem}}
 
 /* ---------- Auth ---------- */
 #authWrap{max-width:520px;margin:4vh auto 40px;padding:0 14px}
@@ -850,7 +855,7 @@ function normalizeState(){
     .filter(p=>p&&p.cardId)
     .map(p=>({cardId:String(p.cardId),owner:String(p.owner??"")}))
     .slice(0,3);
-  s.streak=s.streak||0;s.opened=s.opened||0;
+  s.streak=s.streak||0;s.opened=s.opened||0;s.tutorialRewardClaimed=!!s.tutorialRewardClaimed;
   s.season=s.season||0;s.duelsWon=s.duelsWon||0;s.duelsLost=s.duelsLost||0;
   s.trades=s.trades||0;s.draws=s.draws||0;s.questsDone=s.questsDone||0;
   me.meta=me.meta||{};
@@ -1553,7 +1558,7 @@ function renderShop(){
        +'<button class="btn" disabled>🎴 Pioche en recharge</button>')
     +'</div>';
   /* Mon sac : ouverture des boosters */
-  h+='<div class="panel"><h2>'+IC.bag+' Mes boosters <span class="muted small">('+fmt(m.counts.packs)+' booster'
+  h+='<div class="panel" id="bagPanel"><h2>'+IC.bag+' Mes boosters <span class="muted small">('+fmt(m.counts.packs)+' booster'
     +(m.counts.packs>1?"s":"")+' en stock)</span></h2>';
   if(!packEntries.length){
     h+='<div class="empty"><span class="big">🎒</span>Ton sac est vide. Achète un booster ci-dessus pour commencer !</div>';
@@ -3111,7 +3116,7 @@ function renderSettings(){
     +'<button class="quick'+(vm==="desktop"?" on":"")+'" data-act="set-view" data-view="desktop">Ordinateur</button>'
     +'</div>'
     +'<div class="btnrow">'
-    +'<button class="btn alt" data-act="tutorial">Relancer le tutoriel</button>'
+    +'<button class="btn alt" data-act="tutorial">'+(s.tutorialRewardClaimed?"Relancer le tutoriel":"🎓 Faire le tutoriel (+1 booster 30e Anniversaire)")+'</button>'
     +'<button class="btn ghost" data-act="refresh">Rafraîchir</button>'
     +'</div></div>';
   h+='<div class="panel"><h2>Compte</h2>'
@@ -3407,35 +3412,63 @@ async function admAction(payload){
   }catch(e){toast(e.message,"error");return null;}
 }
 
-/* ---------------- Tutoriel (9 étapes) ---------------- */
+/* ---------------- Tutoriel guidé dans les menus ---------------- */
 const TUTO=[
-  ["👋","Bienvenue !","Même jeu que le bot Discord, 300 pièces de départ, sauvegarde auto. 💡 Le bouton Menu en haut à gauche change d’écran."],
-  ["🎁","Chaque jour, ton quotidien","Pièces + 2 boosters actuels + 1 type du jour, série 🔥, bonus 7 jours. 💡 Week-end : soldes + chromatiques ×2."],
-  ["🏪","La boutique et ton sac","185 extensions FR, 400/500 pièces, nombre libre, sac 🎒."],
-  ["🎴","Ouvrir tes boosters","Nombre libre, Tout ouvrir, 10 cartes, Reverse, « quelque chose brille ». 💡 Garantie au bout de 25 boosters."],
-  ["🃏","La pioche mystère","Toutes les 12 h, 5 rares cachées, choix définitif."],
-  ["📚","Collection, album et souhaits","Paliers 25/50/75/100 %, souhaits 🔔, vente doublons protégée."],
-  ["🎯","Quêtes, succès et saison","3+1 quêtes, 20 succès, grades Débutant 🌱 → Mythique 👑, notifications balayables."],
-  ["⚔️","Arène et guildes en ligne","PvP contre un bot ou un joueur (hors ligne : un bot joue à sa place avec son équipe), échanges, guildes avec chat, amis et classement. Guerres de guildes à 12 h et 20 h : bientôt."],
-  ["🚀","À toi de jouer !","Récupère ton quotidien, déchire un booster, complète ton album !"]
+  {page:"home",sel:"#page-home .statpanels",icon:"👋",title:"Bienvenue sur Princyx !",
+   text:"Voici l’accueil : tes pièces, tes boosters, tes cartes et ton quotidien gratuit à récupérer chaque jour."},
+  {page:"home",menu:true,sel:"#menuPanel",icon:"🧭",title:"Le menu",
+   text:"Le bouton Menu en haut à gauche ouvre tout le jeu : Boutique, Collection, Arène, Amis, Quêtes, Profil et Paramètres. Suis-moi, on visite chaque écran !"},
+  {page:"shop",sel:"#page-shop .hero",icon:"🏪",title:"La boutique",
+   text:"Choisis une extension, le nombre de boosters, puis Acheter ou Acheter & ouvrir. Le week-end : −20 % et chromatiques ×2."},
+  {page:"shop",sel:"#bagPanel",icon:"🎒",title:"Ton sac : ouvrir un booster",
+   text:"Tes boosters achetés arrivent ici. Choisis la quantité et appuie sur Ouvrir : 10 cartes par booster, avec une garantie rare au bout de 25 boosters."},
+  {page:"collection",sel:"#page-collection .hero",icon:"📚",title:"Ta collection",
+   text:"Toutes tes cartes, ton album par extension et tes souhaits. Tu peux aussi vendre tes doublons par rareté ou carte par carte."},
+  {page:"arena",sel:"#page-arena .hero",icon:"⚔️",title:"L’arène",
+   text:"PvP contre un bot ou un joueur, échanges carte contre carte, guildes avec chat et classements. Choisis tes 3 meilleures cartes pour combattre !"},
+  {page:"friends",sel:"#page-friends .hero",icon:"🤝",title:"Tes amis",
+   text:"Ajoute des amis, vois qui est connecté, et défie-les ou propose-leur un échange depuis leur profil."},
+  {page:"quests",sel:"#page-quests .hero",icon:"🎯",title:"Quêtes et succès",
+   text:"3 quêtes par jour + 1 par semaine, 20 succès et la saison mensuelle : pièces et boosters gratuits à la clé."},
+  {page:"profile",sel:"#page-profile .panel",icon:"👑",title:"Ton profil",
+   text:"Ton grade, ton avatar, tes stats et ton plus beau tirage. Le tutoriel peut être relancé depuis Paramètres."},
+  {page:"home",sel:"#page-home .statpanels",icon:"🎁",title:"À toi de jouer !",
+   text:"Tutoriel terminé ! Appuie sur le bouton pour recevoir ton booster 30e Anniversaire gratuit, puis récupère ton quotidien et déchire ton premier booster."}
 ];
-let tutoIdx=0;
-function startTutorial(){tutoIdx=0;renderTutorial();}
-function closeTutorial(){$("overlayRoot").innerHTML="";}
+let tutoIdx=0,tutoActive=false;
+function clearTutoHighlight(){document.querySelectorAll(".tuto-highlight").forEach(el=>el.classList.remove("tuto-highlight"));}
+function startTutorial(){tutoIdx=0;tutoActive=true;renderTutorial();}
+function closeTutorial(){tutoActive=false;clearTutoHighlight();closeMenu();$("overlayRoot").innerHTML="";}
 function renderTutorial(){
-  const [icon,title,text]=TUTO[tutoIdx];
-  const last=tutoIdx===TUTO.length-1;
-  $("overlayRoot").innerHTML='<div class="overlay" id="tutoOverlay"><div class="modal tuto">'
-    +'<p class="small muted" style="text-align:left">🎓 Tutoriel · '+(tutoIdx+1)+'/9</p><div class="tic">'+icon+'</div>'
-    +'<h2 style="margin-right:0">'+esc(title)+'</h2>'
-    +'<p>'+esc(text)+'</p>'
-    +'<div class="dots">'+TUTO.map((_,i)=>'<i class="'+(i===tutoIdx?"on":"")+'"></i>').join("")+'</div>'
-    +'<p class="small faint">Étape '+(tutoIdx+1)+" / "+TUTO.length+'</p>'
-    +'<div class="btnrow" style="justify-content:center">'
+  if(!tutoActive)return;
+  const st=TUTO[tutoIdx],last=tutoIdx===TUTO.length-1;
+  goPage(st.page);
+  if(st.menu)openMenu();else closeMenu();
+  clearTutoHighlight();
+  $("overlayRoot").innerHTML='<div id="tutoGuide" role="dialog" aria-label="Tutoriel">'
+    +'<div class="tg-head"><span class="tg-ic">'+st.icon+'</span><div class="grow">'
+    +'<p class="small muted" style="margin:0">🎓 Tutoriel · étape '+(tutoIdx+1)+' / '+TUTO.length+'</p>'
+    +'<h2>'+esc(st.title)+'</h2></div></div>'
+    +'<p>'+esc(st.text)+'</p>'
+    +'<div class="tg-bar"><i style="width:'+Math.round((tutoIdx+1)/TUTO.length*100)+'%"></i></div>'
+    +'<div class="btnrow">'
     +(tutoIdx>0?'<button class="btn ghost" data-act="tuto-prev">⬅️ Précédent</button>':"")
-    +'<button class="btn" data-act="tuto-next">'+(last?"Commencer à jouer 🎴":"Suivant")+'</button>'
     +(!last?'<button class="btn ghost" data-act="tuto-skip">Passer</button>':"")
-    +'</div></div></div>';
+    +'<button class="btn" data-act="tuto-next" id="tutoNextBtn">'
+    +(last?(S().tutorialRewardClaimed?"Terminer 🎴":"🎁 Recevoir mon booster 30e Anniversaire"):"Suivant ➡️")
+    +'</button></div></div>';
+  requestAnimationFrame(()=>{
+    const el=document.querySelector(st.sel);
+    if(el){el.classList.add("tuto-highlight");
+      el.scrollIntoView({behavior:"smooth",block:st.menu?"start":"center"});}
+  });
+}
+async function finishTutorial(){
+  const btn=$("tutoNextBtn");if(btn){btn.disabled=true;btn.textContent="⏳ Un instant…";}
+  const d=await act("/api/tutorial/complete",{});
+  closeTutorial();
+  if(d){goPage("shop");
+    setTimeout(()=>{const b=$("bagPanel");if(b)b.scrollIntoView({behavior:"smooth",block:"center"});},80);}
 }
 
 /* ---------------- Délégation des clics ---------------- */
@@ -3610,10 +3643,10 @@ document.addEventListener("click",async e=>{
     case "tutorial":startTutorial();break;
     case "tuto-next":
       if(tutoIdx<TUTO.length-1){tutoIdx++;renderTutorial();}
-      else closeTutorial();
+      else finishTutorial();
       break;
     case "tuto-prev":if(tutoIdx>0){tutoIdx--;renderTutorial();}break;
-    case "tuto-skip":closeTutorial();break;
+    case "tuto-skip":closeTutorial();toast("Tutoriel passé — relance-le depuis Paramètres pour ton booster gratuit 🎓");break;
     case "logout":logout();break;
     case "reset-open":openResetModal();break;
     case "reset-confirm":confirmReset();break;
@@ -3707,7 +3740,7 @@ document.addEventListener("keydown",e=>{
   if(e.key==="Escape"){
     if(!$("menuOverlay").classList.contains("hidden"))closeMenu();
     else if(openState&&openState.stage!=="pack")closeOpening();
-    else if($("tutoOverlay"))closeTutorial();
+    else if($("tutoGuide"))closeTutorial();
     else closeModal();
   }
   if(openState&&openState.stage==="reveal"&&(e.key===" "||e.key==="Enter")){
