@@ -857,7 +857,8 @@ const TYPE_COLOR={"Plante":"#43a047","Feu":"#e3350d","Eau":"#2196f3","Électriqu
 let token=localStorage.getItem("token")||"";
 let me=null;                 // {username,state,score,meta}
 let sets=[];                 // catalogue extensions
-const shopSets=()=>sets.filter(s=>s.complete!==false); // boutique/pioche/récompenses : extensions complètes seulement
+const shopSets=()=>sets.filter(s=>s.shopAvailable===true||(s.shopAvailable===undefined&&s.complete!==false&&!s.rare)); // boutique : complètes normales seulement (rares <70 cartes exclues)
+const admSets=()=>sets.filter(s=>s.complete!==false); // ADM : complètes, rares incluses
 let setById={};
 let currentPage="home";
 let authMode="login";
@@ -1533,7 +1534,7 @@ function stepSet(dir){
 function renderShop(){
   if(!me)return;
   const m=M(),s=S(),nowMs=Date.now();
-  const set=(setById[shop.setId]&&setById[shop.setId].complete!==false?setById[shop.setId]:null)||shopSets().find(s=>s.id==="30th")||shopSets()[0]||sets[0];
+  const set=(setById[shop.setId]&&shopSets().some(x=>x.id===shop.setId)?setById[shop.setId]:null)||shopSets().find(s=>s.id==="30th")||shopSets()[0]||sets[0];
   if(set&&!shop.setId)shop.setId=set.id;
   const pi=priceInfo();
   const feat=(shop.showcase&&shop.showcaseFor===shop.setId)?(shop.showcase.cards||[]):null;
@@ -3416,8 +3417,8 @@ function renderAdmPanel(){
     +'<button class="btn alt small" data-act="adm-coins" data-sign="-1">➖ Retirer</button></div></div>'
     /* Boosters */
     +'<div class="admbox"><h3>🎒 Boosters</h3>'
-    +'<select id="admSet">'+shopSets().map(s=>'<option value="'+esc(s.id)+'"'
-        +(s.id===shop.setId?" selected":"")+'>'+esc(s.name)+'</option>').join("")+'</select>'
+    +'<select id="admSet">'+admSets().map(s=>'<option value="'+esc(s.id)+'"'
+        +(s.id===shop.setId?" selected":"")+'>'+esc(s.name)+(s.rare?" ⭐ rare":"")+'</option>').join("")+'</select>'
     +'<input type="number" id="admPackQty" value="10" min="1">'
     +'<div class="btnrow" style="margin-top:6px"><button class="btn small" data-act="adm-packs">➕ Ajouter les boosters</button></div></div>'
     /* Carte précise */
