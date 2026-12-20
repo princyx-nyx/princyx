@@ -24,33 +24,13 @@ for (const c of CARDS) { byId.set(c.id, c); if (!bySet.has(c.setId)) bySet.set(c
 /* Extensions complètes : toutes les cartes ont une image affichable (FR ou EN
    déjà résolue dans le catalogue). Les extensions incomplètes restent
    connues pour la collection/album des joueurs qui les ont.
-   Les extensions « rares » ci-dessous sont réservées au pass : pas de vente
-   en boutique, pas de pioche mystère, pas de récompense normale (quotidien,
-   quêtes, album). Ce sont les anciennes petites extensions rares, les
-   McDonald's, les promos, les POP, les kits du dresseur, les collections
-   classiques, les galeries/coffres et les autres extensions retirées ou
-   spéciales récupérées de la version Discord débuguée. Les extensions
-   principales complètes restent en boutique normale. */
+   Les 9 extensions « rares » ci-dessous sont réservées au pass : pas de
+   vente en boutique, pas de pioche mystère, pas de récompense normale
+   (quotidien, quêtes, album). Toutes les autres extensions complètes,
+   y compris celles récupérées de la version Discord débuguée (McDonald's,
+   promos, POP, kits, classiques, galeries, spéciales), sont en boutique. */
 const RARE_SET_IDS = new Set([
-  'mee', 'basep', 'dc1', 'xy0', 'dpp', 'base3', 'base2', 'neo3', 'sm115',
-  /* McDonald's */
-  '2011bw', '2012bw', '2013bw', '2014xy', '2015xy', '2016xy', '2017sm',
-  '2018sm-fr', '2019sm-fr', '2021swsh', '2022swsh', '2023sv', '2024sv',
-  /* Collections classiques / anniversaire */
-  'cel25', 'cel25cc', '30th-c',
-  /* Promos */
-  'bwp', 'hgssp', 'mep', 'miscp', 'np', 'smp', 'svp', 'swshp', 'xya', 'xyp',
-  /* POP */
-  'pop1', 'pop2', 'pop3', 'pop4', 'pop5', 'pop6', 'pop7', 'pop8', 'pop9',
-  /* Kits du dresseur */
-  'tk-bw-e', 'tk-bw-z', 'tk-dp-l', 'tk-dp-m', 'tk-ex-latia', 'tk-ex-latio',
-  'tk-ex-m', 'tk-ex-p', 'tk-hs-g', 'tk-hs-r', 'tk-sm-l', 'tk-sm-r',
-  'tk-xy-b', 'tk-xy-latia', 'tk-xy-latio', 'tk-xy-n', 'tk-xy-p', 'tk-xy-su',
-  'tk-xy-sy', 'tk-xy-w',
-  /* Galeries, coffres et sous-extensions */
-  'sma', 'swsh4.5sv', 'swsh9tg', 'swsh10tg', 'swsh11tg', 'swsh12tg', 'swsh12.5gg',
-  /* Extensions retirées / spéciales */
-  'bog', 'det1', 'dv1', 'ex5.5', 'exu', 'fut2020', 'mfb', 'ru1', 'si1', 'sve'
+  'mee', 'basep', 'dc1', 'xy0', 'dpp', 'base3', 'base2', 'neo3', 'sm115'
 ]);
 const COMPLETE_SETS = SETS.filter(x => { const a = bySet.get(x.id) || []; return a.length > 0 && a.every(c => c.image); });
 const COMPLETE_IDS = new Set(COMPLETE_SETS.map(x => x.id));
@@ -374,31 +354,12 @@ const typeOfDay = () => TYPES[new Date().getDate() % TYPES.length];
    boosters des extensions rares réservées au pass (hors Énergie),
    pack Énergie tous les 5 niveaux en plus, et au niveau 50 la Dracaufeu
    la plus rare du catalogue (Hyper rare).
-   Rareté conservée : toujours 24 boosters rares premium par saison. Le
-   pool ci-dessous tourne par saison, pour que McDonald's, promos, POP,
-   kits et autres extensions retirées finissent toutes par apparaître
-   dans le pass sans augmenter le nombre de boosters donnés. */
+   Rareté conservée : toujours 24 boosters rares premium par saison,
+   uniquement parmi les 8 extensions rares d'origine hors Énergie. */
 const PASS_PRICE = 50000, PASS_LEVELS = 50, PASS_POINTS_PER_LEVEL = 100, PASS_QUEST_POINTS = 100;
 const PASS_FIRST_CARD_ID = 'sv03.5-168'; /* Salamèche Illustration rare, extension 151 */
 const PASS_FINAL_CARD_ID = 'sv03-228'; /* Dracaufeu-ex Hyper rare, Flammes Obsidiennes */
-const PASS_RARE_BOOSTERS = [
-  /* Saison 1 : anciennes rares, McDonald's, collections classiques */
-  'basep', 'dc1', 'xy0', 'dpp', 'base3', 'base2', 'neo3', 'sm115',
-  '2011bw', '2012bw', '2013bw', '2014xy', '2015xy', '2016xy', '2017sm',
-  '2018sm-fr', '2019sm-fr', '2021swsh', '2022swsh', '2023sv', '2024sv',
-  'cel25', 'cel25cc', '30th-c',
-  /* Saison 2 : promos, POP, spéciales */
-  'bwp', 'hgssp', 'mep', 'np', 'smp', 'svp', 'swshp', 'xyp', 'xya', 'miscp',
-  'pop1', 'pop2', 'pop3', 'pop4', 'pop5', 'pop6', 'pop7', 'pop8', 'pop9',
-  'bog', 'det1', 'dv1', 'ex5.5', 'exu', 'fut2020',
-  /* Saisons suivantes : galeries/coffres, spéciales, kits du dresseur */
-  'mfb', 'ru1', 'si1', 'sve', 'sma', 'swsh4.5sv',
-  'swsh9tg', 'swsh10tg', 'swsh11tg', 'swsh12tg', 'swsh12.5gg',
-  'tk-ex-latia', 'tk-ex-latio', 'tk-ex-m', 'tk-ex-p', 'tk-dp-l', 'tk-dp-m',
-  'tk-hs-g', 'tk-hs-r', 'tk-bw-e', 'tk-bw-z', 'tk-xy-n', 'tk-xy-sy',
-  'tk-xy-b', 'tk-xy-w', 'tk-xy-latia', 'tk-xy-latio', 'tk-xy-p', 'tk-xy-su',
-  'tk-sm-l', 'tk-sm-r'
-];
+const PASS_RARE_BOOSTERS = ['basep', 'dc1', 'xy0', 'dpp', 'base3', 'base2', 'neo3', 'sm115'];
 const PASS_RARE_LEVELS = [2, 4, 7, 9, 11, 12, 14, 17, 19, 21, 22, 24, 27, 29, 31, 32, 34, 37, 39, 41, 42, 44, 47, 49];
 const PASS_TITLES_BY_LEVEL = { 5: 'pass-etincelle', 10: 'pass-flamme-naissante', 15: 'pass-dresseur-feu', 20: 'pass-brasier', 25: 'pass-seigneur-flammes', 30: 'pass-coeur-volcanique', 35: 'pass-phenix', 40: 'pass-maitre-brasier', 45: 'pass-legende-ardente' };
 const MONTHS_FR = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -431,17 +392,11 @@ function passSeason(now = new Date()) {
     startAt: parisToUtc(p.year, p.month, 1), endAt: parisToUtc(ny, nm, 1),
     startLocal: [p.year, p.month, 1], endLocal: [ny, nm, 1] };
 }
-function passSeasonIndex(season) {
-  if (!season || season.temporary) return 0;
-  const [year, month] = season.startLocal || [2027, 1];
-  return Math.max(0, (year - 2027) * 12 + (month - 1) + 1);
-}
-function passRareBooster(level, season = passSeason()) {
+function passRareBooster(level) {
   const ordinal = PASS_RARE_LEVELS.indexOf(level);
   const pool = PASS_RARE_BOOSTERS.filter(id => COMPLETE_IDS.has(id));
   if (ordinal < 0 || !pool.length) return null;
-  const offset = (passSeasonIndex(season) * PASS_RARE_LEVELS.length) % pool.length;
-  return pool[(offset + ordinal) % pool.length];
+  return pool[ordinal % pool.length];
 }
 const passQuest = (id, difficulty, label, target, metric) => ({ id, difficulty, label, target, metric, points: PASS_QUEST_POINTS });
 function passInitialQuests() {
