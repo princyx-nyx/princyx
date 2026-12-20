@@ -379,6 +379,28 @@ function parisToUtc(y, m, d, h = 0) {
   }
   return guess;
 }
+/* ---------- Cadeau quotidien des fêtes ----------
+   Chaque jour de décembre jusqu'au 3 janvier inclus (Europe/Paris),
+   à la première connexion du jour : 1 pack McDonald's au hasard offert
+   dans le sac, une seule fois par jour et par compte. Le tirage et le
+   verrou anti-double sont côté serveur (marqueur dans l'état + insert
+   unique dans offers, comme les guerres de guildes). */
+const HOLIDAY_GIFT_SETS = COMPLETE_SETS.filter(x => /mcdonald/i.test(x.name || ''));
+function holidayGiftDate(now = new Date()) {
+  const p = parisParts(now);
+  if (p.month !== 12 && !(p.month === 1 && p.day <= 3)) return null;
+  return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
+}
+function holidayGiftSetView(set) {
+  return set ? { id: set.id, name: set.name, logo: set.logo || null, logoCard: !!set.logoCard, count: set.count || (bySet.get(set.id) || []).length } : null;
+}
+function holidayGiftView(s, now = new Date()) {
+  const date = holidayGiftDate(now);
+  if (!date || !HOLIDAY_GIFT_SETS.length) return { active: false, available: false, date: null };
+  const claimed = !!(s.holidayGift && s.holidayGift.date === date);
+  const set = claimed ? SETS.find(x => x.id === s.holidayGift.setId) : null;
+  return { active: true, date, available: !claimed, claimed, set: holidayGiftSetView(set) };
+}
 function passSeason(now = new Date()) {
   const firstStart = parisToUtc(2026, 12, 20), firstEnd = parisToUtc(2027, 1, 1);
   if (now.getTime() < firstEnd) {
@@ -625,7 +647,7 @@ function newState() {
   return {
     coins: 300, packs: {}, collection: {}, wishlist: [], lastDaily: 0, streak: 0, lastDraw: 0,
     opened: 0, team: [], guildTeam: [], guild: null, guildLeader: null, guildRole: null, season: 0, seasonKey: monthKey(), discount: 0, event: null,
-    pity: 0, displayName: '', avatar: 'pikachu', title: 'debutant', unlockedTitles: ['none', 'debutant'], friends: [], lastSeen: 0, lastPvp: 0, tutorialRewardClaimed: false,
+    pity: 0, displayName: '', avatar: 'pikachu', title: 'debutant', unlockedTitles: ['none', 'debutant'], friends: [], lastSeen: 0, lastPvp: 0, tutorialRewardClaimed: false, holidayGift: null,
     duelsWon: 0, duelsLost: 0, trades: 0, draws: 0, questsDone: 0,
     quests: { date: dayKey(), week: weekKey(), progress: {}, weeklyProgress: 0, claimed: [] },
     achievements: [], albumRewards: {}, bestPull: null, pulls: [], pass: null,
@@ -655,6 +677,7 @@ function migrate(p) {
   if (!Number.isFinite(s.lastSeen)) s.lastSeen = 0;
   if (!Number.isFinite(s.lastPvp)) s.lastPvp = 0;
   s.tutorialRewardClaimed = s.tutorialRewardClaimed === true;
+  if (!s.holidayGift || typeof s.holidayGift !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(s.holidayGift.date || '') || typeof s.holidayGift.setId !== 'string') s.holidayGift = null;
   if (!Array.isArray(s.pulls)) s.pulls = [];
   if (!s.albumRewards || typeof s.albumRewards !== 'object') s.albumRewards = {};
   if (!s.packs || typeof s.packs !== 'object') s.packs = {};
@@ -681,6 +704,8 @@ function eventsList(s) {
   const ev = [];
   if (isWeekend()) ev.push({ label: 'Week-end Chromatique', desc: 'Chances Chromatique / Radieux ×2 et boutique −20 % tout le week-end.' });
   ev.push({ label: 'Type du jour : ' + typeOfDay(), desc: 'Le quotidien offre un booster ' + typeOfDay() + ' en plus.' });
+  const hg = holidayGiftView(s);
+  if (hg.active) ev.push({ label: 'Cadeau des fêtes', desc: hg.available ? 'Un pack McDonald’s au hasard t’attend aujourd’hui : déballe ton cadeau !' : 'Pack McDonald’s du jour déjà récupéré, reviens demain pour le prochain cadeau.' });
   if (s.discount) ev.push({ label: 'Remise −' + s.discount + ' %', desc: 'Remise active à la boutique.' });
   if (s.event) ev.push({ label: s.event.label || 'Événement spécial', desc: s.event.desc || '' });
   return ev;
@@ -1289,7 +1314,7 @@ async function meta(p) {
     guildMotifs: GUILD_MOTIFS, guildJoinModes: GUILD_JOIN_MODES,
     guildWar: guildWarSchedule(),
     guildWeekKey: parisWeekKey(),
-    avatars: AVATARS, titles: titleView(s), title: titleSummary(s), pass: passView(s),
+    avatars: AVATARS, titles: titleView(s), title: titleSummary(s), pass: passView(s), holidayGift: holidayGiftView(s),
     version: APP_VERSION, serverTime: Date.now(),
     team: s.team || [], guildTeam: (s.guildTeam || []).filter(pick => !bannedNames.has(pick.owner))
   };
@@ -1859,6 +1884,30 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/sell-preview') {
       return send(res, 200, sellPreview(s));
     }
+    if (url.pathname === '/api/holiday-gift/claim') {
+      const date = holidayGiftDate();
+      if (!date) return send(res, 400, { error: 'Le cadeau des fêtes n’est disponible qu’en décembre et jusqu’au 3 janvier' });
+      if (!HOLIDAY_GIFT_SETS.length) return send(res, 503, { error: 'Aucun pack McDonald’s disponible pour le moment' });
+      if (s.holidayGift && s.holidayGift.date === date) {
+        const already = SETS.find(x => x.id === s.holidayGift.setId);
+        return send(res, 409, { error: 'Cadeau des fêtes déjà récupéré aujourd’hui, reviens demain !', holidayGift: holidayGiftView(s), set: holidayGiftSetView(already) });
+      }
+      const set = pick(HOLIDAY_GIFT_SETS);
+      /* Verrou anti-double : un seul insert gagne, même en cas de double
+         clic ou de deux appareils connectés en même temps. */
+      const locked = await insertOfferOnce({
+        id: `holiday-gift:${p.username}:${date}`, from_user: p.username, to_user: p.username,
+        kind: 'holidaygift', payload: { date, setId: set.id }, status: 'claimed',
+        created_at: new Date().toISOString()
+      });
+      if (!locked) return send(res, 409, { error: 'Cadeau des fêtes déjà récupéré aujourd’hui, reviens demain !', holidayGift: holidayGiftView(s) });
+      s.packs[set.id] = (s.packs[set.id] || 0) + 1;
+      s.holidayGift = { date, setId: set.id, at: Date.now() };
+      return done({
+        message: `🎁 Cadeau des fêtes : +1 pack ${set.name} dans ton sac !`,
+        holidayGift: holidayGiftView(s), set: holidayGiftSetView(set)
+      });
+    }
     if (url.pathname === '/api/daily') {
       const now = Date.now();
       if (now - (s.lastDaily || 0) < 20 * 3600e3) return send(res, 400, { error: 'Quotidien déjà récupéré, reviens plus tard' });
@@ -2414,7 +2463,7 @@ const server = http.createServer(async (req, res) => {
         const { offers, records } = await syncGuilds(players);
         await leaveGuildInternal(p, players, offers, records);
       }
-      const keep = { avatar: s.avatar, friends: s.friends, lastSeen: Date.now(), tutorialRewardClaimed: s.tutorialRewardClaimed === true, pass: s.pass, ban: s.ban || null, guildNotices: s.guildNotices || [],
+      const keep = { avatar: s.avatar, friends: s.friends, lastSeen: Date.now(), tutorialRewardClaimed: s.tutorialRewardClaimed === true, holidayGift: s.holidayGift || null, pass: s.pass, ban: s.ban || null, guildNotices: s.guildNotices || [],
         ...(s.title === 'admin' ? { title: 'admin', unlockedTitles: ['none', 'debutant'] } : {}) };
       p.state = newState(); p.state.displayName = p.username;
       Object.assign(p.state, keep);
