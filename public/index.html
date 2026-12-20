@@ -885,6 +885,27 @@ body.boot-lock{overflow:hidden}
 @keyframes bootFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .boot-text{margin-top:14px;color:var(--muted);font-size:.95rem;font-weight:750;letter-spacing:.02em}
 @media(prefers-reduced-motion:reduce){#bootSplash{transition:none}}
+
+/* Infos compactes sous le header (capture Nyx 20/12 : vert -> rouge, en petit) */
+.infobar{max-width:48rem;margin:0 auto;padding:0 14px 8px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+body.view-desktop .infobar{max-width:72rem}
+.minichip{display:inline-flex;align-items:center;gap:4px;max-width:100%;background:rgba(255,255,255,.08);
+  border:1px solid var(--line);border-radius:999px;padding:3px 8px;font-size:.72rem;font-weight:800;
+  line-height:1.3;color:var(--ink);white-space:normal;overflow-wrap:anywhere;text-align:left}
+button.minichip{cursor:pointer;font:inherit;font-size:.72rem;font-weight:800}
+button.minichip:hover{border-color:rgba(255,203,5,.65)}
+.minichip .icn{width:13px;height:13px;flex:none}
+.minichip b{color:#fff;white-space:nowrap}
+.minichip.coins{color:var(--yellow);border-color:rgba(255,203,5,.5);background:rgba(255,203,5,.12)}
+.minichip.coins b{color:var(--yellow)}
+.minichip.gold{color:var(--yellow);border-color:rgba(255,203,5,.6);background:rgba(255,203,5,.1)}
+.minichip.event{background:linear-gradient(90deg,rgba(255,203,5,.18),rgba(255,92,168,.14));border-color:rgba(255,203,5,.5)}
+.minichip .dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+@media(max-width:430px){.infobar{padding:0 6px 7px;gap:4px}.minichip{font-size:.66rem;padding:2px 6px}}
+main{padding-top:10px}
+#page-home>.panel:first-child{margin-top:4px}
+#toasts{top:116px}
+@media(max-width:430px){#toasts{top:108px}}
 </style>
 </head>
 <body>
@@ -911,11 +932,9 @@ body.boot-lock{overflow:hidden}
   <div class="topbar-in">
     <button class="menubtn" id="menuBtn" data-act="menu-open" aria-label="Ouvrir le menu"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button><button class="hprofile" data-act="go" data-page="profile"><span class="avatar-ring avatar-sm" id="hAvatar"></span><span><span class="hn" id="hWho">…</span><br><span class="hg" id="hGrade">Grade</span></span></button>
     <span class="spacer"></span>
-    <span class="pill hstreak" id="hStreak" title="Série quotidienne">0</span>
-    <button class="pill" id="hPacks" data-act="go" data-page="shop" title="Boosters dans ton sac">0</button>
-    <span class="pill coins" id="hCoins">0</span>
     <button class="iconbtn" id="refreshBtn" data-act="refresh" title="Recharger la page" aria-label="Recharger la page"><span class="spin"></span></button>
   </div>
+  <div class="infobar" id="infoBar" aria-label="Tes infos : pièces, boosters, cartes et événements"></div>
 </header>
 <div id="menuOverlay" class="hidden" role="dialog" aria-label="Menu principal"><aside id="menuPanel"></aside></div>
 
@@ -1492,9 +1511,25 @@ function renderHeader(){
   const ha=$("hAvatar");
   if(ha)ha.outerHTML=avatarHTML(S().avatar,"avatar-sm",displayName()).replace('class="avatar-ring','id="hAvatar" class="avatar-ring');
   if($("hGrade"))$("hGrade").textContent="Grade "+(ge?ge[2]:g);
-  if($("hStreak")){$("hStreak").innerHTML=IC.flame+" "+fmt(S().streak||0);$("hStreak").style.display=S().streak>0?"":"none";}
-  $("hCoins").innerHTML=IC.coin+" "+fmt(S().coins);
-  $("hPacks").innerHTML=IC.bag+" "+fmt(M().counts.packs);
+  const ib=$("infoBar");
+  if(ib){
+    const s=S(),m=M();
+    /* Bandeaux Week-end / Type du jour fusionnés dans les chips (mêmes infos, en petit) */
+    let h='<button class="minichip coins" data-act="go" data-page="shop" title="Tes pièces — ouvrir la Boutique" aria-label="'+fmt(s.coins)+' pièces">'+IC.coin+' <b>'+fmt(s.coins)+'</b></button>'
+      +'<button class="minichip" data-act="go" data-page="shop" title="Boosters dans ton sac — ouvrir la Boutique" aria-label="'+fmt(m.counts.packs)+' boosters">'+IC.bag+' <b>'+fmt(m.counts.packs)+'</b></button>'
+      +'<button class="minichip" data-act="go" data-page="collection" title="Cartes différentes — ouvrir la Collection">'+IC.book+' <b>'+fmt(m.counts.distinct)+'</b> cartes</button>'
+      +(m.typeOfDay?'<span class="minichip" title="Type du jour : '+esc(m.typeOfDay)+' — le quotidien offre un booster '+esc(m.typeOfDay)+' en plus"><span class="dot" style="background:'+(TYPE_COLOR[m.typeOfDay]||"#ffcb05")+'"></span>'+esc(m.typeOfDay)+' du jour · +1 booster/jour</span>':"")
+      +(m.weekend?'<span class="minichip gold" title="Week-end Chromatique : chances Chromatique / Radieux ×2 tout le week-end">'+IC.spark+' Chromatique ×2</span><span class="minichip gold" title="Soldes week-end : boutique −20 % tout le week-end">'+IC.tag+' Soldes −20 %</span>':"")
+      +'<span class="minichip">'+IC.clover+' Chance '+fmt(s.pity||0)+'/25</span>'
+      +(s.streak?'<span class="minichip" title="Série quotidienne : '+fmt(s.streak)+' jour(s)">'+IC.flame+' Série '+fmt(s.streak)+' j</span>':"");
+    (m.events||[]).forEach(ev=>{
+      const lbl=String(ev.label||"Événement");
+      if(lbl.indexOf("Week-end Chromatique")===0||lbl.indexOf("Type du jour")===0)return;
+      h+='<span class="minichip event">🎉 <b>'+esc(lbl)+'</b>'
+        +(ev.desc?' — '+esc(ev.desc):"")+'</span>';
+    });
+    ib.innerHTML=h;
+  }
   const rb=$("refreshBtn");if(rb&&!rb.querySelector("svg"))rb.querySelector(".spin").innerHTML=IC.refresh;
 }
 function goPage(page){
@@ -1621,20 +1656,6 @@ function renderHome(){
   const dailyAt=m.dailyAvailableAt||0;
   const dailyReady=!dailyAt||dailyAt<=now;
   let h="";
-  h+='<div class="statpanels">'
-    +'<button class="statpanel" data-act="go" data-page="shop"><div class="v" style="'+statStyle(s.coins)+'">'+IC.coin+' '+fmt(s.coins)+'</div><div class="l">PIÈCES</div></button>'
-    +'<button class="statpanel" data-act="go" data-page="shop"><div class="v" style="'+statStyle(m.counts.packs)+'">'+IC.bag+' '+fmt(m.counts.packs)+'</div><div class="l">BOOSTERS</div></button>'
-    +'<button class="statpanel" data-act="go" data-page="collection"><div class="v" style="'+statStyle(m.counts.distinct)+'">'+IC.book+' '+fmt(m.counts.distinct)+'</div><div class="l">CARTES</div></button></div>'
-    +'<div class="chiprow">'
-    +(m.typeOfDay?'<span class="chip"><span style="width:11px;height:11px;border-radius:50%;background:'+(TYPE_COLOR[m.typeOfDay]||"#ffcb05")+';display:inline-block"></span> Type du jour : '+esc(m.typeOfDay)+'</span>':"")
-    +(m.weekend?'<span class="chip gold">'+IC.spark+' Chromatique ×2</span><span class="chip gold">'+IC.tag+' Soldes −20 %</span>':"")
-    +'<span class="chip">'+IC.clover+' Chance : '+fmt(s.pity||0)+'/25</span>'
-    +(s.streak?'<span class="chip">'+IC.flame+' Série : '+fmt(s.streak)+' jour(s)</span>':"")
-    +'</div>';
-  (m.events||[]).forEach(ev=>{
-    h+='<div class="banner">🎉 <b>'+esc(ev.label||"Événement")+'</b>'
-      +(ev.desc?' — '+esc(ev.desc):"")+'</div>';
-  });
   h+='<div class="panel"><h2>🎁 Récompense quotidienne</h2>'
     +'<p class="muted">Pièces + 2 boosters + 1 booster du type du jour.</p><p class="muted">🔥 Série : <b>'+fmt(s.streak)+' jour(s)</b> · booster bonus tous les 7 jours</p>'
     +(dailyReady
@@ -4103,7 +4124,7 @@ async function admAction(payload){
 
 /* ---------------- Tutoriel guidé dans les menus ---------------- */
 const TUTO=[
-  {page:"home",sel:"#page-home .statpanels",icon:"👋",title:"Bienvenue sur Princyx !",
+  {page:"home",sel:"#infoBar",icon:"👋",title:"Bienvenue sur Princyx !",
    text:"Voici l’accueil : tes pièces, tes boosters, tes cartes et ton quotidien gratuit à récupérer chaque jour."},
   {page:"home",menu:true,sel:"#menuPanel",icon:"🧭",title:"Le menu",
    text:"Le bouton Menu en haut à gauche ouvre tout le jeu : Boutique, Collection, Arène, Guildes, Amis, Quêtes, Pass de saison, Profil et Paramètres. Suis-moi, on visite chaque écran !"},
@@ -4123,7 +4144,7 @@ const TUTO=[
    text:"3 quêtes par jour + 1 par semaine, 20 succès et la saison mensuelle : pièces et boosters gratuits à la clé."},
   {page:"profile",sel:"#page-profile .panel",icon:"👑",title:"Ton profil",
    text:"Ton grade, ton avatar, tes stats et ton plus beau tirage. Le tutoriel peut être relancé depuis Paramètres."},
-  {page:"home",sel:"#page-home .statpanels",icon:"🎁",title:"À toi de jouer !",
+  {page:"home",sel:"#infoBar",icon:"🎁",title:"À toi de jouer !",
    text:"Tutoriel terminé ! Appuie sur le bouton pour recevoir ton booster 30e Anniversaire gratuit, puis récupère ton quotidien et déchire ton premier booster."}
 ];
 let tutoIdx=0,tutoActive=false;
