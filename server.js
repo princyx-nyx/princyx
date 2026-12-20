@@ -22,15 +22,36 @@ const CARDS = catalog.cards;
 const byId = new Map(), bySet = new Map();
 for (const c of CARDS) { byId.set(c.id, c); if (!bySet.has(c.setId)) bySet.set(c.setId, []); bySet.get(c.setId).push(c); }
 /* Extensions complètes : toutes les cartes ont une image affichable (FR ou EN
-   déjà résolue dans le catalogue). Les extensions incomplètes (promos/kits
-   sans scans) restent connues pour la collection/album des joueurs qui les
-   ont. Parmi les complètes, celles de moins de 70 cartes ci-dessous sont
-   « rares » : plus vendues en boutique, ni tirées à la pioche, ni données en
-   récompenses normales (quotidien, quêtes, album). Elles restent dans le
-   catalogue/collection/album et utilisables par l'ADM, en attendant les
-   récompenses concrètes prévues par Nyx. Destinées Radieuses (73) reste
-   normale. */
-const RARE_SET_IDS = new Set(['mee', 'basep', 'dc1', 'xy0', 'dpp', 'base3', 'base2', 'neo3', 'sm115']);
+   déjà résolue dans le catalogue). Les extensions incomplètes restent
+   connues pour la collection/album des joueurs qui les ont.
+   Les extensions « rares » ci-dessous sont réservées au pass : pas de vente
+   en boutique, pas de pioche mystère, pas de récompense normale (quotidien,
+   quêtes, album). Ce sont les anciennes petites extensions rares, les
+   McDonald's, les promos, les POP, les kits du dresseur, les collections
+   classiques, les galeries/coffres et les autres extensions retirées ou
+   spéciales récupérées de la version Discord débuguée. Les extensions
+   principales complètes restent en boutique normale. */
+const RARE_SET_IDS = new Set([
+  'mee', 'basep', 'dc1', 'xy0', 'dpp', 'base3', 'base2', 'neo3', 'sm115',
+  /* McDonald's */
+  '2011bw', '2012bw', '2013bw', '2014xy', '2015xy', '2016xy', '2017sm',
+  '2018sm-fr', '2019sm-fr', '2021swsh', '2022swsh', '2023sv', '2024sv',
+  /* Collections classiques / anniversaire */
+  'cel25', 'cel25cc', '30th-c',
+  /* Promos */
+  'bwp', 'hgssp', 'mep', 'miscp', 'np', 'smp', 'svp', 'swshp', 'xya', 'xyp',
+  /* POP */
+  'pop1', 'pop2', 'pop3', 'pop4', 'pop5', 'pop6', 'pop7', 'pop8', 'pop9',
+  /* Kits du dresseur */
+  'tk-bw-e', 'tk-bw-z', 'tk-dp-l', 'tk-dp-m', 'tk-ex-latia', 'tk-ex-latio',
+  'tk-ex-m', 'tk-ex-p', 'tk-hs-g', 'tk-hs-r', 'tk-sm-l', 'tk-sm-r',
+  'tk-xy-b', 'tk-xy-latia', 'tk-xy-latio', 'tk-xy-n', 'tk-xy-p', 'tk-xy-su',
+  'tk-xy-sy', 'tk-xy-w',
+  /* Galeries, coffres et sous-extensions */
+  'sma', 'swsh4.5sv', 'swsh9tg', 'swsh10tg', 'swsh11tg', 'swsh12tg', 'swsh12.5gg',
+  /* Extensions retirées / spéciales */
+  'bog', 'det1', 'dv1', 'ex5.5', 'exu', 'fut2020', 'mfb', 'ru1', 'si1', 'sve'
+]);
 const COMPLETE_SETS = SETS.filter(x => { const a = bySet.get(x.id) || []; return a.length > 0 && a.every(c => c.image); });
 const COMPLETE_IDS = new Set(COMPLETE_SETS.map(x => x.id));
 const NORMAL_SETS = COMPLETE_SETS.filter(x => !RARE_SET_IDS.has(x.id));
@@ -348,13 +369,35 @@ const typeOfDay = () => TYPES[new Date().getDate() % TYPES.length];
    avant ce changement restent réclamées (legacy), sans nouvelle
    réclamation possible sur les niveaux impairs.
    Voie premium : Salamèche AR au niveau 1, titres feu, pièces 100-400,
-   boosters des extensions rares (<70 cartes, hors Énergie) normalement
-   non obtenables, pack Énergie tous les 5 niveaux en plus, et au niveau
-   50 la Dracaufeu la plus rare du catalogue (Hyper rare). */
+   boosters des extensions rares réservées au pass (hors Énergie),
+   pack Énergie tous les 5 niveaux en plus, et au niveau 50 la Dracaufeu
+   la plus rare du catalogue (Hyper rare).
+   Rareté conservée : toujours 24 boosters rares premium par saison. Le
+   pool ci-dessous tourne par saison, pour que McDonald's, promos, POP,
+   kits et autres extensions retirées finissent toutes par apparaître
+   dans le pass sans augmenter le nombre de boosters donnés. */
 const PASS_PRICE = 50000, PASS_LEVELS = 50, PASS_POINTS_PER_LEVEL = 100, PASS_QUEST_POINTS = 100;
 const PASS_FIRST_CARD_ID = 'sv03.5-168'; /* Salamèche Illustration rare, extension 151 */
 const PASS_FINAL_CARD_ID = 'sv03-228'; /* Dracaufeu-ex Hyper rare, Flammes Obsidiennes */
-const PASS_RARE_BOOSTERS = ['basep', 'dc1', 'xy0', 'dpp', 'base3', 'base2', 'neo3', 'sm115'];
+const PASS_RARE_BOOSTERS = [
+  /* Saison 1 : anciennes rares, McDonald's, collections classiques */
+  'basep', 'dc1', 'xy0', 'dpp', 'base3', 'base2', 'neo3', 'sm115',
+  '2011bw', '2012bw', '2013bw', '2014xy', '2015xy', '2016xy', '2017sm',
+  '2018sm-fr', '2019sm-fr', '2021swsh', '2022swsh', '2023sv', '2024sv',
+  'cel25', 'cel25cc', '30th-c',
+  /* Saison 2 : promos, POP, spéciales */
+  'bwp', 'hgssp', 'mep', 'np', 'smp', 'svp', 'swshp', 'xyp', 'xya',
+  'pop1', 'pop2', 'pop3', 'pop4', 'pop5', 'pop6', 'pop7', 'pop8', 'pop9',
+  'bog', 'det1', 'dv1', 'ex5.5', 'exu', 'fut2020',
+  /* Saisons suivantes : galeries/coffres, spéciales, kits du dresseur */
+  'mfb', 'ru1', 'si1', 'sve', 'sma', 'swsh4.5sv',
+  'swsh9tg', 'swsh10tg', 'swsh11tg', 'swsh12tg', 'swsh12.5gg',
+  'tk-ex-latia', 'tk-ex-latio', 'tk-ex-m', 'tk-ex-p', 'tk-dp-l', 'tk-dp-m',
+  'tk-hs-g', 'tk-hs-r', 'tk-bw-e', 'tk-bw-z', 'tk-xy-n', 'tk-xy-sy',
+  'tk-xy-b', 'tk-xy-w', 'tk-xy-latia', 'tk-xy-latio', 'tk-xy-p', 'tk-xy-su',
+  'tk-sm-l', 'tk-sm-r'
+];
+const PASS_RARE_LEVELS = [2, 4, 7, 9, 11, 12, 14, 17, 19, 21, 22, 24, 27, 29, 31, 32, 34, 37, 39, 41, 42, 44, 47, 49];
 const PASS_TITLES_BY_LEVEL = { 5: 'pass-etincelle', 10: 'pass-flamme-naissante', 15: 'pass-dresseur-feu', 20: 'pass-brasier', 25: 'pass-seigneur-flammes', 30: 'pass-coeur-volcanique', 35: 'pass-phenix', 40: 'pass-maitre-brasier', 45: 'pass-legende-ardente' };
 const MONTHS_FR = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 function parisParts(date) {
@@ -385,6 +428,18 @@ function passSeason(now = new Date()) {
     name: `Pass Feu — ${MONTHS_FR[p.month - 1]} ${p.year}`, temporary: false,
     startAt: parisToUtc(p.year, p.month, 1), endAt: parisToUtc(ny, nm, 1),
     startLocal: [p.year, p.month, 1], endLocal: [ny, nm, 1] };
+}
+function passSeasonIndex(season) {
+  if (!season || season.temporary) return 0;
+  const [year, month] = season.startLocal || [2027, 1];
+  return Math.max(0, (year - 2027) * 12 + (month - 1) + 1);
+}
+function passRareBooster(level, season = passSeason()) {
+  const ordinal = PASS_RARE_LEVELS.indexOf(level);
+  const pool = PASS_RARE_BOOSTERS.filter(id => COMPLETE_IDS.has(id));
+  if (ordinal < 0 || !pool.length) return null;
+  const offset = (passSeasonIndex(season) * PASS_RARE_LEVELS.length) % pool.length;
+  return pool[(offset + ordinal) % pool.length];
 }
 const passQuest = (id, difficulty, label, target, metric) => ({ id, difficulty, label, target, metric, points: PASS_QUEST_POINTS });
 function passInitialQuests() {
@@ -467,7 +522,7 @@ function ensurePass(s, now = new Date()) {
   return { season, pass: p };
 }
 const passLevel = points => Math.min(PASS_LEVELS, Math.floor((points || 0) / PASS_POINTS_PER_LEVEL));
-function passReward(level, track) {
+function passReward(level, track, season = passSeason()) {
   const energyPack = level % 5 === 0 ? [{ setId: 'mee', qty: 1 }] : [];
   if (track === 'free') {
     /* Gratuit tous les deux niveaux : niveaux pairs seulement. */
@@ -478,15 +533,13 @@ function passReward(level, track) {
   if (level === 1) return { coins: 0, packs: [], cardId: PASS_FIRST_CARD_ID, titleId: null };
   if (level === PASS_LEVELS) return { coins: 0, packs: energyPack, cardId: PASS_FINAL_CARD_ID, titleId: null };
   if (PASS_TITLES_BY_LEVEL[level]) return { coins: 0, packs: energyPack, cardId: null, titleId: PASS_TITLES_BY_LEVEL[level] };
-  if (level % 5 === 2 || level % 5 === 4) {
-    const idx = Math.floor((level - 2) / 5) * 2 + (level % 5 === 4 ? 1 : 0);
-    return { coins: 0, packs: [{ setId: PASS_RARE_BOOSTERS[idx % PASS_RARE_BOOSTERS.length], qty: 1 }], cardId: null, titleId: null };
+  if (PASS_RARE_LEVELS.includes(level)) {
+    const setId = passRareBooster(level, season);
+    return { coins: 0, packs: setId ? [{ setId, qty: 1 }] : [], cardId: null, titleId: null };
   }
   if (level % 5 === 3) return { coins: 200 + Math.floor(level / 10) * 50, packs: [], cardId: null, titleId: null };
   /* niveaux 6, 11, 16… 46 : gros paquet de pièces, booster rare un sur deux */
-  if ((level - 6) / 5 % 2 === 0) return { coins: 300 + Math.floor(level / 10) * 25, packs: [], cardId: null, titleId: null };
-  const idx = 3 + Math.floor((level - 11) / 10);
-  return { coins: 0, packs: [{ setId: PASS_RARE_BOOSTERS[idx % PASS_RARE_BOOSTERS.length], qty: 1 }], cardId: null, titleId: null };
+  return { coins: 300 + Math.floor(level / 10) * 25, packs: [], cardId: null, titleId: null };
 }
 function passLegacyFreeReward(level) {
   /* Ancienne récompense gratuite (avant le passage aux niveaux pairs),
@@ -504,9 +557,9 @@ function passRewardLabel(r) {
   return bits.join(' + ') || 'Récompense';
 }
 function passRewardView(s, level, track) {
-  const { pass } = ensurePass(s);
+  const { season, pass } = ensurePass(s);
   const claimed = (track === 'free' ? pass.claimedFree : pass.claimedPremium).includes(level);
-  let r = passReward(level, track);
+  let r = passReward(level, track, season);
   if (!r) {
     /* Niveau impair gratuit : rien, sauf si déjà réclamé avant le
        changement — dans ce cas on l'affiche toujours comme réclamé. */
@@ -562,8 +615,8 @@ function passProgress(p, metric, amount, events) {
 }
 function grantPassReward(p, level, track, events) {
   const s = p.state;
-  const { pass } = ensurePass(s);
-  const r = passReward(level, track);
+  const { season } = ensurePass(s);
+  const r = passReward(level, track, season);
   if (r.coins) s.coins += r.coins;
   for (const pk of r.packs || []) s.packs[pk.setId] = (s.packs[pk.setId] || 0) + pk.qty;
   if (r.cardId && byId.has(r.cardId)) addCards(p, [byId.get(r.cardId)], events);

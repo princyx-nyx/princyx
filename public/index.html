@@ -1141,7 +1141,7 @@ const TYPE_COLOR={"Plante":"#43a047","Feu":"#e3350d","Eau":"#2196f3","Électriqu
 let token=localStorage.getItem("token")||"";
 let me=null;                 // {username,state,score,meta}
 let sets=[];                 // catalogue extensions
-const shopSets=()=>sets.filter(s=>s.shopAvailable===true||(s.shopAvailable===undefined&&s.complete!==false&&!s.rare)); // boutique : complètes normales seulement (rares <70 cartes exclues)
+const shopSets=()=>sets.filter(s=>s.shopAvailable===true||(s.shopAvailable===undefined&&s.complete!==false&&!s.rare)); // boutique : complètes normales seulement (extensions du pass exclues)
 const admSets=()=>sets.filter(s=>s.complete!==false); // ADM : complètes, rares incluses
 let setById={};
 let currentPage="home";
@@ -1476,7 +1476,7 @@ function tryLoad(url){
 async function loadCardImg(base){
   if(imgCache[base])return imgCache[base];
   if(imgFailed[base])return null;
-  const seq=[base+"/low.webp",base+"/low.webp",base+"/low.webp",base+"/high.webp",base+"/high.webp"];
+  const seq=/\.(webp|png|jpe?g|gif|svg)(\?.*)?$/i.test(base)?[base,base]:[base+"/low.webp",base+"/low.webp",base+"/low.webp",base+"/high.webp",base+"/high.webp"];
   for(let k=0;k<seq.length;k++){
     if(k>0)await new Promise(r=>setTimeout(r,380*k));
     const ok=await tryLoad(seq[k]);
@@ -3891,7 +3891,7 @@ function renderQuests(){
 
 /* ---------------- Pass de saison Feu ---------------- */
 function passRewardVisual(r){
-  if(r.card&&r.card.image)return '<img class="passcard" src="'+esc(r.card.image)+'/low.webp" alt="'+esc(r.card.name||"")+'" loading="lazy" onerror="this.remove()">';
+  if(r.card&&r.card.image)return '<img class="passcard" src="'+esc(avatarImgURL(r.card.image))+'" alt="'+esc(r.card.name||"")+'" loading="lazy" onerror="this.remove()">';
   if(r.title)return '<span class="passicon" aria-hidden="true">'+esc(r.title.icon||"🏷️")+'</span>';
   const pk=(r.packDetails||[])[0];
   if(pk){
