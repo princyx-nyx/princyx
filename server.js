@@ -1257,7 +1257,7 @@ async function globalChatPayload(p) {
   return {
     globalChat: globalChatView(offers, bannedUsernameSet(players)),
     rules: GLOBAL_CHAT_RULES,
-    rulesAccepted: !!(p.state && p.state.globalChatRulesAcceptedAt),
+    rulesAccepted: true, // accès direct : règles acceptées à l’inscription, comptes existants sans re-acceptation
     online: visiblePlayers(players).filter(isOnline).length,
     serverTime: Date.now()
   };
@@ -1300,7 +1300,7 @@ async function buildSocial(p) {
     .map(o => guildRequestView(o, byName, records));
   return {
     friends, requestsIn, requestsOut, players: playersList,
-    guildChat: guildChatView(offers, guild, bannedNames), globalChat: globalChatView(offers, bannedNames), globalChatRulesAccepted: !!p.state.globalChatRulesAcceptedAt, guildMembers,
+    guildChat: guildChatView(offers, guild, bannedNames), globalChat: globalChatView(offers, bannedNames), globalChatRulesAccepted: true, guildMembers,
     guild: myGuild, myGuild, guildRequestsIn, guildRequestsOut,
     guildMotifs: GUILD_MOTIFS, guildJoinModes: GUILD_JOIN_MODES,
     guildWar: guildWarSchedule()
@@ -1747,9 +1747,12 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/register') {
       const u = String(b.username || '').trim();
       if (u.length < 3 || u.length > 24 || String(b.password || '').length < 6) return send(res, 400, { error: 'Pseudo de 3 à 24 caractères et mot de passe de 6 caractères minimum' });
+      if (b.acceptRules !== true && b.rulesAccepted !== true && b.accept !== true)
+        return send(res, 400, { error: 'Coche l’acceptation des règles du chat pour créer ton compte' });
       if (await getPlayer(u)) return send(res, 409, { error: 'Pseudo déjà pris' });
       const salt = crypto.randomBytes(16).toString('hex');
       const p = { username: u, salt, pass_hash: hash(b.password, salt), state: newState() };
+      p.state.globalChatRulesAcceptedAt = Date.now(); // règles du chat acceptées à l’inscription
       p.state.displayName = u;
       p.state.lastSeen = Date.now();
       await putPlayer(p);
@@ -1882,18 +1885,17 @@ const server = http.createServer(async (req, res) => {
       return done({ message: 'Message envoyé dans le chat de guilde', guildChat: guildChatView(offers, s.guild, bannedUsernameSet(chatPlayers)) });
     }
     if (url.pathname === '/api/chat/rules' && req.method === 'POST') {
-      if (b.accept !== true && b.accepted !== true)
-        return send(res, 400, { error: 'Coche « J’accepte les règles » pour pouvoir écrire dans le chat' });
-      if (!s.globalChatRulesAcceptedAt) s.globalChatRulesAcceptedAt = Date.now();
-      await putPlayer(p);
-      return send(res, 200, { message: 'Règles du chat acceptées, à toi d’écrire !', ...(await globalChatPayload(p)) });
+      /* Compatibilité anciens clients : plus aucun blocage, les règles
+         s’acceptent à l’inscription et restent consultables dans le chat. */
+      if (!s.globalChatRulesAcceptedAt) { s.globalChatRulesAcceptedAt = Date.now(); await putPlayer(p); }
+      return send(res, 200, { message: 'Règles du chat', ...(await globalChatPayload(p)) });
     }
     if (url.pathname === '/api/chat' && req.method === 'GET') {
       return send(res, 200, await globalChatPayload(p));
     }
     if (url.pathname === '/api/chat' && req.method === 'POST') {
-      if (!s.globalChatRulesAcceptedAt)
-        return send(res, 403, { error: 'Accepte d’abord les règles du chat pour pouvoir écrire', rules: GLOBAL_CHAT_RULES, rulesAccepted: false });
+      /* Aucun blocage d’acceptation : règles acceptées à l’inscription,
+         comptes existants en accès direct. Anti-spam/bannis inchangés. */
       const text = String(b.message || b.text || '').trim().replace(/\s+/g, ' ');
       if (text.length < 1 || text.length > 300) return send(res, 400, { error: 'Message de 1 à 300 caractères' });
       if (/(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|fr|net|org|io|gg|xyz)\b)/i.test(text))
