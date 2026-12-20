@@ -165,7 +165,8 @@ const AVATARS = [
   { id: 'spinda', name: 'Spinda', image: 'https://assets.tcgdex.net/fr/swsh/swsh12/141', pos: [0.52, 0.31], zoom: 2 },
   { id: 'sulfura', name: 'Sulfura', image: 'https://assets.tcgdex.net/fr/sv/sv03.5/146', pos: [0.52, 0.28], zoom: 2 },
   { id: 'electhor', name: 'Électhor', image: 'https://assets.tcgdex.net/fr/me/30th/055', pos: [0.5, 0.3], zoom: 2 },
-  { id: 'artikodin', name: 'Artikodin', image: 'https://assets.tcgdex.net/fr/sv/sv03.5/144', pos: [0.52, 0.29], zoom: 2 }
+  { id: 'artikodin', name: 'Artikodin', image: 'https://assets.tcgdex.net/fr/sv/sv03.5/144', pos: [0.52, 0.29], zoom: 2 },
+  { id: 'goinfrex', name: 'Goinfrex', image: 'https://assets.tcgdex.net/fr/sm/sm11/173', pos: [0.68, 0.31], zoom: 2.1 }
 ];
 
 function rank(r = '') {
