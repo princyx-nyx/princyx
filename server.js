@@ -7,6 +7,16 @@
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const PORT = process.env.PORT || 3000, ROOT = __dirname;
 const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/catalog.json'), 'utf8'));
+/* Version du site : empreinte du code servi, change à chaque déploiement.
+   Le client la surveille pour proposer la mise à jour sans forcer. */
+const APP_VERSION = (() => {
+  try {
+    const h = crypto.createHash('sha256');
+    h.update(fs.readFileSync(path.join(ROOT, 'public/index.html')));
+    h.update(fs.readFileSync(__filename));
+    return h.digest('hex').slice(0, 16);
+  } catch { return 'dev'; }
+})();
 let SETS = catalog.sets.slice();
 const CARDS = catalog.cards;
 const byId = new Map(), bySet = new Map();
@@ -1155,6 +1165,7 @@ async function meta(p) {
     guildWar: guildWarSchedule(),
     guildWeekKey: parisWeekKey(),
     avatars: AVATARS, titles: titleView(s), title: titleSummary(s), pass: passView(s),
+    version: APP_VERSION, serverTime: Date.now(),
     team: s.team || [], guildTeam: s.guildTeam || []
   };
 }
@@ -1438,7 +1449,7 @@ function simulateBattle(myCards, oppCards, myName, oppName, opts = {}) {
 }
 
 /* ---------- HTTP ---------- */
-function send(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(obj)); }
+function send(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); }
 async function body(req) { let s = ''; for await (const c of req) { s += c; if (s.length > 1e6) throw new Error('Requête trop grande'); } return s ? JSON.parse(s) : {}; }
 async function auth(req) { const t = (req.headers.authorization || '').replace('Bearer ', ''); const u = readToken(t); return u ? getPlayer(u) : null; }
 const clampQty = (v, max) => Math.max(1, Math.min(max, Math.floor(+v) || 1));
@@ -1453,6 +1464,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': fp.endsWith('.html') ? 'text/html; charset=utf-8' : 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache' });
       return fs.createReadStream(fp).pipe(res);
     }
+    if (url.pathname === '/api/version') return send(res, 200, { version: APP_VERSION, serverTime: Date.now() });
     if (url.pathname === '/api/catalog') return send(res, 200, { sets: SETS });
     if (url.pathname === '/api/cards') {
       const q = (url.searchParams.get('q') || '').toLowerCase(), set = url.searchParams.get('set');
