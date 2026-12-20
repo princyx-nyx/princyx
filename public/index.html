@@ -1293,6 +1293,10 @@ header#topbar{
   box-shadow:0 10px 26px rgba(0,0,0,.5);text-shadow:0 1px 6px rgba(0,0,0,.7)}
 #musicBtn .note{font-size:1.05rem;line-height:1}
 #musicBtn.on{background:linear-gradient(140deg,rgba(37,165,101,.82),rgba(214,40,40,.82))}
+#musicPlayer{position:fixed;right:14px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:120;
+  border-radius:16px;overflow:hidden;border:1.5px solid rgba(255,216,61,.65);
+  box-shadow:0 14px 34px rgba(0,0,0,.55);background:#000;line-height:0}
+#musicPlayer iframe{border:0;display:block;max-width:calc(100vw - 28px)}
 /* Lisibilité : cadrage et écriture renforcés, design toujours visible.
    Panneaux un peu plus soutenus, textes secondaires éclaircis,
    ombres nettes derrière chaque texte. */
@@ -5999,84 +6003,35 @@ document.addEventListener("pointerdown",e=>{
   }
 })();
 </script>
-<button id="musicBtn" type="button" aria-pressed="false" title="Musique d'ambiance de Noël">
+<div id="musicPlayer" hidden>
+  <iframe id="musicFrame" title="Jingle Bells - Pokémon Kids TV" width="280" height="158"
+    allow="autoplay; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+</div>
+<button id="musicBtn" type="button" aria-pressed="false" title="Musique officielle Pokémon de Noël">
   <span class="note">🎵</span><span id="musicLbl">Musique Noël</span>
 </button>
 <script>
-/* Musique d'ambiance de Noël, composée pour Glyphonyx et jouée en direct
-   par le navigateur (boîte à musique, clochettes, accords doux). Aucun
-   fichier audio, aucune mélodie Pokémon existante. Démarre au clic,
-   car les navigateurs bloquent le son automatique. */
+/* Musique officielle Pokémon : « Jingle Bells » de la chaîne officielle
+   Pokémon Kids TV, lue via le lecteur YouTube intégré (aucun fichier
+   copié sur le site). Démarre au clic, règle des navigateurs. */
 (function(){
-  const btn=document.getElementById('musicBtn'),lbl=document.getElementById('musicLbl');
-  let ctx=null,master=null,timer=null,step=0,nextTime=0,playing=false;
-  const STEP=0.42; /* durée d'un temps */
-  /* Mélodie originale, 32 temps, fréquences en Hz (0 = silence) */
-  const MELODY=[1046.5,0,1318.5,1568, 1760,0,1568,1318.5,
-                1046.5,0,1174.7,1318.5, 1046.5,0,0,0,
-                880,0,1046.5,1318.5, 1568,0,1318.5,1046.5,
-                1174.7,0,987.8,880, 1046.5,0,0,0];
-  /* Accords doux toutes les 8 temps : Do, Sol, Fa, Do */
-  const CHORDS=[[261.6,329.6,392],[196,246.9,392],[174.6,220,349.2],[261.6,329.6,392]];
-  const BASS=[130.8,98,87.3,130.8];
-  function tone(freq,time,dur,vol,type){
-    const o=ctx.createOscillator(),g=ctx.createGain();
-    o.type=type||'sine';o.frequency.value=freq;
-    g.gain.setValueAtTime(0,time);
-    g.gain.linearRampToValueAtTime(vol,time+0.015);
-    g.gain.exponentialRampToValueAtTime(0.0001,time+dur);
-    o.connect(g);g.connect(master);o.start(time);o.stop(time+dur+0.05);
-  }
-  function bell(freq,time){
-    tone(freq,time,1.5,0.16,'sine');
-    tone(freq*2,time,0.7,0.045,'sine');
-    tone(freq*3,time,0.35,0.018,'sine');
-  }
-  function schedule(){
-    while(nextTime<ctx.currentTime+0.35){
-      const s=step%32,bar=Math.floor(s/8);
-      const note=MELODY[s];
-      if(note)bell(note,nextTime);
-      if(s%8===0){
-        CHORDS[bar].forEach(f=>tone(f,nextTime,STEP*8,0.035,'triangle'));
-        tone(BASS[bar],nextTime,STEP*4,0.07,'sine');
-        tone(BASS[bar]*1.5,nextTime+STEP*4,STEP*4,0.05,'sine');
-      }
-      if(s%2===0)tone(6200,nextTime,0.08,0.012,'square'); /* grelots */
-      step++;nextTime+=STEP;
-    }
-  }
+  var btn=document.getElementById('musicBtn'),lbl=document.getElementById('musicLbl'),
+      box=document.getElementById('musicPlayer'),frame=document.getElementById('musicFrame'),
+      playing=false;
+  var SRC='https://www.youtube-nocookie.com/embed/B9t2Uh2qBYI?autoplay=1&loop=1&playlist=B9t2Uh2qBYI&rel=0';
   function start(){
-    if(!ctx){
-      ctx=new (window.AudioContext||window.webkitAudioContext)();
-      master=ctx.createGain();master.gain.value=0.9;master.connect(ctx.destination);
-    }
-    ctx.resume();
-    step=0;nextTime=ctx.currentTime+0.08;
-    schedule();timer=setInterval(schedule,120);
-    playing=true;btn.classList.add('on');btn.setAttribute('aria-pressed','true');
+    frame.src=SRC;box.hidden=false;playing=true;
+    btn.classList.add('on');btn.setAttribute('aria-pressed','true');
     lbl.textContent='Musique : oui';
     try{localStorage.setItem('glyphonyx-music','on')}catch(e){}
   }
   function stop(){
-    if(timer)clearInterval(timer);timer=null;
-    if(ctx)ctx.suspend();
-    playing=false;btn.classList.remove('on');btn.setAttribute('aria-pressed','false');
+    frame.src='about:blank';box.hidden=true;playing=false;
+    btn.classList.remove('on');btn.setAttribute('aria-pressed','false');
     lbl.textContent='Musique Noël';
     try{localStorage.setItem('glyphonyx-music','off')}catch(e){}
   }
-  btn.addEventListener('click',()=>playing?stop():start());
-  /* Si le joueur avait activé la musique, elle repart à sa première
-     interaction avec la page (règle des navigateurs). */
-  try{
-    if(localStorage.getItem('glyphonyx-music')==='on'){
-      const resume=()=>{if(!playing)start();
-        document.removeEventListener('pointerdown',resume);
-        document.removeEventListener('keydown',resume);};
-      document.addEventListener('pointerdown',resume);
-      document.addEventListener('keydown',resume);
-    }
-  }catch(e){}
+  btn.addEventListener('click',function(){playing?stop():start()});
 })();
 </script>
 </body>
