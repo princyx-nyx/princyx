@@ -97,6 +97,24 @@ async function putOffer(o) {
   if (SB) { const a = await sb('offers', 'POST', o, '?on_conflict=id'); return a[0]; }
   const i = local.offers.findIndex(x => x.id === o.id); i < 0 ? local.offers.unshift(o) : local.offers[i] = o; saveLocal(); return o;
 }
+/* Insert sans upsert : sert de verrou anti-double (ex. créneau de guerre
+   déjà résolu par une autre instance). Renvoie false si l'id existe déjà. */
+async function insertOfferOnce(o) {
+  if (!UUID_RE.test(String(o.id || ''))) o = { ...o, id: deterministicUuid(o.id || crypto.randomUUID()) };
+  if (!SB) {
+    if (local.offers.some(x => x.id === o.id)) return false;
+    local.offers.unshift(o); saveLocal(); return true;
+  }
+  const r = await fetch(`${SB}/rest/v1/offers`, {
+    method: 'POST',
+    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'return=representation' },
+    body: JSON.stringify(o)
+  });
+  if (r.status === 409) return false;
+  const t = await r.text();
+  if (!r.ok) throw new Error('Supabase ' + r.status + ' ' + t.slice(0, 200));
+  return true;
+}
 
 const hash = (p, s) => crypto.scryptSync(String(p), s, 32).toString('hex');
 const SECRET = KEY || process.env.ADMIN_CODE || 'princyx-dev';
@@ -663,6 +681,40 @@ function parisWeekKey(date = new Date()) {
 }
 /* Même hash qu'avant (sha256 du nom), formaté en uuid valide :
    l'ancien 'guild-<hash>' était rejeté par Supabase (id uuid, 22P02). */
+/* Guerres de guildes automatiques toutes les 6 h : 00 h, 06 h, 12 h,
+   18 h (Europe/Paris). Sans cron externe : résolution paresseuse dans
+   syncGuilds, au premier appel après le créneau, un seul créneau à la
+   fois (le plus récent), anti-double par lastWarSlot dans chaque
+   registre + verrou insertOfferOnce par créneau. */
+const GUILD_WAR_HOURS = [0, 6, 12, 18];
+function guildWarSlot(date = new Date()) {
+  const p = parisParts(date);
+  const hour = Math.floor(p.hour / 6) * 6;
+  const key = `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}T${String(hour).padStart(2, '0')}`;
+  return { key, hour, at: parisToUtc(p.year, p.month, p.day, hour) };
+}
+function guildWarSchedule(now = new Date()) {
+  const current = guildWarSlot(now);
+  const p = parisParts(now);
+  const nextLocal = new Date(Date.UTC(p.year, p.month - 1, p.day, current.hour + 6));
+  const nextAt = parisToUtc(nextLocal.getUTCFullYear(), nextLocal.getUTCMonth() + 1, nextLocal.getUTCDate(), nextLocal.getUTCHours());
+  return { hours: GUILD_WAR_HOURS.slice(), timezone: 'Europe/Paris', currentSlot: current.key, currentAt: current.at, nextAt };
+}
+function normalizeWarHistory(v) {
+  if (!Array.isArray(v)) return [];
+  return v.filter(x => x && typeof x === 'object' && typeof x.slot === 'string')
+    .slice(0, 20).map(x => ({
+      slot: x.slot, at: Number.isFinite(+x.at) ? +x.at : null,
+      opponent: typeof x.opponent === 'string' ? x.opponent : null,
+      opponentMotif: x.opponentMotif && typeof x.opponentMotif === 'object' ? x.opponentMotif : null,
+      bot: x.bot === true,
+      result: ['win', 'loss', 'draw', 'skipped'].includes(x.result) ? x.result : 'skipped',
+      points: Number.isFinite(+x.points) ? Math.max(0, Math.floor(+x.points)) : 0,
+      reason: typeof x.reason === 'string' ? x.reason : null,
+      myTeam: Array.isArray(x.myTeam) ? x.myTeam.filter(n => typeof n === 'string').slice(0, 3) : [],
+      oppTeam: Array.isArray(x.oppTeam) ? x.oppTeam.filter(n => typeof n === 'string').slice(0, 3) : []
+    }));
+}
 const guildRecordId = name => deterministicUuid(name);
 const guildMembersOf = (players, name) => players.filter(x => x.state.guild === name);
 function guildRoleOf(record, username) {
@@ -679,6 +731,7 @@ function freshGuildPayload(name, leader, motif, joinMode) {
     joinMode: guildJoinModeById(joinMode).id,
     warPoints: 0, weeklyWarPoints: 0, weekKey: parisWeekKey(),
     victories: 0, honors: 0, honorWeeks: [], guildTeam: [],
+    lastWarSlot: guildWarSlot().key, warHistory: [],
     createdAt: new Date().toISOString()
   };
 }
@@ -702,6 +755,10 @@ function normalizeGuildPayload(raw, name, members) {
       const owner = byName.get(pick.owner);
       return owner && owner.state.collection[pick.cardId] > 0 && byId.has(pick.cardId);
     }),
+    /* Registre d'avant les guerres auto : on part du créneau en cours,
+       la première guerre sera au prochain créneau (pas de rattrapage). */
+    lastWarSlot: /^\d{4}-\d{2}-\d{2}T(00|06|12|18)$/.test(pl.lastWarSlot || '') ? pl.lastWarSlot : guildWarSlot().key,
+    warHistory: normalizeWarHistory(pl.warHistory),
     createdAt: pl.createdAt || new Date().toISOString()
   };
 }
@@ -777,6 +834,77 @@ function syncGuilds(players) {
       }
       for (const r of old) { r.payload.weeklyWarPoints = 0; r.payload.weekKey = currentWeek; await upsert(r); }
     }
+    /* Guerres automatiques toutes les 6 h (00/06/12/18 Paris) :
+       résolution paresseuse du créneau le plus récent, au premier
+       appel après celui-ci. Appariement par points de guerre proches
+       (semaine puis total), guilde impaire ou seule contre un bot.
+       Vainqueur +3 points de guerre et +1 victoire totale, perdant
+       +1, égalité +1 chacun. Sans équipe GDG complète (3 cartes) :
+       pas de guerre. Anti-double : lastWarSlot par guilde + verrou
+       insertOfferOnce sur le créneau + sérialisation du processus. */
+    const warSlot = guildWarSlot();
+    const due = active.filter(r => (r.payload.lastWarSlot || '') < warSlot.key);
+    if (due.length) {
+      const claim = {
+        id: deterministicUuid('guildwar:' + warSlot.key), from_user: 'system',
+        to_user: warSlot.key, kind: 'guildwar', status: 'resolved',
+        payload: { slot: warSlot.key, at: warSlot.at },
+        created_at: new Date().toISOString()
+      };
+      const alreadyClaimed = offers.some(o => o.kind === 'guildwar' && o.to_user === warSlot.key);
+      const claimed = !alreadyClaimed && await insertOfferOnce(claim);
+      if (claimed && !offers.some(o => o.id === claim.id)) offers.unshift(claim);
+      if (claimed) {
+        const teamCards = r => normalizeGuildTeam(r.payload.guildTeam)
+          .map(pick => byId.get(pick.cardId)).filter(Boolean);
+        const eligible = due.filter(r => teamCards(r).length >= 3)
+          .sort((a, b) => (b.payload.weeklyWarPoints - a.payload.weeklyWarPoints) ||
+            (b.payload.warPoints - a.payload.warPoints) ||
+            (b.payload.victories - a.payload.victories) ||
+            a.to_user.localeCompare(b.to_user, 'fr'));
+        const applyWar = (record, opponentName, opponentMotif, bot, result, points, myCards, oppCards) => {
+          record.payload.warPoints += points;
+          record.payload.weeklyWarPoints += points;
+          if (result === 'win') record.payload.victories += 1;
+          record.payload.warHistory = [{
+            slot: warSlot.key, at: warSlot.at, opponent: opponentName,
+            opponentMotif: opponentMotif || null, bot: !!bot, result, points,
+            reason: null,
+            myTeam: myCards.map(c => c.name), oppTeam: oppCards.map(c => c.name)
+          }, ...normalizeWarHistory(record.payload.warHistory)].slice(0, 20);
+        };
+        for (let i = 0; i < eligible.length; i += 2) {
+          const a = eligible[i], b = eligible[i + 1] || null;
+          const aCards = teamCards(a).slice(0, 3);
+          if (!b) {
+            const botCards = botTeam(aCards);
+            const battle = simulateBattle(aCards, botCards, a.to_user, 'Guilde sauvage', { allowDraw: true });
+            const result = battle.draw ? 'draw' : battle.win ? 'win' : 'loss';
+            applyWar(a, 'Guilde sauvage', null, true, result, result === 'win' ? 3 : 1, aCards, botCards);
+          } else {
+            const bCards = teamCards(b).slice(0, 3);
+            const battle = simulateBattle(aCards, bCards, a.to_user, b.to_user, { allowDraw: true });
+            const aResult = battle.draw ? 'draw' : battle.win ? 'win' : 'loss';
+            const bResult = battle.draw ? 'draw' : battle.win ? 'loss' : 'win';
+            applyWar(a, b.to_user, guildMotifById(b.payload.motif), false, aResult, aResult === 'win' ? 3 : 1, aCards, bCards);
+            applyWar(b, a.to_user, guildMotifById(a.payload.motif), false, bResult, bResult === 'win' ? 3 : 1, bCards, aCards);
+          }
+        }
+        for (const r of due) {
+          if (!eligible.includes(r)) {
+            r.payload.warHistory = [{
+              slot: warSlot.key, at: warSlot.at, opponent: null, opponentMotif: null,
+              bot: false, result: 'skipped', points: 0,
+              reason: 'Pas d’équipe GDG complète (3 cartes) : guerre manquée. Le chef ou un bras droit doit composer l’équipe.',
+              myTeam: teamCards(r).map(c => c.name), oppTeam: []
+            }, ...normalizeWarHistory(r.payload.warHistory)].slice(0, 20);
+          }
+        }
+      }
+      /* Dans tous les cas, le créneau est consommé pour ces guildes :
+         jamais de double résolution du même créneau. */
+      for (const r of due) { r.payload.lastWarSlot = warSlot.key; await upsert(r); }
+    }
     return { offers, records: new Map(active.map(r => [r.to_user, r])) };
   };
   const result = guildSyncChain.then(run, run);
@@ -810,6 +938,9 @@ function guildSummary(record, members, viewer, offers) {
       ...(members.length >= 5 ? ['👥 Guilde active'] : [])
     ],
     guildTeam: normalizeGuildTeam(pl.guildTeam),
+    warReady: normalizeGuildTeam(pl.guildTeam).length >= 3,
+    lastWarSlot: pl.lastWarSlot || null,
+    warHistory: normalizeWarHistory(pl.warHistory),
     mine: !!myRole, myRole, isLeader: myRole === 'leader', isDeputy: myRole === 'deputy',
     canManage: myRole === 'leader' || myRole === 'deputy',
     myRequestPending: !!pendingMine, myRequestId: pendingMine ? pendingMine.id : null,
@@ -961,7 +1092,8 @@ async function buildSocial(p) {
     friends, requestsIn, requestsOut, players: playersList,
     guildChat: guildChatView(offers, guild), guildMembers,
     guild: myGuild, myGuild, guildRequestsIn, guildRequestsOut,
-    guildMotifs: GUILD_MOTIFS, guildJoinModes: GUILD_JOIN_MODES
+    guildMotifs: GUILD_MOTIFS, guildJoinModes: GUILD_JOIN_MODES,
+    guildWar: guildWarSchedule()
   };
 }
 function enrichOffer(o, byName, records) {
@@ -1020,6 +1152,7 @@ async function meta(p) {
     albumRewards: s.albumRewards, topPulls, leaderboard,
     guilds: guildBoard, guildLeaderboard: guildBoard, myGuild,
     guildMotifs: GUILD_MOTIFS, guildJoinModes: GUILD_JOIN_MODES,
+    guildWar: guildWarSchedule(),
     guildWeekKey: parisWeekKey(),
     avatars: AVATARS, titles: titleView(s), title: titleSummary(s), pass: passView(s),
     team: s.team || [], guildTeam: s.guildTeam || []
@@ -1271,7 +1404,7 @@ function botTeam(myTeam) {
   }
   return team;
 }
-function simulateBattle(myCards, oppCards, myName, oppName) {
+function simulateBattle(myCards, oppCards, myName, oppName, opts = {}) {
   const mk = cards => cards.map(c => ({ card: c, maxHp: c.hp || 60, hp: c.hp || 60 }));
   const mine = mk(myCards), opp = mk(oppCards), log = [];
   let i = 0, j = 0, round = 1;
@@ -1297,9 +1430,11 @@ function simulateBattle(myCards, oppCards, myName, oppName) {
     else { log.push(`🏆 ${b.card.name} remporte la manche ${round} !`); i++; }
     round++;
   }
-  const win = j >= opp.length && i < mine.length ? true : i >= mine.length && j < opp.length ? false : mine.reduce((x, f) => x + f.hp, 0) >= opp.reduce((x, f) => x + f.hp, 0);
-  log.push(win ? `🎉 Victoire de ${myName} !` : `😖 Victoire de ${oppName}.`);
-  return { win, log };
+  const mineHp = mine.reduce((x, f) => x + f.hp, 0), oppHp = opp.reduce((x, f) => x + f.hp, 0);
+  const draw = !!opts.allowDraw && ((i >= mine.length && j >= opp.length) || mineHp === oppHp);
+  const win = draw ? false : j >= opp.length && i < mine.length ? true : i >= mine.length && j < opp.length ? false : mineHp >= oppHp;
+  log.push(draw ? '🤝 Égalité !' : win ? `🎉 Victoire de ${myName} !` : `😖 Victoire de ${oppName}.`);
+  return { win, draw, log, mineHp, oppHp };
 }
 
 /* ---------- HTTP ---------- */
