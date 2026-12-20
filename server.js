@@ -32,16 +32,20 @@ for (const c of CARDS) { byId.set(c.id, c); if (!bySet.has(c.setId)) bySet.set(c
 const RARE_SET_IDS = new Set([
   'mee', 'basep', 'dc1', 'xy0', 'dpp', 'base3', 'base2', 'neo3', 'sm115'
 ]);
-/* Prix spéciaux boutique : les Coffres Étincelants et les galeries ne
-   contiennent presque que des cartes de rang élevé, revendables bien
-   au-delà du prix normal d'un booster (400). Sans prix spécial, acheter
-   puis revendre les doublons générerait des pièces en boucle. Les prix
-   ci-dessous restent au-dessus de la valeur moyenne de revente d'un
-   booster, promo week-end −20 % incluse (coffres ≈ 14 200-14 850,
-   galeries ≈ 800-3 250). */
+/* Prix spéciaux boutique, après audit des 194 extensions : certaines
+   contiennent presque uniquement des cartes de rang élevé, revendables
+   bien au-delà du prix normal d'un booster (400). Sans prix spécial,
+   acheter puis revendre les doublons générerait des pièces en boucle.
+   Les prix ci-dessous restent au-dessus de la valeur moyenne de revente
+   d'un booster classique et typé, promo week-end −20 % incluse
+   (coffres ≈ 14 200-14 850, galeries ≈ 800-3 250, Célébrations ≈ 1 190,
+   30ᵉ Anniversaire ≈ 690, Détective Pikachu ≈ 545, Pokémon GO ≈ 465,
+   Destinées de Paldea ≈ 520 le week-end). */
 const SPECIAL_PACK_PRICES = {
   sma: 20000, 'swsh4.5sv': 20000,
-  swsh9tg: 4500, swsh10tg: 4500, swsh11tg: 4500, swsh12tg: 4500, 'swsh12.5gg': 4500
+  swsh9tg: 4500, swsh10tg: 4500, swsh11tg: 4500, swsh12tg: 4500, 'swsh12.5gg': 4500,
+  cel25: 1600, '30th': 1000, det1: 800, 'swsh10.5': 700,
+  'sv04.5': 700, 'swsh3.5': 600, 'sm3.5': 600, xy10: 600
 };
 const COMPLETE_SETS = SETS.filter(x => { const a = bySet.get(x.id) || []; return a.length > 0 && a.every(c => c.image); });
 const COMPLETE_IDS = new Set(COMPLETE_SETS.map(x => x.id));
@@ -1490,10 +1494,10 @@ async function ensureSet(id) {
   bySet.set(id, cards); cards.forEach(c => byId.set(c.id, c));
   return cards;
 }
-function weightedPick(cards, shinyBoost) {
+function weightedPick(cards, shinyBoost, rankWeights = [0, 0, 58, 24, 9, 3.5, 1.2, 0.8]) {
   const weights = cards.map(c => {
     const r = rank(c.rarity);
-    let w = [0, 0, 58, 24, 9, 3.5, 1.2, 0.8][r] || 1;
+    let w = rankWeights[r] || 0;
     if (shinyBoost && r === 6) w *= 2;
     return w;
   });
@@ -1522,7 +1526,11 @@ async function drawPack(p, setId, type) {
   out.push(chosen);
   if (type) {
     const t = cards.filter(c => (c.types || []).includes(type));
-    if (t.length && Math.random() < 0.6) out[9] = pick(t);
+    /* Tirage typé pondéré par rareté : un tirage uniforme parmi les cartes
+       du type donnait trop souvent les cartes les plus chères des types
+       rares dans l'extension, et rendait le booster typé rentable en
+       revente sur une trentaine d'extensions. */
+    if (t.length && Math.random() < 0.6) out[9] = weightedPick(t, shinyBoost, [45, 25, 18, 7, 3, 1.2, 0.5, 0.3]);
   }
   const best = Math.max(...out.map(c => rank(c.rarity)));
   s.pity = best >= 4 ? 0 : (s.pity || 0) + 1;
