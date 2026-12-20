@@ -1224,42 +1224,33 @@ body.view-desktop .home-best-news .best-panel{order:1}
 body.view-desktop .home-best-news .news-panel{order:2}
 @media(prefers-reduced-motion:reduce){.news-head .nchev{transition:none}}
 
-/* ---------- Accueil PC : fond Noël en ambiance, interface en verre ----------
-   Le fond reste visible sur les côtés, mais il est assombri/flouté et les
-   panneaux deviennent translucides avec flou d'arrière-plan : l'illustration
-   ne concurrence plus le texte et les cartes. */
-body::before{opacity:.88;filter:brightness(.92) saturate(1.04)}
+/* ---------- Accueil : illustration Noël en grand, sans flou ---------- */
+body::before{opacity:1;filter:none;transform:none;animation:none}
 body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   background:
     radial-gradient(120% 90% at 50% 0%,transparent 55%,rgba(8,10,34,.34) 100%),
     linear-gradient(180deg,rgba(10,14,44,.10),transparent 38%,rgba(8,10,34,.38))}
-/* Vitrine Noël de l'accueil : l'illustration est en portrait (720×1280),
-   donc impossible à afficher entière en plein écran PC sans la rogner ou
-   l'étirer. On la montre ici en entier et nette (contain), avec ses côtés
-   prolongés par une version floutée de la même image. */
-.home-xmas-hero{position:relative;overflow:hidden;border-radius:24px;margin:4px 0 16px;
-  height:min(64vh,640px);min-height:420px;
+/* Vitrine Noël de l'accueil : illustration portrait (720×1280) affichée
+   en grand, entière et nette, sans aucun flou. Le cadre épouse le format
+   de l'image pour ne laisser ni rognage ni bandes. */
+.home-xmas-hero{position:relative;overflow:hidden;border-radius:24px;margin:4px auto 16px;
+  width:min(100%,calc(min(86vh,980px)*.5625));aspect-ratio:9/16;
+  background:#1b1b45;
   border:1px solid rgba(255,216,61,.45);
   box-shadow:0 22px 54px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.16)}
-.home-xmas-hero::before{content:"";position:absolute;inset:-24px;
-  background:url("/noel.webp") center 32%/cover no-repeat;
-  filter:blur(18px) brightness(.62) saturate(1.1);transform:scale(1.06)}
 .home-xmas-hero img{position:relative;z-index:1;display:block;width:100%;height:100%;
-  object-fit:contain;object-position:center}
+  object-fit:cover;object-position:center}
 .home-xmas-caption{position:absolute;z-index:2;left:18px;bottom:18px;max-width:min(430px,calc(100% - 36px));
   padding:14px 16px;border-radius:18px;color:#fff;
-  background:rgba(10,14,44,.58);border:1px solid rgba(255,216,61,.42);
-  box-shadow:0 14px 34px rgba(0,0,0,.42);
-  backdrop-filter:blur(10px) saturate(1.15);-webkit-backdrop-filter:blur(10px) saturate(1.15)}
+  background:rgba(10,14,44,.72);border:1px solid rgba(255,216,61,.42);
+  box-shadow:0 14px 34px rgba(0,0,0,.42)}
 .home-xmas-caption h1{margin:0 0 4px;font-size:clamp(1.45rem,3vw,2.15rem);line-height:1.08;
   text-shadow:0 3px 16px rgba(0,0,0,.65)}
 .home-xmas-caption p{margin:0;color:#eef1ff;line-height:1.45;text-shadow:0 2px 10px rgba(0,0,0,.7)}
 #page-home .panel,#page-home .hero,#page-home details.howto{
   background:linear-gradient(165deg,rgba(35,42,105,.64),rgba(18,22,66,.70));
   border:1px solid rgba(255,216,61,.30);
-  box-shadow:0 18px 44px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.10);
-  backdrop-filter:blur(14px) saturate(1.15);
-  -webkit-backdrop-filter:blur(14px) saturate(1.15)}
+  box-shadow:0 18px 44px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.10)}
 #page-home .news-item{background:rgba(8,10,36,.52);border-color:rgba(255,255,255,.14)}
 #page-home .news-item.open{border-color:rgba(255,216,61,.62)}
 footer{text-shadow:0 2px 10px rgba(0,0,0,.85)}
@@ -1269,8 +1260,8 @@ footer{text-shadow:0 2px 10px rgba(0,0,0,.85)}
   #page-home .panel{padding:20px}
 }
 @media(max-width:820px){
-  body::before{opacity:.72}
-  .home-xmas-hero{height:min(58vh,540px);min-height:380px;border-radius:20px}
+  body::before{opacity:1}
+  .home-xmas-hero{width:min(100%,calc(76vh*.5625));border-radius:20px}
   .home-xmas-caption{left:12px;bottom:12px;padding:12px 13px}
   #page-home .panel,#page-home .hero,#page-home details.howto{
     background:linear-gradient(165deg,rgba(35,42,105,.76),rgba(18,22,66,.82))}
