@@ -902,9 +902,10 @@ button.titlepick:not(:disabled):hover{border-color:var(--yellow)}
 .guildbanner{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-radius:18px;padding:16px;
   border:1.5px solid rgba(255,255,255,.25);margin-bottom:12px}
 .guildbanner .grow{flex:1;min-width:170px}
-.rolechip{font-size:.74rem;padding:3px 9px;font-weight:900}
+.rolechip{font-size:.82rem;padding:5px 12px;font-weight:900;line-height:1.25;white-space:nowrap;text-shadow:none!important;flex:none}
 .rolechip.leader{background:linear-gradient(180deg,#ffe082,#ffb300);color:#231a00;border-color:#ffb300}
-.rolechip.deputy{background:rgba(124,77,255,.35);border-color:#9575cd;color:#e6ddff}
+.rolechip.deputy{background:linear-gradient(180deg,#7e57c2,#5e35b1);border-color:#b39ddb;color:#fff}
+.rolechip:not(.leader):not(.deputy){background:rgba(10,12,40,.85);border-color:rgba(255,255,255,.4);color:#fff}
 .motifgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:9px;margin:10px 0}
 .motifpick{display:flex;flex-direction:column;align-items:center;gap:6px;padding:11px 6px;border-radius:15px;
   border:2px solid var(--line);background:rgba(0,0,0,.24);color:var(--ink);font:inherit;font-weight:800;cursor:pointer}
