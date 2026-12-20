@@ -180,6 +180,7 @@ label.f{display:block;font-weight:800;margin:12px 0 6px;color:var(--muted);font-
 .rar-holo{border-color:#b45cff;box-shadow:0 0 15px rgba(180,92,255,.5)}
 .rar-ultra{border-color:#ff8a3d;box-shadow:0 0 17px rgba(255,138,61,.55)}
 .rar-secret{border-color:var(--yellow);box-shadow:0 0 20px rgba(255,203,5,.7)}
+.rar-legendary{border-color:#fff;box-shadow:0 0 24px rgba(255,92,168,.85),0 0 44px rgba(255,203,5,.65)}
 .newbadge{position:absolute;top:6px;left:6px;z-index:4;background:linear-gradient(90deg,#ff5ca8,#ff8a3d);color:#fff;
   font-weight:900;font-size:.72rem;letter-spacing:.6px;border-radius:999px;padding:3px 9px;box-shadow:0 3px 9px rgba(0,0,0,.5)}
 
@@ -2140,6 +2141,7 @@ function logoImgHTML(set,cls){
 function rarityClass(card){
   const r=String((card&&card.rarity)||"").toLowerCase();
   const rank=(card&&card.rank)||0;
+  if(/légendaire secrète|rgb rare|1re édition/.test(r)||rank>=8)return "rar-legendary";
   if(/secret|rainbow|gold|hyper|illustration spéciale|special/.test(r)||rank>=95)return "rar-secret";
   if(/ultra|vmax|vstar|gx|ex\b|full art|alt/.test(r)||rank>=80)return "rar-ultra";
   if(/holo|brillant|shiny|radiant|radieux/.test(r)||rank>=62)return "rar-holo";
@@ -2448,6 +2450,13 @@ function questsBlock(list,title){
    Pour ajouter une annonce : copie un bloc ci-dessous en haut de la liste,
    change id/date/icon/title/summary/details. La plus récente en premier. */
 const ANNOUNCEMENTS=[
+  {id:"legendaires-secretes",date:"20/12",icon:"🌟",title:"Cartes légendaires secrètes",
+   summary:"Les Mew RGB et le Dracaufeu 1re édition sont les plus rares du jeu.",
+   details:["Nouvelle rareté Légendaire secrète, au-dessus des Hyper rares.",
+     "Mew R, G et B (30ᵉ Anniversaire) : 0,1 % chacun par booster, soit 1 booster sur 1 000 pour une couleur précise.",
+     "Dracaufeu 1re édition (Set de Base) : 0,1 % par booster, soit 1 booster sur 1 000.",
+     "Elles ne tombent ni à la pioche mystère, ni grâce à la garantie des 25 boosters : uniquement au tirage légendaire séparé.",
+     "Plus beau tirage : 500 points, le maximum du jeu."]},
   {id:"chat-global",date:"20/12",icon:"💬",title:"Chat global du jeu",
    summary:"Discute avec tous les joueurs, en haut à droite.",
    details:["Bouton chat en haut à droite : appuie pour déplier, croix pour replier.",
