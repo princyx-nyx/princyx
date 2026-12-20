@@ -353,6 +353,12 @@ label.f{display:block;font-weight:800;margin:12px 0 6px;color:var(--muted);font-
 .authcard .biglogo em{font-style:normal;color:var(--yellow)}
 .authcard input{width:100%;margin:7px 0;padding:14px}
 .authcard .btn{width:100%;padding:14px;font-size:1.05rem;margin-top:10px}
+.auth-rules{text-align:left;background:rgba(255,203,5,.08);border:1.5px solid rgba(255,203,5,.5);
+  border-radius:14px;padding:12px 14px;margin:12px 0 2px;line-height:1.45}
+.auth-rules h3{margin:0 0 6px;font-size:1rem}
+.auth-rules ul{margin:6px 0 10px;padding-left:20px}
+.auth-rules label{display:flex;gap:10px;align-items:flex-start;font-weight:900;cursor:pointer}
+.auth-rules input[type=checkbox]{width:22px;height:22px;flex:none;margin:1px 0 0;padding:0;accent-color:#ffcb05}
 .autherr{background:rgba(232,58,82,.18);border:1px solid #e83a52;color:#ffd7dd;border-radius:12px;
   padding:11px 13px;font-weight:700;margin-top:12px;text-align:left}
 .authtabs{display:flex;background:rgba(0,0,0,.32);border-radius:14px;padding:5px;margin:18px 0 8px}
@@ -1325,22 +1331,35 @@ let teamSel=null;            // sélecteur d'équipe global PvP / GDG en cours
 let confirmCb=null;
 let holidayGiftShownKey="";
 let holidayGiftClaiming=false;
-let globalChat={open:false,messages:[],online:0,loading:false,sending:false,error:"",
-  unread:0,lastSeenId:"",loaded:false,timer:null,rulesAccepted:false,rules:null,showRules:false,accepting:false};
+let globalChat={open:false,messages:[],pending:[],online:0,loading:false,sending:false,error:"",
+  unread:0,lastSeenId:"",loaded:false,timer:null,rules:null,showRules:false};
 const GLOBAL_CHAT_RULES_FALLBACK=["Langage respectueux avec tous les joueurs","Pas d’insultes ni de harcèlement","Pas de spam ni de messages répétés","Pas de pub ni de liens","Pas d’infos personnelles (nom, adresse, école, téléphone…)"];
 let passQuestsOpen=localStorage.getItem("princyx-pass-quests-open")!=="0"; // accordéon quêtes du pass, ouvert par défaut
 
 /* ---------------- API ---------------- */
-let mutationSeq=0; // incrémenté à chaque action joueur : un rafraîchissement parti avant ne doit pas écraser son résultat
+let mutationSeq=0; // incrémenté au départ ET à la fin de chaque action qui change l'état
+let mutationsInFlight=0; // actions en cours : le rafraîchissement de fond attend leur résultat
+let derivedGen=0; // génération des caches dérivés (collection, album, souhaits, équipes…)
+const READONLY_POSTS=new Set(["/api/cards-by-ids","/api/team-pool","/api/admin/verify"]);
+function isStateMutation(path,method){
+  if(method==="GET")return false;
+  if(READONLY_POSTS.has(path))return false;
+  return true;
+}
 async function api(path,body,method){
   const opts={method:method||(body!==undefined?"POST":"GET"),
     headers:{"Content-Type":"application/json"}};
   if(token)opts.headers["Authorization"]="Bearer "+token;
   if(body!==undefined)opts.body=JSON.stringify(body);
-  if(opts.method!=="GET")mutationSeq++;
+  const mutation=isStateMutation(path,opts.method);
+  if(mutation){mutationSeq++;mutationsInFlight++;}
   let r,d=null;
-  try{r=await fetch(path,opts);}catch(e){throw new Error("Connexion impossible, vérifie ton réseau 📶");}
+  try{r=await fetch(path,opts);}catch(e){
+    if(mutation){mutationsInFlight=Math.max(0,mutationsInFlight-1);mutationSeq++;}
+    throw new Error("Connexion impossible, vérifie ton réseau 📶");
+  }
   try{d=await r.json();}catch(e){}
+  if(mutation){mutationsInFlight=Math.max(0,mutationsInFlight-1);mutationSeq++;}
   if(!r.ok){
     if(d&&d.banned&&token&&path!=="/api/login"&&path!=="/api/register"){
       const msg=d.error||"🚫 Ton compte est banni du jeu.";
@@ -1372,14 +1391,58 @@ function showGuildNotices(){
     try{localStorage.setItem("glyphonyx-guild-notices-seen",JSON.stringify(seen.slice(-50)));}catch(e){}
   }
 }
+/* Caches dérivés de l'état (listes de cartes déjà détaillées, album,
+   aperçu de vente, équipes) : dès que collection/sac/souhaits/équipes
+   changent — action du joueur, échange accepté par l'autre, don ADM,
+   rafraîchissement de fond — on les reconstruit tout de suite depuis
+   l'état frais, sans attendre un rechargement de la page. Les cartes
+   déjà connues restent affichées pendant que les détails manquants
+   arrivent, donc aucun clignotement. */
+function derivedStateKey(state){
+  if(!state)return "";
+  try{return JSON.stringify([state.collection||{},state.packs||{},
+    state.wishlist||[],state.team||[],state.guildTeam||[]]);}catch(e){return "";}
+}
+function cardListFromIds(ids){
+  return (ids||[]).map(id=>cardCache[id]||{id,name:id,rarity:"",image:""});
+}
+function invalidateDerivedCaches(){
+  derivedGen++;
+  if(me&&me.state){
+    coll.cards=cardListFromIds(Object.keys(S().collection||{}));
+    coll.wishCards=cardListFromIds(S().wishlist||[]);
+    arena.teamCards=cardListFromIds(S().team||[]);
+  }
+  coll.sellPreview=null;
+  coll.album=null;coll.albumLoading=false;
+  arena.guildTeamDetails={};arena.guildTeamKey="";arena.guildTeamLoadingKey="";
+}
+function refreshDerivedAfterState(){
+  if(!me)return;
+  ensureCollection();
+  if(currentPage==="collection"){
+    loadSellPreview();
+    if(coll.tab==="album"&&coll.albumSet)loadAlbum(coll.albumSet);
+    if(coll.tab==="wishlist")ensureWishlist();
+  }
+  if(currentPage==="arena"){ensureTeamCards();ensureMyCards();}
+  if(currentPage==="guilds")ensureGuildTeamDetails();
+}
 function applyData(d,opts){
   opts=opts||{};
+  const derivedBefore=me?derivedStateKey(me.state):"";
+  if(d&&Array.isArray(d.cards))d.cards.forEach(c=>{if(c&&c.id)cardCache[c.id]=c;});
+  if(d&&d.chosen&&typeof d.chosen==="object"&&d.chosen.id)cardCache[d.chosen.id]=d.chosen;
   if(d&&d.state){me={username:d.username||(me&&me.username),state:d.state,score:d.score,meta:d.meta||(me&&me.meta)};normalizeState();showGuildNotices();}
+  const derivedChanged=!!(d&&d.state&&derivedStateKey(me.state)!==derivedBefore);
+  if(derivedChanged)invalidateDerivedCaches();
   if(d&&d.message&&!opts.silent)toast(d.message,"success");
   if(d&&Array.isArray(d.events))d.events.forEach(ev=>toast(String(ev),"gold"));
   if(d&&Array.isArray(d.guildChat)&&social.data)social.data.guildChat=d.guildChat;
   if(d&&Array.isArray(d.globalChat))setGlobalChatMessages(d.globalChat,d.online,d);
-  if(d&&d.state)renderAll();
+  if(d&&d.state){renderAll();
+    try{live.lastSig=liveSignature();live.pending=false;}catch(e){}
+    if(derivedChanged)refreshDerivedAfterState();}
   return d;
 }
 async function act(path,body,opts){
@@ -1522,9 +1585,14 @@ function socialData(){
   return social.data||{friends:[],requestsIn:[],requestsOut:[],players:[],guildChat:[],guildMembers:[],guild:null,myGuild:null,guildRequestsIn:[],guildRequestsOut:[]};
 }
 async function loadSocial(force){
-  if(!me||social.loading)return;
+  if(!me)return;
+  if(social.loading){
+    if(force)social.reloadQueued=true; // une action vient d'avoir lieu : on rechargera juste après
+    return social.loadingPromise;
+  }
   if(social.data&&!force)return;
   social.loading=true;
+  social.loadingPromise=(async()=>{
   try{
     const d=await api("/api/social");
     social.data={
@@ -1546,11 +1614,14 @@ async function loadSocial(force){
     if(!social.data)social.data={friends:[],requestsIn:[],requestsOut:[],players:[],guildChat:[],guildMembers:[],guild:null,myGuild:null,guildRequestsIn:[],guildRequestsOut:[]};
   }
   social.loading=false;
-  if(social.data&&Array.isArray(social.data.globalChat))setGlobalChatMessages(social.data.globalChat,undefined,{rulesAccepted:social.data.globalChatRulesAccepted===true});
+  if(social.reloadQueued){social.reloadQueued=false;await loadSocial(true);return;}
+  if(social.data&&Array.isArray(social.data.globalChat))setGlobalChatMessages(social.data.globalChat,undefined,{});
   renderMenu();
   if(currentPage==="friends"){renderFriends();observeLazy($("page-friends"));}
   if(currentPage==="arena"){renderArena();observeLazy($("page-arena"));}
   if(currentPage==="guilds"){renderGuilds();observeLazy($("page-guilds"));scrollChatBottom();}
+  })();
+  return social.loadingPromise;
 }
 function allPlayers(){
   const map={};
@@ -1924,6 +1995,12 @@ function showAuth(){
   +'<input id="authUser" type="text" placeholder="👤 Ton pseudo" autocomplete="username" maxlength="30" required>'
   +'<input id="authPass" type="password" placeholder="🔒 Mot de passe" autocomplete="'
   +(authMode==="register"?"new-password":"current-password")+'" required>'
+  +(authMode==="register"
+    ?'<div class="auth-rules"><h3>📜 Règles du chat du jeu</h3><ul>'
+      +GLOBAL_CHAT_RULES_FALLBACK.map(r=>'<li>'+esc(r)+'</li>').join("")+'</ul>'
+      +'<label><input type="checkbox" id="authRulesCheck" required>'
+      +'<span>J’accepte les règles du chat et je m’engage à les respecter.</span></label></div>'
+    :"")
   +'<button class="btn" type="submit" id="authSubmit">'
   +(authMode==="register"?"🚀 Créer mon compte gratuit":"▶️ Entrer dans le jeu")+'</button>'
   +'</form>'
@@ -1937,10 +2014,17 @@ function showAuth(){
 async function submitAuth(e){
   e.preventDefault();
   const username=$("authUser").value.trim(),password=$("authPass").value;
+  const rulesCheck=$("authRulesCheck");
+  if(authMode==="register"&&(!rulesCheck||!rulesCheck.checked)){
+    $("authErr").innerHTML='<div class="autherr">⚠️ Coche l’acceptation des règles du chat pour créer ton compte.</div>';
+    if(rulesCheck)rulesCheck.focus();
+    return;
+  }
   const btn=$("authSubmit");btn.disabled=true;btn.textContent="⏳ Un instant…";
   $("authErr").innerHTML="";
   try{
-    const d=await api(authMode==="register"?"/api/register":"/api/login",{username,password});
+    const d=await api(authMode==="register"?"/api/register":"/api/login",
+      authMode==="register"?{username,password,acceptRules:true}:{username,password});
     token=d.token||"";localStorage.setItem("token",token);
     me={username:d.username,state:d.state,score:d.score,meta:d.meta};normalizeState();
     await loadCatalog();
@@ -1967,7 +2051,7 @@ function enterApp(){
   setTimeout(()=>maybeShowHolidayGift(),450);
 }
 function logout(silent){
-  stopLiveRefresh();closeGlobalChat();globalChat.messages=[];globalChat.unread=0;globalChat.lastSeenId="";globalChat.loaded=false;globalChat.rulesAccepted=false;globalChat.showRules=false;
+  stopLiveRefresh();closeGlobalChat();globalChat.messages=[];globalChat.unread=0;globalChat.lastSeenId="";globalChat.loaded=false;globalChat.pending=[];globalChat.showRules=false;
   token="";me=null;localStorage.removeItem("token");
   coll.cards=null;coll.album=null;coll.wishCards=null;arena.offers=null;arena.teamCards=null;
   arena.battle=null;arena.tradePlayer=null;social.data=null;social.error="";publicPlayer=null;closeMenu();
@@ -2260,16 +2344,29 @@ async function fetchCardsByIds(ids){
 }
 async function ensureCollection(){
   if(coll.loading||!me)return;
-  if(coll.cards&&coll.tab==="collection")return;
-  coll.loading=true;
   const ids=Object.keys(S().collection);
-  coll.cards=await fetchCardsByIds(ids);
+  const known=new Set((coll.cards||[]).map(c=>c.id));
+  const complete=coll.cards&&ids.length===known.size
+    &&ids.every(id=>known.has(id)&&cardCache[id]);
+  if(complete){
+    if(currentPage==="collection"&&!coll.sellPreview)loadSellPreview();
+    return;
+  }
+  coll.loading=true;
+  const gen=derivedGen;
+  const cards=await fetchCardsByIds(ids);
   coll.loading=false;
+  if(gen!==derivedGen){ensureCollection();return;} // état changé entre-temps : on repart sur le frais
+  coll.cards=cards;
   if(currentPage==="collection"){renderCollectionPage();observeLazy($("page-collection"));}
+  if(currentPage==="arena"&&arena.tab==="trades"){renderArena();observeLazy($("page-arena"));}
   loadSellPreview();
 }
 async function loadSellPreview(){
-  try{coll.sellPreview=await api("/api/sell-preview");
+  const gen=derivedGen;
+  try{const preview=await api("/api/sell-preview");
+    if(gen!==derivedGen){if(currentPage==="collection")loadSellPreview();return;}
+    coll.sellPreview=preview;
     const el=$("sellBox");if(el)el.innerHTML=sellBoxHTML();}
   catch(e){/* aperçu optionnel */}
 }
@@ -2370,11 +2467,18 @@ function renderCollGrid(){
 }
 async function loadAlbum(setId){
   coll.albumSet=setId;coll.album=null;coll.albumLoading=true;
+  const gen=derivedGen;
   renderCollBody();
   try{
     const d=await api("/api/album?set="+encodeURIComponent(setId));
-    coll.album=d;(d.cards||[]).forEach(c=>cardCache[c.id]=c);
-  }catch(e){toast(e.message,"error");}
+    (d.cards||[]).forEach(c=>cardCache[c.id]=c);
+    if(gen!==derivedGen){ // collection changée pendant le chargement
+      coll.albumLoading=false;
+      if(coll.albumSet===setId)loadAlbum(setId);
+      return;
+    }
+    coll.album=d;
+  }catch(e){if(gen===derivedGen)toast(e.message,"error");}
   coll.albumLoading=false;
   if(currentPage==="collection"&&coll.tab==="album"){renderCollBody();observeLazy($("page-collection"));}
 }
@@ -2413,7 +2517,13 @@ function renderAlbum(el){
   if(!coll.album&&!coll.albumLoading&&coll.albumSet)loadAlbum(coll.albumSet);
 }
 async function ensureWishlist(){
-  coll.wishCards=await fetchCardsByIds(S().wishlist);
+  if(!me||coll.wishLoading)return;
+  coll.wishLoading=true;
+  const gen=derivedGen,ids=(S().wishlist||[]).slice();
+  const cards=await fetchCardsByIds(ids);
+  coll.wishLoading=false;
+  if(gen!==derivedGen){ensureWishlist();return;}
+  coll.wishCards=cards;
   if(currentPage==="collection"&&coll.tab==="wishlist"){renderCollBody();observeLazy($("page-collection"));}
 }
 function renderWishlist(el){
@@ -2437,7 +2547,7 @@ function renderWishlist(el){
   const inp=$("wishSearch");
   inp.addEventListener("input",()=>{coll.wishSearch=inp.value;});
   inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchWishlist();}});
-  if(S().wishlist.length&&!coll.wishCards)ensureWishlist();
+  if(S().wishlist.length&&(!coll.wishCards||S().wishlist.some(id=>!cardCache[id])))ensureWishlist();
 }
 function wishResultsHTML(){
   const r=coll.wishResults;
@@ -2919,13 +3029,20 @@ async function claimHolidayGift(){
 /* ---------------- Arène ---------------- */
 async function ensureTeamCards(){
   if(!me)return;
-  arena.teamCards=await fetchCardsByIds(S().team);
+  const gen=derivedGen,ids=(S().team||[]).slice();
+  const cards=await fetchCardsByIds(ids);
+  if(gen!==derivedGen){ensureTeamCards();return;}
+  arena.teamCards=cards;
   if(currentPage==="arena"){renderArena();observeLazy($("page-arena"));}
 }
 async function loadOffers(force){
-  if(arena.offersLoading)return;
+  if(arena.offersLoading){
+    if(force)arena.offersReloadQueued=true;
+    return arena.offersLoadingPromise;
+  }
   if(arena.offers&&!force)return;
   arena.offersLoading=true;
+  arena.offersLoadingPromise=(async()=>{
   try{
     const d=await api("/api/offers");
     arena.offers=Array.isArray(d.offers)?d.offers:[];
@@ -2936,8 +3053,11 @@ async function loadOffers(force){
     if(ids.length)await fetchCardsByIds(ids);
   }catch(e){arena.offers=arena.offers||[];}
   arena.offersLoading=false;
+  if(arena.offersReloadQueued){arena.offersReloadQueued=false;await loadOffers(true);return;}
   renderMenu();
   if(currentPage==="arena"){renderArena();observeLazy($("page-arena"));}
+  })();
+  return arena.offersLoadingPromise;
 }
 function offerFromSummary(o){
   if(o.from&&typeof o.from==="object")return o.from;
@@ -3254,6 +3374,7 @@ async function ensureGuildTeamDetails(){
   const key=guildTeamKeyOf(picks);
   if(arena.guildTeamKey===key||arena.guildTeamLoadingKey===key)return;
   arena.guildTeamLoadingKey=key;
+  const gen=derivedGen;
   try{
     const d=await api("/api/team-pool?mode=gdg");
     const details={};
@@ -3267,6 +3388,11 @@ async function ensureGuildTeamDetails(){
     /* Repli : cartes par id + noms des membres déjà chargés */
     const missing=picks.filter(p=>!cardCache[p.cardId]).map(p=>p.cardId);
     if(missing.length)await fetchCardsByIds(missing);
+  }
+  if(gen!==derivedGen){ // équipe changée pendant le chargement
+    if(arena.guildTeamLoadingKey===key)arena.guildTeamLoadingKey="";
+    ensureGuildTeamDetails();
+    return;
   }
   arena.guildTeamKey=key;
   if(arena.guildTeamLoadingKey===key)arena.guildTeamLoadingKey="";
@@ -3634,10 +3760,8 @@ function pickCardHTML(card,count,actName,selected){
     +'</button>';
 }
 async function ensureMyCards(){
-  if(coll.cards||arena.myCardsLoading)return;
-  arena.myCardsLoading=true;
-  coll.cards=await fetchCardsByIds(Object.keys(S().collection));
-  arena.myCardsLoading=false;
+  if(!me)return;
+  await ensureCollection();
   if(currentPage==="arena"&&arena.tab==="trades"){renderArena();observeLazy($("page-arena"));}
 }
 async function selectTradePlayer(username,preset){
@@ -3773,7 +3897,7 @@ function guildChatHTML(){
     const when=parseTime(msg.created_at)
       ?new Date(parseTime(msg.created_at)).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})
       :"";
-    return '<div class="chatmsg'+(isMe?" me":"")+'">'
+    return '<div class="chatmsg'+(isMe?" me":"")+'"'+(msg.pending?' style="opacity:.65"':"")+'>'
       +avatarHTML(summary,"avatar-xs")
       +'<div class="bubble"><div class="who">'
       +(isMe?esc(name)+titleBadgeHTML(myTitle()):playerNameBtn(summary))
@@ -3954,8 +4078,8 @@ async function respondOffer(id,accept){
 
 /* ---------------- Chat global du jeu ----------------
    Bouton en haut à droite : clic = panneau déplié, croix = replié.
-   Mise à jour continue : sondage léger toutes les 5 s panneau ouvert et
-   toutes les 10 s replié (en plus du rafraîchissement discret du jeu),
+   Mise à jour continue : sondage léger toutes les 2 s panneau ouvert et
+   toutes les 8 s replié (en plus du rafraîchissement discret du jeu),
    pour le point rouge de messages non lus. Replié, il ne bloque rien. */
 function globalChatSeenKey(){
   return me&&me.username?"glyphonyx-globalchat-lastseen-"+me.username:"";
@@ -3987,23 +4111,31 @@ function renderGlobalChatBtn(){
 function setGlobalChatMessages(messages,online,extra){
   if(extra&&typeof extra==="object"){
     if(Array.isArray(extra.rules)&&extra.rules.length)globalChat.rules=extra.rules;
-    if(typeof extra.rulesAccepted==="boolean")globalChat.rulesAccepted=extra.rulesAccepted;
     if(Number.isFinite(extra.online))online=extra.online;
   }
   if(!Array.isArray(messages))return;
   if(Number.isFinite(online))globalChat.online=online;
   /* Réponse plus ancienne qu'une autre déjà reçue (sondages croisés) : on
      l'ignore pour ne pas recompter les mêmes messages en non lus. */
-  const curLast=globalChat.messages[globalChat.messages.length-1];
+  const confirmedPrev=globalChat.messages.filter(m=>m&&!m.pending);
+  const curLast=confirmedPrev[confirmedPrev.length-1];
   const newLast=messages[messages.length-1];
   if(curLast&&newLast&&parseTime(newLast.created_at)<parseTime(curLast.created_at)){
     renderGlobalChatBtn();return;
   }
   const wasLoaded=globalChat.loaded;
   if(!wasLoaded)restoreGlobalChatSeen();
-  const prevIds=new Set(globalChat.messages.map(m=>m.id));
+  const prevIds=new Set(confirmedPrev.map(m=>m.id));
   const fresh=messages.filter(m=>m&&m.id&&!prevIds.has(m.id)&&me&&m.from_user!==me.username);
-  globalChat.messages=messages;
+  /* Messages optimistes pas encore confirmés par le serveur : on les garde
+     affichés, sauf si leur version serveur est arrivée entre-temps. */
+  globalChat.pending=(globalChat.pending||[]).filter(temp=>{
+    const confirmed=messages.some(m=>m&&me&&m.from_user===me.username
+      &&(m.text||m.message)===temp.text
+      &&parseTime(m.created_at)>=parseTime(temp.created_at)-10000);
+    return !confirmed;
+  });
+  globalChat.messages=messages.concat(globalChat.pending);
   globalChat.loaded=true;
   if(globalChat.open){
     globalChat.unread=0;
@@ -4049,7 +4181,7 @@ function globalChatMsgHTML(msg){
     +avatarHTML(summary,"avatar-xs")
     +'<div class="bubble"><div class="who">'
     +(isMe?esc(name)+titleBadgeHTML(myTitle()):playerNameBtn(summary))
-    +(when?' <span class="when">'+esc(when)+'</span>':"")+guild
+    +(msg.pending?' <span class="when">envoi…</span>':when?' <span class="when">'+esc(when)+'</span>':"")+guild
     +'</div>'+esc(msg.text||msg.message||"")+del+'</div></div>';
 }
 function renderGlobalChatPanel(keepScroll){
@@ -4063,9 +4195,9 @@ function renderGlobalChatPanel(keepScroll){
     +'<div class="grow"><b>Chat du jeu</b>'
     +'<div class="sub">'+(globalChat.online?fmt(globalChat.online)+" joueur"+(globalChat.online>1?"s":"")+" en ligne · ":"")
     +'tous les joueurs connectés</div></div>'
-    +'<button class="globalchat-rulesbtn" data-act="global-chat-rules" aria-expanded="'+(globalChat.showRules||!globalChat.rulesAccepted?"true":"false")+'">Règles</button>'
+    +'<button class="globalchat-rulesbtn" data-act="global-chat-rules" aria-expanded="'+(globalChat.showRules?"true":"false")+'">Règles</button>'
     +'<button class="globalchat-close" data-act="global-chat-close" aria-label="Replier le chat">✕</button></div>'
-    +((globalChat.showRules||!globalChat.rulesAccepted)?globalChatRulesHTML():"")
+    +(globalChat.showRules?globalChatRulesHTML():"")
     +'<div id="globalChatBox">';
   if(globalChat.loading&&!globalChat.messages.length)
     h+='<p class="muted" style="text-align:center;margin:8px 0">Chargement du chat…</p>';
@@ -4074,13 +4206,10 @@ function renderGlobalChatPanel(keepScroll){
   else h+=globalChat.messages.map(globalChatMsgHTML).join("");
   h+='</div><div class="globalchat-foot">'
     +(globalChat.error?'<p class="globalchat-err">'+esc(globalChat.error)+'</p>':"")
-    +(globalChat.rulesAccepted
-      ?'<div class="chatbar"><input type="text" id="globalChatInput" maxlength="300" '
-        +'placeholder="Écris à tous les joueurs…" autocomplete="off" value="'+esc(draft)+'">'
-        +'<button class="btn" data-act="global-chat-send"'+(globalChat.sending?" disabled":"")+'>Envoyer</button></div>'
-        +'<p class="small faint" style="margin:7px 2px 0">Reste sympa : pas de spam, pas de liens, 300 caractères max.</p>'
-      :'<p class="small" style="margin:2px 2px 8px;font-weight:800">Lis les règles ci-dessus et accepte-les pour pouvoir écrire.</p>'
-        +'<button class="btn" data-act="global-chat-accept" style="width:100%"'+(globalChat.accepting?" disabled":"")+'>J’accepte les règles</button>')
+    +'<div class="chatbar"><input type="text" id="globalChatInput" maxlength="300" '
+    +'placeholder="Écris à tous les joueurs…" autocomplete="off" value="'+esc(draft)+'">'
+    +'<button class="btn" data-act="global-chat-send"'+(globalChat.sending?" disabled":"")+'>Envoyer</button></div>'
+    +'<p class="small faint" style="margin:7px 2px 0">Reste sympa : pas de spam, pas de liens, 300 caractères max.</p>' 
     +'</div>';
   panel.innerHTML=h;
   const inp=$("globalChatInput");
@@ -4089,36 +4218,10 @@ function renderGlobalChatPanel(keepScroll){
 }
 function globalChatRulesHTML(){
   const rules=(globalChat.rules&&globalChat.rules.length)?globalChat.rules:GLOBAL_CHAT_RULES_FALLBACK;
-  let h='<div class="globalchat-rules"><h3>📜 Règles du chat</h3>'
+  return '<div class="globalchat-rules"><h3>📜 Règles du chat</h3>'
     +'<p class="small muted" style="margin:0">À respecter pour que le chat reste sympa pour tout le monde :</p><ul>'
-    +rules.map(r=>'<li>'+esc(r)+'</li>').join("")+'</ul>';
-  if(!globalChat.rulesAccepted){
-    h+='<label class="globalchat-accept"><input type="checkbox" id="globalChatAcceptCheck">'
-      +'<span>J’accepte les règles du chat et je m’engage à les respecter.</span></label>'
-      +'<p class="small faint" style="margin:9px 2px 0">Ton acceptation est mémorisée sur ton compte, tu n’auras pas à la refaire.</p>';
-  }else{
-    h+='<p class="small" style="margin:0;font-weight:800">✅ Tu as déjà accepté ces règles.</p>';
-  }
-  return h+'</div>';
-}
-async function acceptGlobalChatRules(){
-  if(globalChat.accepting)return;
-  const check=$("globalChatAcceptCheck");
-  if(check&&!check.checked){toast("Coche « J’accepte les règles » pour pouvoir écrire.","error");return;}
-  globalChat.accepting=true;globalChat.error="";
-  renderGlobalChatPanel(true);
-  try{
-    const d=await api("/api/chat/rules",{accept:true});
-    globalChat.rulesAccepted=true;globalChat.showRules=false;
-    if(Array.isArray(d.globalChat))setGlobalChatMessages(d.globalChat,d.online,d);
-    if(d.message)toast(d.message,"success");
-  }catch(e){
-    globalChat.error=e.message||"Acceptation impossible";
-    toast(globalChat.error,"error");
-  }
-  globalChat.accepting=false;
-  if(globalChat.open)renderGlobalChatPanel(false);
-  const inp=$("globalChatInput");if(inp)inp.focus();
+    +rules.map(r=>'<li>'+esc(r)+'</li>').join("")+'</ul>'
+    +'<p class="small faint" style="margin:0">Acceptées à l’inscription. Anti-spam et modération restent actifs.</p></div>';
 }
 async function loadGlobalChat(){
   if(!me||!token||globalChat.loading)return;
@@ -4138,12 +4241,12 @@ function scheduleGlobalChatPoll(){
   if(globalChat.timer)clearTimeout(globalChat.timer);
   globalChat.timer=null;
   if(!me||!token)return;
-  /* Ouvert : 5 s. Replié : 10 s, juste pour le point rouge des non-lus. */
+  /* Ouvert : 2 s, messages quasi en direct. Replié : 8 s, juste pour le point rouge. */
   globalChat.timer=setTimeout(async()=>{
     if(!me||!token)return;
     if(!document.hidden)await loadGlobalChat();
     scheduleGlobalChatPoll();
-  },globalChat.open?5000:10000);
+  },globalChat.open?2000:8000);
 }
 function openGlobalChat(){
   if(!me)return;
@@ -4156,7 +4259,7 @@ function openGlobalChat(){
   loadGlobalChat();
   scheduleGlobalChatPoll();
   const inp=$("globalChatInput");
-  if(inp&&globalChat.rulesAccepted&&window.matchMedia&&window.matchMedia("(pointer:fine)").matches)inp.focus();
+  if(inp&&window.matchMedia&&window.matchMedia("(pointer:fine)").matches)inp.focus();
 }
 function closeGlobalChat(){
   globalChat.open=false;
@@ -4169,24 +4272,43 @@ function toggleGlobalChat(){
   if(globalChat.open)closeGlobalChat();else openGlobalChat();
 }
 async function sendGlobalChat(){
-  const inp=$("globalChatInput");if(!inp||globalChat.sending)return;
+  const inp=$("globalChatInput");if(!inp||globalChat.sending||!me)return;
   const message=inp.value.trim();
   if(!message)return;
-  if(!globalChat.rulesAccepted){globalChat.showRules=true;renderGlobalChatPanel(true);toast("Accepte d’abord les règles du chat.","error");return;}
   globalChat.sending=true;globalChat.error="";
   inp.value="";
+  /* Envoi optimiste : le message s’affiche tout de suite, le serveur
+     confirme juste après (anti-spam et modération inchangés). */
+  const temp={id:"temp-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),pending:true,
+    from_user:me.username,text:message,message,
+    displayName:displayName(),avatar:S().avatar,title:myTitle(),
+    guild:S().guild||null,created_at:new Date().toISOString()};
+  globalChat.pending.push(temp);
+  globalChat.messages=globalChat.messages.concat([temp]);
+  if(globalChat.open){
+    renderGlobalChatPanel(false);
+    const fresh=$("globalChatInput");if(fresh)fresh.focus();
+  }
   try{
     const d=await api("/api/chat",{message});
+    globalChat.pending=globalChat.pending.filter(t=>t.id!==temp.id);
     if(Array.isArray(d.globalChat))setGlobalChatMessages(d.globalChat,d.online,d);
     else await loadGlobalChat();
   }catch(e){
+    globalChat.pending=globalChat.pending.filter(t=>t.id!==temp.id);
+    globalChat.messages=globalChat.messages.filter(m=>m.id!==temp.id);
     globalChat.error=e.message||"Message non envoyé";
     toast(globalChat.error,"error");
+    if(globalChat.open)renderGlobalChatPanel(true);
     const again=$("globalChatInput");
     if(again&&!again.value)again.value=message;
   }
   globalChat.sending=false;
-  if(globalChat.open)renderGlobalChatPanel(false);
+  if(globalChat.open){
+    renderGlobalChatPanel(false);
+    const fresh=$("globalChatInput");
+    if(fresh&&window.matchMedia&&window.matchMedia("(pointer:fine)").matches)fresh.focus();
+  }
 }
 async function deleteGlobalChatMessage(id){
   if(!adm.unlocked){toast("Déverrouille le panneau ADM pour modérer le chat.","error");return;}
@@ -5155,7 +5277,6 @@ document.addEventListener("click",async e=>{
     case "global-chat-send":sendGlobalChat();break;
     case "global-chat-delete":deleteGlobalChatMessage(el.dataset.id);break;
     case "global-chat-rules":globalChat.showRules=!globalChat.showRules;renderGlobalChatPanel(true);break;
-    case "global-chat-accept":acceptGlobalChatRules();break;
     case "guild-chat-refresh":await loadSocial(true);scrollChatBottom();break;
     case "refresh":location.reload();break;
     case "toggle-view":toggleView();if(!me)showAuth();else{renderSettings();observeLazy(document);}break;
@@ -5472,10 +5593,22 @@ function renderCurrentPageLive(){
   if(currentPage==="guilds"&&chatNearBottom)scrollChatBottom();
   window.scrollTo(0,y);
 }
-function applyLiveRender(){
+function applyLiveRender(derivedChanged){
   renderHeader();
   renderMenu(liveMenuOpen());
-  if(liveBusy()){live.pending=true;scheduleLiveRetry();return;}
+  if(liveBusy()){
+    live.pending=true;scheduleLiveRetry();
+    /* Collection ouverte avec une saisie en cours : on met quand même
+       la grille et les doublons à jour, sans toucher au champ de recherche. */
+    if(derivedChanged&&currentPage==="collection"&&coll.tab==="collection"
+      &&!openState&&!pickerCb&&!teamSel&&!confirmCb){
+      const chip=document.querySelector("#page-collection .chiprow .chip");
+      if(chip)chip.innerHTML=IC.book+" "+fmt(M().counts.distinct)+" cartes différentes · "+fmt(M().counts.total)+" au total";
+      const sb=$("sellBox");if(sb)sb.innerHTML=sellBoxHTML();
+      renderCollGrid();observeLazy($("page-collection"));
+    }
+    return;
+  }
   live.pending=false;
   const sig=liveSignature();
   if(sig&&sig===live.lastSig)return; // rien n'a changé : pas de re-rendu
@@ -5512,6 +5645,7 @@ function noteVersion(v){
 }
 async function liveRefresh(reason){
   if(!me||!token||live.inFlight)return;
+  if(mutationsInFlight>0){scheduleLive(1500);return;} // une action est en cours : on attend son résultat
   if(document.hidden&&reason!=="visible"){scheduleLive();return;}
   if(navigator.onLine===false){scheduleLive();return;}
   live.inFlight=true;
@@ -5527,15 +5661,18 @@ async function liveRefresh(reason){
     live.failures=0;
     if(dVersion)noteVersion(dVersion.version);
     /* Une action joueur est partie pendant l'appel : son résultat fait foi,
-       on jette ce rafraîchissement plutôt que d'écraser l'écran. */
-    if(!me||me.username!==userAtStart||mutationSeq!==seqAtStart)return;
-    const collBefore=JSON.stringify(S().collection)+"|"+JSON.stringify(S().packs);
+       on jette ce rafraîchissement plutôt que d'écraser l'écran, et on
+       réessaie très vite pour récupérer aussi les changements extérieurs
+       (échange accepté par l'autre joueur, don ADM…). */
+    if(!me||me.username!==userAtStart||mutationSeq!==seqAtStart){
+      live.quickRetry=true;return;
+    }
+    const derivedBefore=derivedStateKey(S());
     me={username:dMe.username,state:dMe.state,score:dMe.score,meta:dMe.meta||me.meta};
     normalizeState();showGuildNotices();
     if(me.meta&&me.meta.version)noteVersion(me.meta.version);
-    if(JSON.stringify(S().collection)+"|"+JSON.stringify(S().packs)!==collBefore){
-      coll.cards=null;coll.sellPreview=null; // don ADM, échange accepté…
-    }
+    const derivedChanged=derivedStateKey(S())!==derivedBefore;
+    if(derivedChanged)invalidateDerivedCaches();
     if(dSocial){
       social.data={
         friends:Array.isArray(dSocial.friends)?dSocial.friends:[],
@@ -5557,21 +5694,23 @@ async function liveRefresh(reason){
         else if(v&&v.id)ids.push(v.id);});});
       if(ids.length)fetchCardsByIds(ids).catch(()=>{});
     }
-    if(dSocial&&Array.isArray(dSocial.globalChat))setGlobalChatMessages(dSocial.globalChat,undefined,{rulesAccepted:dSocial.globalChatRulesAccepted===true});
-    applyLiveRender();
+    if(dSocial&&Array.isArray(dSocial.globalChat))setGlobalChatMessages(dSocial.globalChat,undefined,{});
+    applyLiveRender(derivedChanged);
+    if(derivedChanged)refreshDerivedAfterState();
     maybeShowHolidayGift();
   }catch(e){
     /* Hors-ligne / serveur injoignable : silencieux, on réessaiera plus tard */
     live.failures=Math.min(live.failures+1,4);
   }finally{
     live.inFlight=false;
-    scheduleLive();
+    if(live.quickRetry){live.quickRetry=false;scheduleLive(1500);}
+    else scheduleLive();
   }
 }
-function scheduleLive(){
+function scheduleLive(delayMs){
   if(live.timer)clearTimeout(live.timer);
   if(!me||!token)return;
-  const delay=LIVE_MS*Math.pow(2,live.failures); // recul progressif si échecs
+  const delay=delayMs!==undefined?delayMs:LIVE_MS*Math.pow(2,live.failures); // recul progressif si échecs
   live.timer=setTimeout(()=>liveRefresh("timer"),delay);
 }
 function startLiveRefresh(){
@@ -5582,7 +5721,7 @@ function startLiveRefresh(){
 function stopLiveRefresh(){
   if(live.timer)clearTimeout(live.timer);
   if(live.retryTimer)clearTimeout(live.retryTimer);
-  live.timer=null;live.retryTimer=null;live.pending=false;live.inFlight=false;
+  live.timer=null;live.retryTimer=null;live.pending=false;live.inFlight=false;live.quickRetry=false;
 }
 document.addEventListener("visibilitychange",()=>{
   if(!document.hidden&&me&&token)liveRefresh("visible");
