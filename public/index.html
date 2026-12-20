@@ -644,9 +644,11 @@ footer{padding-bottom:34px}
 /* Chat global : bouton haut droite + panneau dépliable (croix pour replier) */
 #globalChatBtn{position:relative;flex:none}
 #globalChatBtn .icn{width:20px;height:20px}
-#globalChatBadge{position:absolute;top:-7px;right:-7px;background:#e83a52;color:#fff;font-size:.7rem;
-  font-weight:900;min-width:20px;height:20px;border-radius:999px;display:flex;align-items:center;
-  justify-content:center;padding:0 5px;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+#globalChatBadge{position:absolute;z-index:3;top:-8px;right:-8px;background:#ff1744;color:#fff;font-size:.72rem;
+  font-weight:900;min-width:22px;height:22px;border:2px solid #fff;border-radius:999px;display:flex;align-items:center;
+  justify-content:center;padding:0 5px;box-shadow:0 3px 10px rgba(0,0,0,.65),0 0 0 3px rgba(255,23,68,.35);
+  pointer-events:none;animation:globalChatBadgePulse 1.6s ease-in-out infinite}
+@keyframes globalChatBadgePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
 #globalChatPanel{position:fixed;z-index:105;right:10px;
   top:calc(var(--xmas-garland-h,0px) + 62px);
   width:min(384px,calc(100vw - 20px));
@@ -692,7 +694,7 @@ footer{padding-bottom:34px}
     top:calc(var(--xmas-garland-h,0px) + 58px);
     height:min(620px,calc(100dvh - var(--xmas-garland-h,0px) - 68px))}
 }
-@media(prefers-reduced-motion:reduce){#globalChatPanel{animation:none}}
+@media(prefers-reduced-motion:reduce){#globalChatPanel,#globalChatBadge{animation:none}}
 .pickcard{position:relative;background:linear-gradient(170deg,#2b2b5e,#22224d);border:2px solid var(--line);
   border-radius:15px;padding:7px;cursor:pointer;text-align:left;color:var(--ink);width:100%;min-width:0}
 .pickcard .nm{font-weight:900;font-size:.86rem;margin-top:6px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -790,10 +792,10 @@ footer{padding-bottom:34px}
 .hprofile .hg{display:block;max-width:none;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2}
 .spacer{display:none}
 @media(max-width:430px){
-  .topbar-in{padding:8px;gap:6px;flex-wrap:wrap}
-  .menubtn{order:1;padding:8px 10px;font-size:.94rem;gap:6px}
+  .topbar-in{padding:8px;gap:6px;flex-wrap:nowrap}
+  .menubtn{order:1;flex:none;padding:8px 10px;font-size:.94rem;gap:6px}
   .hprofile{order:2}
-  .iconbtn{order:3}
+  .iconbtn{order:3;flex:none}
   #hPacks{order:4;margin-left:auto}
   #hCoins{order:5}
   .hprofile .hn{font-size:1.02rem}
@@ -1953,7 +1955,7 @@ function enterApp(){
   applyView();
   if(!shop.setId&&sets.length)shop.setId=((shopSets().find(s=>s.id==="30th"))||shopSets()[0]||sets[0]).id;
   renderAll();goPage(currentPage||"home");showGuildNotices();
-  loadShowcase();loadSocial(true);loadOffers(true);loadGlobalChat();
+  loadShowcase();loadSocial(true);loadOffers(true);loadGlobalChat();scheduleGlobalChatPoll();
   startLiveRefresh();
   setTimeout(()=>maybeShowHolidayGift(),450);
 }
@@ -3945,18 +3947,34 @@ async function respondOffer(id,accept){
 
 /* ---------------- Chat global du jeu ----------------
    Bouton en haut à droite : clic = panneau déplié, croix = replié.
-   Mise à jour continue : sondage léger toutes les 5 s panneau ouvert,
-   plus le rafraîchissement discret du jeu (social) quand il est replié
-   pour le badge de messages non lus. Replié, il ne bloque rien. */
+   Mise à jour continue : sondage léger toutes les 5 s panneau ouvert et
+   toutes les 10 s replié (en plus du rafraîchissement discret du jeu),
+   pour le point rouge de messages non lus. Replié, il ne bloque rien. */
+function globalChatSeenKey(){
+  return me&&me.username?"glyphonyx-globalchat-lastseen-"+me.username:"";
+}
+function restoreGlobalChatSeen(){
+  if(globalChat.lastSeenId)return;
+  const key=globalChatSeenKey();if(!key)return;
+  try{globalChat.lastSeenId=localStorage.getItem(key)||"";}catch(e){}
+}
+function saveGlobalChatSeen(){
+  const key=globalChatSeenKey();if(!key||!globalChat.lastSeenId)return;
+  try{localStorage.setItem(key,globalChat.lastSeenId);}catch(e){}
+}
 function renderGlobalChatBtn(){
   const btn=$("globalChatBtn");if(!btn)return;
   if(!btn.querySelector("svg"))btn.innerHTML=IC.chat;
+  const showBadge=globalChat.unread>0&&!globalChat.open;
   btn.setAttribute("aria-expanded",globalChat.open?"true":"false");
-  btn.setAttribute("aria-label",globalChat.open?"Replier le chat du jeu":"Ouvrir le chat du jeu");
+  btn.setAttribute("aria-label",globalChat.open?"Replier le chat du jeu"
+    :(showBadge?"Ouvrir le chat du jeu, "+globalChat.unread+" message"+(globalChat.unread>1?"s":"")+" non lu"+(globalChat.unread>1?"s":"")
+      :"Ouvrir le chat du jeu"));
+  btn.title=showBadge?"Chat du jeu — "+globalChat.unread+" non lu"+(globalChat.unread>1?"s":""):"Chat du jeu";
   let badge=$("globalChatBadge");
-  if(globalChat.unread>0&&!globalChat.open){
-    if(!badge){badge=document.createElement("span");badge.id="globalChatBadge";btn.appendChild(badge);}
-    badge.textContent=globalChat.unread>99?"99":String(globalChat.unread);
+  if(showBadge){
+    if(!badge){badge=document.createElement("span");badge.id="globalChatBadge";badge.setAttribute("aria-hidden","true");btn.appendChild(badge);}
+    badge.textContent=globalChat.unread>99?"99+":String(globalChat.unread);
   }else if(badge)badge.remove();
 }
 function setGlobalChatMessages(messages,online,extra){
@@ -3967,15 +3985,36 @@ function setGlobalChatMessages(messages,online,extra){
   }
   if(!Array.isArray(messages))return;
   if(Number.isFinite(online))globalChat.online=online;
+  /* Réponse plus ancienne qu'une autre déjà reçue (sondages croisés) : on
+     l'ignore pour ne pas recompter les mêmes messages en non lus. */
+  const curLast=globalChat.messages[globalChat.messages.length-1];
+  const newLast=messages[messages.length-1];
+  if(curLast&&newLast&&parseTime(newLast.created_at)<parseTime(curLast.created_at)){
+    renderGlobalChatBtn();return;
+  }
+  const wasLoaded=globalChat.loaded;
+  if(!wasLoaded)restoreGlobalChatSeen();
   const prevIds=new Set(globalChat.messages.map(m=>m.id));
   const fresh=messages.filter(m=>m&&m.id&&!prevIds.has(m.id)&&me&&m.from_user!==me.username);
   globalChat.messages=messages;
   globalChat.loaded=true;
   if(globalChat.open){
     globalChat.unread=0;
-    if(messages.length)globalChat.lastSeenId=messages[messages.length-1].id;
+    if(messages.length){globalChat.lastSeenId=messages[messages.length-1].id;saveGlobalChatSeen();}
     renderGlobalChatPanel(true);
-  }else if(fresh.length&&prevIds.size){
+  }else if(!wasLoaded){
+    /* Première détection de la session : compter ce qui est arrivé depuis le
+       dernier message vu (mémorisé sur l'appareil). Sans repère, on pose le
+       repère sur le dernier message pour ne pas signaler tout l'historique. */
+    if(globalChat.lastSeenId){
+      const seenIdx=messages.findIndex(m=>m&&m.id===globalChat.lastSeenId);
+      const since=messages.slice(seenIdx+1);
+      globalChat.unread=Math.min(99,since.filter(m=>m&&me&&m.from_user!==me.username).length);
+    }else if(messages.length){
+      globalChat.lastSeenId=messages[messages.length-1].id;saveGlobalChatSeen();
+      globalChat.unread=0;
+    }
+  }else if(fresh.length){
     globalChat.unread=Math.min(99,globalChat.unread+fresh.length);
   }
   renderGlobalChatBtn();
@@ -4091,17 +4130,18 @@ async function loadGlobalChat(){
 function scheduleGlobalChatPoll(){
   if(globalChat.timer)clearTimeout(globalChat.timer);
   globalChat.timer=null;
-  if(!globalChat.open||!me||!token)return;
+  if(!me||!token)return;
+  /* Ouvert : 5 s. Replié : 10 s, juste pour le point rouge des non-lus. */
   globalChat.timer=setTimeout(async()=>{
-    if(!globalChat.open)return;
+    if(!me||!token)return;
     if(!document.hidden)await loadGlobalChat();
     scheduleGlobalChatPoll();
-  },5000);
+  },globalChat.open?5000:10000);
 }
 function openGlobalChat(){
   if(!me)return;
   globalChat.open=true;globalChat.unread=0;
-  if(globalChat.messages.length)globalChat.lastSeenId=globalChat.messages[globalChat.messages.length-1].id;
+  if(globalChat.messages.length){globalChat.lastSeenId=globalChat.messages[globalChat.messages.length-1].id;saveGlobalChatSeen();}
   const panel=$("globalChatPanel");
   if(panel)panel.classList.remove("hidden");
   renderGlobalChatBtn();
@@ -4113,11 +4153,10 @@ function openGlobalChat(){
 }
 function closeGlobalChat(){
   globalChat.open=false;
-  if(globalChat.timer)clearTimeout(globalChat.timer);
-  globalChat.timer=null;
   const panel=$("globalChatPanel");
   if(panel)panel.classList.add("hidden");
   renderGlobalChatBtn();
+  scheduleGlobalChatPoll(); /* continue de guetter les non-lus, chat replié */
 }
 function toggleGlobalChat(){
   if(globalChat.open)closeGlobalChat();else openGlobalChat();
@@ -4493,7 +4532,6 @@ function renderSettings(){
     +'</div>'
     +'<div class="btnrow">'
     +'<button class="btn alt" data-act="tutorial">'+(s.tutorialRewardClaimed?"Relancer le tutoriel":"🎓 Faire le tutoriel (+1 booster 30e Anniversaire)")+'</button>'
-    +'<button class="btn ghost" data-act="refresh">Recharger la page</button>'
     +'</div></div>';
   h+='<div class="panel"><h2>Compte</h2>'
     +'<div class="btnrow" style="margin-top:0">'
