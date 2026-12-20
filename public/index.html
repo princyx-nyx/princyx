@@ -300,6 +300,29 @@ label.f{display:block;font-weight:800;margin:12px 0 6px;color:var(--muted);font-
 .reveal-meta{text-align:center;margin:10px 0 2px}
 .reveal-meta .rn{font-size:1.35rem;font-weight:900}
 .bilan-best{border:2.5px solid var(--yellow)!important;box-shadow:0 0 22px rgba(255,203,5,.75)}
+.pack-origin{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;text-align:center;
+  margin:0 auto 8px;padding:8px 12px;border:1.5px solid rgba(255,203,5,.65);border-radius:14px;
+  background:linear-gradient(90deg,rgba(255,203,5,.16),rgba(123,92,255,.2),rgba(255,203,5,.16))}
+.pack-origin .setlogo{display:inline-flex;align-items:center;justify-content:center;min-width:34px}
+.pack-origin img{max-width:74px;max-height:34px;object-fit:contain}
+.pack-origin .pack-no{font-weight:950;color:var(--yellow);white-space:nowrap}
+.pack-origin .pack-name{font-weight:850}
+.pack-origin .pack-pos{color:var(--muted);font-size:.86rem;font-weight:750;white-space:nowrap}
+.pack-queue{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin:10px 0 2px}
+.pack-queue span{padding:5px 9px;border-radius:99px;border:1px solid var(--line);background:rgba(0,0,0,.24);
+  color:var(--muted);font-size:.82rem;font-weight:850}
+.pack-separator{display:flex;align-items:center;gap:11px;margin:22px 0 10px;padding:10px 12px;text-align:left;
+  border:1.5px solid rgba(255,203,5,.55);border-radius:16px;
+  background:linear-gradient(90deg,rgba(255,203,5,.15),rgba(123,92,255,.18))}
+.pack-separator:first-of-type{margin-top:14px}
+.pack-separator .setlogo{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:52px}
+.pack-separator img{max-width:86px;max-height:42px;object-fit:contain}
+.pack-separator .grow{flex:1;min-width:0}
+.pack-separator .pack-title{font-weight:950;font-size:1.02rem;line-height:1.25}
+.pack-separator .pack-stats{color:var(--muted);font-size:.86rem;line-height:1.4;margin-top:2px}
+.pack-separator .pack-best{color:#ffe27a;font-size:.88rem;font-weight:800;line-height:1.4;margin-top:2px}
+@media(max-width:560px){.pack-separator{gap:8px;padding:9px}.pack-separator img{max-width:62px}
+  .pack-separator .setlogo{min-width:38px}.pack-origin{gap:6px;padding:7px 8px}.pack-origin img{max-width:56px}}
 .drawbacks{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:14px 0}
 .drawback{width:104px;aspect-ratio:63/88;border:0;padding:0;background:none;cursor:pointer;transition:.18s;border-radius:12px}
 .drawback:hover{transform:translateY(-9px) rotate(-2deg)}
@@ -2298,9 +2321,50 @@ async function openPack(key){
     startOpening(d.cards,packLabel(key),setById[p.setId]);
   }else toast("Aucune carte dans ces boosters ?!","error");
 }
+function openingGroups(cards,title,set){
+  const hasOrigin=cards.some(c=>Number.isFinite(c.packIndex));
+  const total=hasOrigin
+    ?Math.max(...cards.map(c=>Number.isFinite(c.packCount)?c.packCount:(c.packIndex||0)+1))
+    :Math.max(1,Math.ceil(cards.length/10));
+  const groups=[];
+  cards.forEach((card,i)=>{
+    const index=hasOrigin&&Number.isFinite(card.packIndex)?card.packIndex:Math.floor(i/10);
+    if(!groups[index]){
+      const setId=card.packSetId||card.setId||(set&&set.id)||"";
+      const groupSet=setById[setId]||set||null;
+      const setName=card.packSetName||card.setName||(groupSet&&groupSet.name)||title||"Booster";
+      const type=card.packType||"";
+      groups[index]={
+        index,count:total,cards:[],set:groupSet,setId,setName,type,
+        label:setName+(type?" — "+(TYPE_ICON[type]||"")+" "+type:"")
+      };
+    }
+    card._packIndex=index;
+    card._packCount=total;
+    card._packCardIndex=Number.isFinite(card.packCardIndex)?card.packCardIndex:groups[index].cards.length;
+    groups[index].cards.push(card);
+  });
+  groups.forEach(g=>g.cards.forEach((card,i)=>{
+    card._packCardCount=Number.isFinite(card.packCardCount)?card.packCardCount:g.cards.length;
+    if(!Number.isFinite(card.packCardIndex))card._packCardIndex=i;
+  }));
+  return groups.filter(Boolean);
+}
+function packOriginHTML(card,group,compact){
+  const g=group||{index:card._packIndex||0,count:card._packCount||1,set:null,label:card.setName||"Booster"};
+  const pos=Number.isFinite(card._packCardIndex)
+    ?'<span class="pack-pos">Carte '+(card._packCardIndex+1)+" / "+fmt(card._packCardCount||g.cards.length)+'</span>':"";
+  return '<div class="pack-origin" aria-label="Booster '+(g.index+1)+" sur "+g.count+", "+esc(g.label)+'">'
+    +(g.set?logoImgHTML(g.set,""):"")
+    +'<span class="pack-no">🎴 Booster '+(g.index+1)+" / "+g.count+'</span>'
+    +'<span class="pack-name">'+esc(g.label)+'</span>'
+    +(compact?"":pos)
+    +'</div>';
+}
 function startOpening(cards,title,set){
   cards.forEach(c=>{if(c.id)cardCache[c.id]=c;});
-  openState={cards,idx:-1,title:title||"Booster",set:set||null,stage:"pack",showAll:false};
+  const groups=openingGroups(cards,title,set);
+  openState={cards,groups,idx:-1,title:title||"Booster",set:set||null,stage:"pack",showAll:false};
   renderOpening();
 }
 function closeOpening(){openState=null;$("overlayRoot").innerHTML="";}
@@ -2308,16 +2372,30 @@ function renderOpening(){
   const o=openState;if(!o)return;
   let inner="";
   if(o.stage==="pack"){
+    const packCount=o.groups.length;
     inner='<h2 style="text-align:center;margin-right:0">🎴 '+esc(o.title)+'</h2>'
-      +'<p class="muted" style="text-align:center">'+fmt(o.cards.length)+' carte'+(o.cards.length>1?"s":"")+' t’attendent…</p>'
+      +'<p class="muted" style="text-align:center">'
+      +(packCount>1?fmt(packCount)+' boosters · ':"")
+      +fmt(o.cards.length)+' carte'+(o.cards.length>1?"s":"")+' t’attendent…</p>'
       +'<div class="packvisual" id="packVisual">'
       +(o.set?logoImgHTML(o.set,""):"")
       +'<div class="pt">'+esc(o.title)+'</div><div>✨</div></div>'
+      +(packCount>1
+        ?'<div class="pack-queue" aria-label="Ordre des boosters">'
+          +o.groups.map(g=>'<span>🎴 Booster '+(g.index+1)+" / "+g.count+'</span>').join("")
+          +'</div>'
+        :"")
       +'<div class="btnrow" style="justify-content:center">'
-      +'<button class="btn" data-act="tear-pack" style="font-size:1.1rem;padding:14px 26px">✂️ Déchirer le booster la pochette</button></div>';
+      +'<button class="btn" data-act="tear-pack" style="font-size:1.1rem;padding:14px 26px">✂️ Déchirer '
+      +(packCount>1?"les pochettes":"la pochette")+'</button></div>';
   }else if(o.stage==="reveal"){
     const c=o.cards[o.idx];
-    inner='<p class="muted" style="text-align:center;margin:0">Carte '+(o.idx+1)+" / "+fmt(o.cards.length)+'</p>'
+    const group=o.groups.find(g=>g.index===c._packIndex)||o.groups[0];
+    const next=o.cards[o.idx+1];
+    const startsPack=c._packCardIndex===0&&o.groups.length>1;
+    inner=packOriginHTML(c,group)
+      +(startsPack?'<p style="text-align:center;margin:0 0 6px"><b class="yellow">✨ Nouveau booster</b></p>':"")
+      +'<p class="muted" style="text-align:center;margin:0">Carte '+(o.idx+1)+" / "+fmt(o.cards.length)+' au total</p>'
       +'<div class="flipwrap"><div class="flipinner" id="flipInner">'
       +'<div class="flipface"><div class="cardback"><span class="cb-t">GLYPHONYX</span><span class="ball2"></span><span class="cb-b">🎴</span></div></div>'
       +'<div class="flipface back"><div class="poke '+rarityClass(c)+'" style="cursor:default;height:100%">'
@@ -2330,31 +2408,63 @@ function renderOpening(){
       +(c.isNew?' · <b style="color:#ff8ac2">NOUVELLE dans ta collection !</b>':"")+'</div></div>'
       +'<div class="btnrow" style="justify-content:center">'
       +(o.idx<o.cards.length-1
-        ?'<button class="btn" data-act="reveal-next">➡️ Carte suivante</button>'
+        ?'<button class="btn" data-act="reveal-next">'
+          +(next&&next._packIndex!==c._packIndex
+            ?'🎴 Booster suivant ('+(next._packIndex+1)+" / "+next._packCount+')'
+            :'➡️ Carte suivante')
+          +'</button>'
          +'<button class="btn alt" data-act="reveal-all">⏩ Tout révéler</button>'
         :'<button class="btn" data-act="reveal-all">🏁 Voir le bilan</button>')
       +'</div>';
-  }else{ /* bilan */
+  }else{ /* bilan, regroupé booster par booster */
     const sorted=o.cards.slice().sort((a,b)=>(b.rank||0)-(a.rank||0));
     const best=sorted[0];
     const total=o.cards.reduce((a,c)=>a+(c.sellValue||0),0);
     const news=o.cards.filter(c=>c.isNew).length;
-    const shown=o.showAll?sorted:sorted.slice(0,240);
+    let remaining=o.showAll?Infinity:240;
+    let shownCount=0;
+    const groupsHTML=o.groups.map(group=>{
+      const groupCards=group.cards.slice().sort((a,b)=>(b.rank||0)-(a.rank||0));
+      const groupBest=groupCards[0];
+      const groupNews=group.cards.filter(c=>c.isNew).length;
+      const groupTotal=group.cards.reduce((a,c)=>a+(c.sellValue||0),0);
+      const shown=groupCards.slice(0,Math.max(0,remaining));
+      remaining-=shown.length;
+      shownCount+=shown.length;
+      if(!shown.length)return "";
+      return '<section aria-label="Booster '+(group.index+1)+" sur "+group.count+", "+esc(group.label)+'">'
+        +'<div class="pack-separator">'
+        +(group.set?logoImgHTML(group.set,""):"")
+        +'<div class="grow"><div class="pack-title">🎴 Booster '+(group.index+1)+" / "+group.count
+        +' — '+esc(group.label)+'</div>'
+        +'<div class="pack-stats">'+fmt(group.cards.length)+' cartes · '
+        +fmt(groupNews)+' nouvelle'+(groupNews>1?"s":"")
+        +' · valeur <b class="yellow">🪙 '+fmt(groupTotal)+'</b></div>'
+        +(groupBest
+          ?'<div class="pack-best">🌟 Meilleure de ce booster : '+esc(groupBest.name||"")
+            +' ('+esc(rarityLabel(groupBest))+')</div>'
+          :"")
+        +'</div></div>'
+        +'<div class="cardgrid">'
+        +shown.map(c=>{
+            const html=pokeHTML(c,{owned:S().collection[c.id]||0});
+            return groupBest&&c===groupBest?html.replace('class="poke ','class="poke bilan-best '):html;
+          }).join("")
+        +'</div></section>';
+    }).join("");
     inner='<h2 style="text-align:center;margin-right:0">🎉 Bilan de l’ouverture</h2>'
-      +'<p style="text-align:center" class="muted">'+fmt(o.cards.length)+' cartes · '
+      +'<p style="text-align:center" class="muted">'
+      +(o.groups.length>1?fmt(o.groups.length)+' boosters · ':"")
+      +fmt(o.cards.length)+' cartes · '
       +'<b style="color:#ff8ac2">'+fmt(news)+' nouvelle'+(news>1?"s":"")+'</b> · '
       +'valeur totale <b class="yellow">🪙 '+fmt(total)+'</b>'
-      +(best?'<br>🌟 Meilleure carte : <b>'+esc(best.name||"")+'</b> ('+esc(rarityLabel(best))+')':"")
+      +(best?'<br>🌟 Meilleure carte : <b>'+esc(best.name||"")+'</b> ('+esc(rarityLabel(best))+')'
+        +(o.groups.length>1?' — Booster '+(best._packIndex+1)+" / "+best._packCount:""):"")
       +'</p>'
-      +'<div class="cardgrid">'
-      +shown.map(c=>{
-          const html=pokeHTML(c,{owned:S().collection[c.id]||0});
-          return best&&c===best?html.replace('class="poke ','class="poke bilan-best '):html;
-        }).join("")
-      +'</div>'
-      +(!o.showAll&&sorted.length>shown.length
+      +groupsHTML
+      +(!o.showAll&&o.cards.length>shownCount
         ?'<div class="btnrow" style="justify-content:center"><button class="btn alt" data-act="bilan-more">Afficher les '
-          +fmt(sorted.length-shown.length)+' autres cartes</button></div>':"")
+          +fmt(o.cards.length-shownCount)+' autres cartes</button></div>':"")
       +'<div class="btnrow" style="justify-content:center">'
       +'<button class="btn" data-act="close-opening">✅ Super, fermer</button>'
       +'<button class="btn alt" data-act="close-opening-shop">🛒 Retour à la boutique</button></div>';
