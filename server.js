@@ -207,6 +207,71 @@ function totalCards(s) { return Object.values(s.collection || {}).reduce((a, n) 
 function countRank(s, min) { return Object.keys(s.collection || {}).filter(id => s.collection[id] > 0 && rank(byId.get(id)?.rarity) >= min).length; }
 function score(s) { return totalCards(s) * 10 + (s.season || 0); }
 function grade(s) { const sc = score(s); let g = GRADES[0][1]; for (const [min, name] of GRADES) if (sc >= min) g = name; return g; }
+
+/* ---------- Titres de profil ----------
+   Choisis dans le Profil selon l'avancement. Les déblocages sont persistants
+   (state.unlockedTitles) : vendre des cartes ou changer de saison ne fait
+   pas perdre un titre déjà gagné. Le titre « Admin » est réservé : il ne
+   s'obtient et ne se rééquipe que depuis le panneau ADM, jamais depuis le
+   Profil, même après l'avoir porté. */
+const TITLES = [
+  { id: 'none', label: 'Aucun titre', icon: '🚫', category: 'Libre', target: 0, unit: '', condition: 'Ne rien afficher à côté de ton pseudo', metric: () => 0 },
+  { id: 'debutant', label: 'Dresseur débutant', icon: '🌱', category: 'Grade', target: 0, unit: 'score', condition: 'Titre de départ, disponible dès la création du compte', metric: s => score(s) },
+  { id: 'collectionneur', label: 'Collectionneur passionné', icon: '📚', category: 'Grade', target: 500, unit: 'score', condition: 'Atteindre 500 de score (grade Collectionneur)', metric: s => score(s) },
+  { id: 'chasseur-rares', label: 'Chasseur de rares', icon: '🔎', category: 'Grade', target: 2000, unit: 'score', condition: 'Atteindre 2 000 de score (grade Chasseur de rares)', metric: s => score(s) },
+  { id: 'expert-tcg', label: 'Expert TCG', icon: '🧠', category: 'Grade', target: 6000, unit: 'score', condition: 'Atteindre 6 000 de score (grade Expert TCG)', metric: s => score(s) },
+  { id: 'maitre-collectionneur', label: 'Maître collectionneur', icon: '🏛️', category: 'Grade', target: 15000, unit: 'score', condition: 'Atteindre 15 000 de score (grade Maître collectionneur)', metric: s => score(s) },
+  { id: 'legende-princyx', label: 'Légende Princyx', icon: '👑', category: 'Grade', target: 40000, unit: 'score', condition: 'Atteindre 40 000 de score (grade Légende Princyx)', metric: s => score(s) },
+  { id: 'explorateur-cartes', label: 'Explorateur de cartes', icon: '🧭', category: 'Cartes', target: 50, unit: 'cartes différentes', condition: 'Posséder 50 cartes différentes', metric: s => distinct(s) },
+  { id: 'archiviste', label: 'Archiviste', icon: '🗄️', category: 'Cartes', target: 200, unit: 'cartes différentes', condition: 'Posséder 200 cartes différentes', metric: s => distinct(s) },
+  { id: 'musee-vivant', label: 'Musée vivant', icon: '🖼️', category: 'Cartes', target: 500, unit: 'cartes différentes', condition: 'Posséder 500 cartes différentes', metric: s => distinct(s) },
+  { id: 'bibliotheque-vivante', label: 'Bibliothèque vivante', icon: '📖', category: 'Cartes', target: 1000, unit: 'cartes différentes', condition: 'Posséder 1 000 cartes différentes', metric: s => distinct(s) },
+  { id: 'chasseur-succes', label: 'Chasseur de succès', icon: '🏅', category: 'Succès', target: 5, unit: 'succès', condition: 'Débloquer 5 succès', metric: s => (s.achievements || []).length },
+  { id: 'veteran-succes', label: 'Vétéran des succès', icon: '🎖️', category: 'Succès', target: 10, unit: 'succès', condition: 'Débloquer 10 succès', metric: s => (s.achievements || []).length },
+  { id: 'maitre-succes', label: 'Maître des succès', icon: '🏆', category: 'Succès', target: 15, unit: 'succès', condition: 'Débloquer 15 succès', metric: s => (s.achievements || []).length },
+  { id: 'legende-succes', label: 'Légende des succès', icon: '🌟', category: 'Succès', target: 20, unit: 'succès', condition: 'Débloquer les 20 succès', metric: s => (s.achievements || []).length },
+  { id: 'duelliste', label: 'Duelliste', icon: '⚔️', category: 'Arène', target: 1, unit: 'duels gagnés', condition: 'Gagner 1 duel en arène', metric: s => s.duelsWon || 0 },
+  { id: 'combattant-confirme', label: 'Combattant confirmé', icon: '🛡️', category: 'Arène', target: 10, unit: 'duels gagnés', condition: 'Gagner 10 duels en arène', metric: s => s.duelsWon || 0 },
+  { id: 'champion-arene', label: 'Champion d’arène', icon: '🥇', category: 'Arène', target: 25, unit: 'duels gagnés', condition: 'Gagner 25 duels en arène', metric: s => s.duelsWon || 0 },
+  { id: 'maitre-arene', label: 'Maître d’arène', icon: '🔥', category: 'Arène', target: 50, unit: 'duels gagnés', condition: 'Gagner 50 duels en arène', metric: s => s.duelsWon || 0 },
+  { id: 'legende-arene', label: 'Légende de l’arène', icon: '🐉', category: 'Arène', target: 100, unit: 'duels gagnés', condition: 'Gagner 100 duels en arène', metric: s => s.duelsWon || 0 },
+  { id: 'etoile-saison', label: 'Étoile de la saison', icon: '⭐', category: 'Saison', target: 100, unit: 'pts de saison', condition: 'Atteindre 100 points dans une saison', metric: s => s.season || 0 },
+  { id: 'heros-saison', label: 'Héros de la saison', icon: '💫', category: 'Saison', target: 500, unit: 'pts de saison', condition: 'Atteindre 500 points dans une saison', metric: s => s.season || 0 },
+  { id: 'souverain-saison', label: 'Souverain de la saison', icon: '👑', category: 'Saison', target: 1500, unit: 'pts de saison', condition: 'Atteindre 1 500 points dans une saison', metric: s => s.season || 0 },
+  { id: 'legende-saison', label: 'Légende de la saison', icon: '🌠', category: 'Saison', target: 5000, unit: 'pts de saison', condition: 'Atteindre 5 000 points dans une saison', metric: s => s.season || 0 },
+  { id: 'admin', label: 'Admin', icon: '🛠️', category: 'Réservé', target: null, unit: '', condition: 'Titre réservé, attribuable uniquement depuis le panneau ADM', adminOnly: true, metric: () => 0 }
+];
+const titleById = id => TITLES.find(t => t.id === String(id || '')) || null;
+function refreshTitleUnlocks(s) {
+  if (!Array.isArray(s.unlockedTitles)) s.unlockedTitles = [];
+  const valid = new Set(TITLES.filter(t => !t.adminOnly).map(t => t.id));
+  s.unlockedTitles = [...new Set(s.unlockedTitles.filter(id => valid.has(id)))];
+  for (const t of TITLES) {
+    if (t.adminOnly) continue;
+    if ((t.metric(s) || 0) >= t.target && !s.unlockedTitles.includes(t.id)) s.unlockedTitles.push(t.id);
+  }
+  if (!s.unlockedTitles.includes('debutant')) s.unlockedTitles.push('debutant');
+  if (!s.unlockedTitles.includes('none')) s.unlockedTitles.push('none');
+  const current = titleById(s.title);
+  if (!current || (!current.adminOnly && !s.unlockedTitles.includes(current.id))) s.title = 'debutant';
+  return s;
+}
+function titleSummary(s) {
+  const t = titleById(s && s.title) || titleById('debutant');
+  return t.id === 'none' ? null : { id: t.id, label: t.label, icon: t.icon, adminOnly: !!t.adminOnly };
+}
+function titleView(s) {
+  refreshTitleUnlocks(s);
+  return TITLES.map(t => ({
+    id: t.id, label: t.label, icon: t.icon, category: t.category,
+    condition: t.condition, target: t.target, unit: t.unit,
+    progress: t.adminOnly ? null : Math.min(t.target, t.metric(s) || 0),
+    current: t.adminOnly ? null : (t.metric(s) || 0),
+    unlocked: !t.adminOnly && s.unlockedTitles.includes(t.id),
+    adminOnly: !!t.adminOnly,
+    selected: s.title === t.id
+  }));
+}
 const typeOfDay = () => TYPES[new Date().getDate() % TYPES.length];
 
 /* ---------- État joueur + migration douce ---------- */
@@ -214,7 +279,7 @@ function newState() {
   return {
     coins: 300, packs: {}, collection: {}, wishlist: [], lastDaily: 0, streak: 0, lastDraw: 0,
     opened: 0, team: [], guildTeam: [], guild: null, season: 0, seasonKey: monthKey(), discount: 0, event: null,
-    pity: 0, displayName: '', avatar: 'pikachu', friends: [], lastSeen: 0, lastPvp: 0, tutorialRewardClaimed: false,
+    pity: 0, displayName: '', avatar: 'pikachu', title: 'debutant', unlockedTitles: ['none', 'debutant'], friends: [], lastSeen: 0, lastPvp: 0, tutorialRewardClaimed: false,
     duelsWon: 0, duelsLost: 0, trades: 0, draws: 0, questsDone: 0,
     quests: { date: dayKey(), week: weekKey(), progress: {}, weeklyProgress: 0, claimed: [] },
     achievements: [], albumRewards: {}, bestPull: null, pulls: [],
@@ -246,7 +311,10 @@ function migrate(p) {
   if (!s.albumRewards || typeof s.albumRewards !== 'object') s.albumRewards = {};
   if (!s.packs || typeof s.packs !== 'object') s.packs = {};
   if (!s.collection || typeof s.collection !== 'object') s.collection = {};
-  // Nouvelle saison mensuelle : les points repartent à zéro.
+  if (!Number.isFinite(s.duelsWon)) s.duelsWon = 0;
+  if (!Number.isFinite(s.season)) s.season = 0;
+  refreshTitleUnlocks(s);
+  // Nouvelle saison mensuelle : les points repartent à zéro (titres déjà gagnés conservés).
   if (s.seasonKey !== monthKey()) { s.seasonKey = monthKey(); s.season = 0; }
   // Quêtes du jour / de la semaine.
   if (s.quests.date !== dayKey()) { s.quests.date = dayKey(); s.quests.progress = {}; s.quests.claimed = s.quests.claimed.filter(id => id.startsWith('w_')); }
@@ -297,11 +365,11 @@ function playerSummary(x) {
   if (!x) return null;
   return {
     username: x.username, displayName: x.state.displayName || x.username,
-    avatar: x.state.avatar || 'pikachu', online: isOnline(x), lastSeen: x.state.lastSeen || 0,
+    avatar: x.state.avatar || 'pikachu', title: titleSummary(x.state), online: isOnline(x), lastSeen: x.state.lastSeen || 0,
     guild: x.state.guild || null, cards: distinct(x.state), grade: grade(x.state)
   };
 }
-const fallbackSummary = u => ({ username: u, displayName: u, avatar: 'pikachu', online: false, lastSeen: 0, guild: null, cards: 0, grade: GRADES[0][1] });
+const fallbackSummary = u => ({ username: u, displayName: u, avatar: 'pikachu', title: titleSummary({ title: 'debutant' }), online: false, lastSeen: 0, guild: null, cards: 0, grade: GRADES[0][1] });
 const byOnlineThenName = (a, b) => (b.online - a.online) || String(a.displayName).localeCompare(String(b.displayName), 'fr');
 function guildChatView(offers, guild) {
   if (!guild) return [];
@@ -312,7 +380,8 @@ function guildChatView(offers, guild) {
       id: o.id, from_user: o.from_user, to_user: o.to_user, guild: o.to_user,
       text: (o.payload && o.payload.text) || '', message: (o.payload && o.payload.text) || '',
       displayName: (o.payload && o.payload.displayName) || o.from_user,
-      avatar: (o.payload && o.payload.avatar) || 'pikachu', created_at: o.created_at
+      avatar: (o.payload && o.payload.avatar) || 'pikachu',
+      title: (o.payload && o.payload.title) || null, created_at: o.created_at
     }));
 }
 async function buildSocial(p) {
@@ -348,7 +417,7 @@ async function meta(p) {
   const players = await getPlayers().catch(() => [p]);
   const leaderboard = players.map(x => ({
     username: x.username, displayName: x.state.displayName || x.username,
-    avatar: x.state.avatar || 'pikachu', online: isOnline(x), lastSeen: x.state.lastSeen || 0,
+    avatar: x.state.avatar || 'pikachu', title: titleSummary(x.state), online: isOnline(x), lastSeen: x.state.lastSeen || 0,
     score: score(x.state), season: x.state.season || 0, cards: distinct(x.state), guild: x.state.guild || null
   })).sort((a, b) => b.score - a.score).slice(0, 100);
   const seasonBoard = leaderboard.slice().sort((a, b) => b.season - a.season);
@@ -383,7 +452,7 @@ async function meta(p) {
   }).sort((a, b) => (b.season - a.season) || (b.score - a.score) || (b.members - a.members));
   guildBoard.forEach((g, i) => { g.rank = i + 1; });
   const topPulls = players.filter(x => x.state.bestPull)
-    .map(x => ({ username: x.username, displayName: x.state.displayName || x.username, avatar: x.state.avatar || 'pikachu', online: isOnline(x), lastSeen: x.state.lastSeen || 0, card: x.state.bestPull.card, score: x.state.bestPull.score, at: x.state.bestPull.at }))
+    .map(x => ({ username: x.username, displayName: x.state.displayName || x.username, avatar: x.state.avatar || 'pikachu', title: titleSummary(x.state), online: isOnline(x), lastSeen: x.state.lastSeen || 0, card: x.state.bestPull.card, score: x.state.bestPull.score, at: x.state.bestPull.at }))
     .sort((a, b) => b.score - a.score).slice(0, 10);
   const ends = new Date(); ends.setMonth(ends.getMonth() + 1, 1); ends.setHours(0, 0, 0, 0);
   return {
@@ -395,7 +464,7 @@ async function meta(p) {
     discountPct: (isWeekend() ? 20 : 0) + (s.discount || 0),
     priceNormal: priceFor(s, false), priceTyped: priceFor(s, true),
     counts: { distinct: distinct(s), total: totalCards(s), packs: Object.values(s.packs).reduce((a, n) => a + n, 0) },
-    albumRewards: s.albumRewards, topPulls, leaderboard, guilds: guildBoard, guildLeaderboard: guildBoard, avatars: AVATARS,
+    albumRewards: s.albumRewards, topPulls, leaderboard, guilds: guildBoard, guildLeaderboard: guildBoard, avatars: AVATARS, titles: titleView(s), title: titleSummary(s),
     team: s.team || [], guildTeam: s.guildTeam || []
   };
 }
@@ -705,7 +774,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/leaderboard') {
       const ps = await getPlayers();
-      return send(res, 200, { players: ps.map(x => ({ username: x.username, displayName: x.state.displayName || x.username, avatar: x.state.avatar || 'pikachu', online: isOnline(x), lastSeen: x.state.lastSeen || 0, score: score(x.state), season: x.state.season || 0, cards: distinct(x.state), guild: x.state.guild || null })).sort((a, b) => b.score - a.score).slice(0, 100) });
+      return send(res, 200, { players: ps.map(x => ({ username: x.username, displayName: x.state.displayName || x.username, avatar: x.state.avatar || 'pikachu', title: titleSummary(x.state), online: isOnline(x), lastSeen: x.state.lastSeen || 0, score: score(x.state), season: x.state.season || 0, cards: distinct(x.state), guild: x.state.guild || null })).sort((a, b) => b.score - a.score).slice(0, 100) });
     }
     const b = req.method === 'POST' ? await body(req) : {};
     if (url.pathname === '/api/cards-by-ids') {
@@ -747,6 +816,16 @@ const server = http.createServer(async (req, res) => {
       if (!av) return send(res, 400, { error: 'Avatar inconnu' });
       s.avatar = av.id;
       return done({ message: `Avatar ${av.name} choisi !` });
+    }
+    if (url.pathname === '/api/title') {
+      const t = titleById(b.titleId || b.title);
+      if (!t) return send(res, 400, { error: 'Titre inconnu' });
+      if (t.adminOnly) return send(res, 403, { error: 'Le titre Admin est réservé : il ne peut être attribué que depuis le panneau ADM' });
+      refreshTitleUnlocks(s);
+      if (!s.unlockedTitles.includes(t.id))
+        return send(res, 403, { error: `Titre verrouillé : ${t.condition} (${(t.metric(s) || 0).toLocaleString('fr')} / ${t.target.toLocaleString('fr')} ${t.unit})` });
+      s.title = t.id;
+      return done({ message: t.id === 'none' ? 'Titre retiré : rien ne s’affichera à côté de ton pseudo.' : `Titre ${t.icon} ${t.label} équipé !` });
     }
     if (url.pathname === '/api/social') return send(res, 200, await buildSocial(p));
     if (url.pathname === '/api/friend') {
@@ -808,7 +887,7 @@ const server = http.createServer(async (req, res) => {
         ((o.from_user === p.username && o.to_user === target.username) || (o.from_user === target.username && o.to_user === p.username)));
       return send(res, 200, { player: {
         username: target.username, displayName: ts.displayName || target.username,
-        avatar: ts.avatar || 'pikachu', online: isOnline(target), lastSeen: ts.lastSeen || 0,
+        avatar: ts.avatar || 'pikachu', title: titleSummary(ts), online: isOnline(target), lastSeen: ts.lastSeen || 0,
         grade: grade(ts), score: score(ts), season: ts.season || 0,
         cards: distinct(ts), total: totalCards(ts), guild: ts.guild || null,
         bestPull: ts.bestPull || null,
@@ -824,7 +903,7 @@ const server = http.createServer(async (req, res) => {
       const text = String(b.message || '').trim();
       if (!s.guild) return send(res, 400, { error: 'Rejoins une guilde pour discuter' });
       if (text.length < 1 || text.length > 300) return send(res, 400, { error: 'Message de 1 à 300 caractères' });
-      await putOffer({ id: crypto.randomUUID(), from_user: p.username, to_user: s.guild, kind: 'guildchat', payload: { text, displayName: s.displayName || p.username, avatar: s.avatar || 'pikachu' }, status: 'sent', created_at: new Date().toISOString() });
+      await putOffer({ id: crypto.randomUUID(), from_user: p.username, to_user: s.guild, kind: 'guildchat', payload: { text, displayName: s.displayName || p.username, avatar: s.avatar || 'pikachu', title: titleSummary(s) }, status: 'sent', created_at: new Date().toISOString() });
       const offers = await getOffers();
       return done({ message: 'Message envoyé dans le chat de guilde', guildChat: guildChatView(offers, s.guild) });
     }
@@ -841,7 +920,7 @@ const server = http.createServer(async (req, res) => {
         const names = ['Dresseur Léo', 'Dresseuse Mia', 'Dresseur Hugo', 'Dresseuse Jade', 'Dresseur Noah', 'Dresseuse Lina'];
         const name = pick(names);
         oppTeam = botTeam(myTeam);
-        opponent = { username: null, displayName: name, avatar: pick(AVATARS).id, online: false, botSubstitute: false };
+        opponent = { username: null, displayName: name, avatar: pick(AVATARS).id, title: null, online: false, botSubstitute: false };
         message = `🤖 Duel contre ${name} (IA) !`;
       } else {
         const opp = await getPlayer(String(b.opponent || '').trim());
@@ -851,7 +930,7 @@ const server = http.createServer(async (req, res) => {
         oppTeam = battleTeam(opp.state);
         if (!oppTeam.length) return send(res, 400, { error: 'Cet adversaire n’a pas encore de cartes' });
         const online = isOnline(opp);
-        opponent = { username: opp.username, displayName: opp.state.displayName || opp.username, avatar: opp.state.avatar || 'pikachu', online, botSubstitute: !online };
+        opponent = { username: opp.username, displayName: opp.state.displayName || opp.username, avatar: opp.state.avatar || 'pikachu', title: titleSummary(opp.state), online, botSubstitute: !online };
         message = online
           ? `⚔️ Duel contre ${opponent.displayName} (en ligne) !`
           : `🤖 ${opponent.displayName} est hors ligne : un bot joue à sa place avec son équipe.`;
@@ -1148,7 +1227,8 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/reset') {
       if (hash(String(b.password || ''), p.salt) !== p.pass_hash) return send(res, 403, { error: 'Mot de passe incorrect' });
-      const keep = { avatar: s.avatar, friends: s.friends, lastSeen: Date.now(), tutorialRewardClaimed: s.tutorialRewardClaimed === true };
+      const keep = { avatar: s.avatar, friends: s.friends, lastSeen: Date.now(), tutorialRewardClaimed: s.tutorialRewardClaimed === true,
+        ...(s.title === 'admin' ? { title: 'admin', unlockedTitles: ['none', 'debutant'] } : {}) };
       p.state = newState(); p.state.displayName = p.username;
       Object.assign(p.state, keep);
       return done({ message: 'Compte réinitialisé, nouvelle partie !' });
@@ -1171,7 +1251,7 @@ const server = http.createServer(async (req, res) => {
             return (rankOf(a) - rankOf(c)) || ((isOnline(c) ? 1 : 0) - (isOnline(a) ? 1 : 0)) || a.username.localeCompare(c.username, 'fr');
           })
           .slice(0, 20)
-          .map(x => ({ username: x.username, displayName: x.state.displayName || x.username, avatar: x.state.avatar || 'pikachu', online: isOnline(x), guild: x.state.guild || null }));
+          .map(x => ({ username: x.username, displayName: x.state.displayName || x.username, avatar: x.state.avatar || 'pikachu', title: titleSummary(x.state), online: isOnline(x), guild: x.state.guild || null }));
         return send(res, 200, { players: found });
       }
       if (b.action === 'stats') {
@@ -1227,6 +1307,16 @@ const server = http.createServer(async (req, res) => {
           ts.event = { kind: b.kind, label: kinds[b.kind][0], desc: kinds[b.kind][1], until: Date.now() + hours * 3600e3 };
           gift = `événement ${kinds[b.kind][0]} (${hours} h)`;
         }
+      }
+      else if (b.action === 'title') {
+        const t = titleById(b.titleId || b.title);
+        if (!t) return send(res, 400, { error: 'Titre inconnu' });
+        refreshTitleUnlocks(ts);
+        ts.title = t.id;
+        /* Un titre normal attribué par l'ADM reste rééquipable depuis le Profil ;
+           le titre Admin, lui, ne se rééquipe que depuis ce panneau. */
+        if (!t.adminOnly && !ts.unlockedTitles.includes(t.id)) ts.unlockedTitles.push(t.id);
+        gift = t.id === 'none' ? 'titre retiré' : `titre ${t.icon} ${t.label}`;
       }
       else if (b.action === 'resetTimers') { ts.lastDaily = 0; ts.lastDraw = 0; gift = 'délais quotidien et pioche réinitialisés'; }
       else return send(res, 400, { error: 'Commande ADM inconnue' });
