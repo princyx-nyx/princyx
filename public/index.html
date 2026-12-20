@@ -1289,13 +1289,11 @@ body.view-mobile header#topbar{
 #menuOverlay{background:rgba(5,7,26,.34);backdrop-filter:none}
 header#topbar{
   background:linear-gradient(90deg,rgba(9,44,34,.62),rgba(20,20,50,.60) 52%,rgba(74,16,28,.62))}
-/* Musique de Noël intégrée : lecteur masqué, réglages dans Paramètres */
+/* Musique de Noël : bouton flottant sur l'interface */
+#musicBtn{position:fixed;right:14px;bottom:14px;z-index:90;display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;border:1.5px solid rgba(255,216,61,.55);background:linear-gradient(165deg,rgba(24,30,78,.72),rgba(13,17,52,.80));color:#fff;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.16);text-shadow:0 1px 3px rgba(0,0,0,.9)}
+#musicBtn:active{transform:translateY(1px)}
 #musicPlayer{position:fixed;left:-10px;bottom:-10px;width:2px;height:2px;overflow:hidden;opacity:0;pointer-events:none}
 #musicPlayer iframe{border:0;width:2px;height:2px}
-.music-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.music-volume{display:flex;align-items:center;gap:12px;margin-top:14px}
-.music-volume input[type="range"]{flex:1;min-width:140px;accent-color:#ffcb05}
-.music-volume output{font-weight:900;min-width:48px;text-align:right}
 /* Lisibilité : cadrage et écriture renforcés, design toujours visible.
    Panneaux un peu plus soutenus, textes secondaires éclaircis,
    ombres nettes derrière chaque texte. */
@@ -5079,18 +5077,6 @@ function renderSettings(){
     +'<div class="btnrow">'
     +'<button class="btn alt" data-act="tutorial">'+(s.tutorialRewardClaimed?"Relancer le tutoriel":"🎓 Faire le tutoriel (+1 booster 30e Anniversaire)")+'</button>'
     +'</div></div>';
-  const mp=window.GlyphonyxMusic?window.GlyphonyxMusic.prefs():{enabled:true,muted:false,volume:50,playing:false};
-  h+='<div class="panel"><h2>🎵 Musique de Noël</h2>'
-    +'<p class="muted small">La musique est intégrée au jeu. Elle démarre après ton premier appui si le navigateur bloque le son automatique.</p>'
-    +'<div class="music-controls">'
-    +'<button class="btn alt" type="button" data-music-action="toggle">'+(mp.enabled?'⏸️ Arrêter la musique':'▶️ Lancer la musique')+'</button>'
-    +'<button class="btn ghost" type="button" data-music-action="mute" aria-pressed="'+(mp.muted?'true':'false')+'">'+(mp.muted?'🔊 Remettre le son':'🔇 Couper le son')+'</button>'
-    +'</div>'
-    +'<label class="f" for="musicVolume">Volume</label>'
-    +'<div class="music-volume"><span aria-hidden="true">🔈</span>'
-    +'<input id="musicVolume" type="range" min="0" max="100" step="1" value="'+mp.volume+'" aria-label="Volume de la musique">'
-    +'<output id="musicVolumeVal" for="musicVolume">'+mp.volume+' %</output><span aria-hidden="true">🔊</span></div>'
-    +'<p class="muted small" id="musicState">'+(mp.muted?'Son coupé.':(mp.enabled?'Musique activée.':'Musique arrêtée.'))+' Ton choix est mémorisé sur cet appareil.</p></div>';
   h+='<div class="panel"><h2>Compte</h2>'
     +'<div class="btnrow" style="margin-top:0">'
     +'<button class="btn ghost" data-act="logout">Se déconnecter</button></div>'
@@ -6192,43 +6178,22 @@ document.addEventListener("pointerdown",e=>{
   }
 })();
 </script>
+<button id="musicBtn" type="button" aria-pressed="false" title="Musique Noël">🎵 Musique Noël</button>
 <div id="musicPlayer" aria-hidden="true"><div id="musicFrame"></div></div>
 <script>
 /* Musique officielle Pokémon : « Jingle Bells » de la chaîne officielle
-   Pokémon Kids TV, via le lecteur YouTube intégré. Intégrée au jeu :
-   aucun bouton flottant, réglages dans Paramètres, choix mémorisé.
-   Démarrage après la première interaction si le navigateur l'exige. */
+   Pokémon Kids TV, via le lecteur YouTube intégré. Bouton flottant
+   « Musique Noël » sur l'interface, choix mémorisé sur l'appareil. */
 (function(){
-  var VIDEO='B9t2Uh2qBYI', player=null, ready=false, apiLoading=false, interacted=false;
+  var VIDEO='B9t2Uh2qBYI', player=null, ready=false, apiLoading=false;
+  var btn=document.getElementById('musicBtn');
   function read(key,fallback){try{var v=localStorage.getItem(key);return v===null?fallback:v}catch(e){return fallback}}
   function save(key,value){try{localStorage.setItem(key,String(value))}catch(e){}}
   var enabled=read('glyphonyx-music','on')!=='off';
-  var muted=read('glyphonyx-music-muted','off')==='on';
-  var volume=parseInt(read('glyphonyx-music-volume','50'),10);
-  if(!isFinite(volume))volume=50;
-  volume=Math.max(0,Math.min(100,volume));
-  function prefs(){return{enabled:enabled,muted:muted,volume:volume,playing:!!(ready&&player&&player.getPlayerState&&player.getPlayerState()===1)}}
-  function sync(){
-    document.querySelectorAll('[data-music-action="toggle"]').forEach(function(b){b.textContent=enabled?'⏸️ Arrêter la musique':'▶️ Lancer la musique'});
-    document.querySelectorAll('[data-music-action="mute"]').forEach(function(b){
-      b.textContent=muted?'🔊 Remettre le son':'🔇 Couper le son';
-      b.setAttribute('aria-pressed',muted?'true':'false');
-    });
-    var slider=document.getElementById('musicVolume'),out=document.getElementById('musicVolumeVal'),state=document.getElementById('musicState');
-    if(slider&&document.activeElement!==slider)slider.value=volume;
-    if(out)out.textContent=volume+' %';
-    if(state)state.textContent=(muted?'Son coupé.':(enabled?'Musique activée.':'Musique arrêtée.'))+' Ton choix est mémorisé sur cet appareil.';
-  }
-  function applySound(){
-    if(!ready||!player)return;
-    try{
-      player.setVolume(volume);
-      if(muted||volume===0)player.mute();else player.unMute();
-    }catch(e){}
-  }
+  function sync(){if(btn)btn.setAttribute('aria-pressed',enabled?'true':'false');}
   function play(){
     if(!enabled)return;
-    if(ready&&player){applySound();try{player.playVideo()}catch(e){}return;}
+    if(ready&&player){try{player.playVideo()}catch(e){}return;}
     loadApi();
   }
   function loadApi(){
@@ -6246,46 +6211,18 @@ document.addEventListener("pointerdown",e=>{
     player=new YT.Player('musicFrame',{
       width:'2',height:'2',videoId:VIDEO,
       playerVars:{autoplay:0,controls:0,loop:1,playlist:VIDEO,rel:0,playsinline:1},
-      events:{
-        onReady:function(){ready=true;applySound();if(enabled&&interacted)play();sync();},
-        onStateChange:sync
-      }
+      events:{onReady:function(e){ready=true;if(enabled){try{e.target.playVideo()}catch(err){play();}}sync();}}
     });
   }
-  function setEnabled(value){
-    enabled=!!value;save('glyphonyx-music',enabled?'on':'off');
-    if(enabled){interacted=true;play();}
+  if(btn)btn.addEventListener('click',function(){
+    enabled=!enabled;save('glyphonyx-music',enabled?'on':'off');
+    if(enabled)play();
     else if(ready&&player){try{player.pauseVideo()}catch(e){}}
     sync();
-  }
-  function setMuted(value){
-    muted=!!value;save('glyphonyx-music-muted',muted?'on':'off');
-    if(!muted&&enabled){interacted=true;play();}
-    applySound();sync();
-  }
-  function setVolume(value){
-    volume=Math.max(0,Math.min(100,parseInt(value,10)||0));
-    save('glyphonyx-music-volume',volume);
-    if(volume>0&&muted){muted=false;save('glyphonyx-music-muted','off');}
-    applySound();sync();
-  }
-  document.addEventListener('click',function(e){
-    var b=e.target.closest&&e.target.closest('[data-music-action]');
-    if(!b)return;
-    if(b.dataset.musicAction==='toggle')setEnabled(!enabled);
-    if(b.dataset.musicAction==='mute')setMuted(!muted);
   });
-  document.addEventListener('input',function(e){
-    if(e.target&&e.target.id==='musicVolume')setVolume(e.target.value);
-  });
-  function firstInteraction(){
-    if(interacted)return;
-    interacted=true;
-    if(enabled)play();
-  }
+  function firstInteraction(){if(enabled)play();}
   document.addEventListener('pointerdown',firstInteraction,{once:true});
   document.addEventListener('keydown',firstInteraction,{once:true});
-  window.GlyphonyxMusic={prefs:prefs,setEnabled:setEnabled,setMuted:setMuted,setVolume:setVolume,sync:sync};
   sync();
 })();
 </script>
