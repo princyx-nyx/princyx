@@ -1033,11 +1033,13 @@ let confirmCb=null;
 let passQuestsOpen=localStorage.getItem("princyx-pass-quests-open")!=="0"; // accordéon quêtes du pass, ouvert par défaut
 
 /* ---------------- API ---------------- */
+let mutationSeq=0; // incrémenté à chaque action joueur : un rafraîchissement parti avant ne doit pas écraser son résultat
 async function api(path,body,method){
   const opts={method:method||(body!==undefined?"POST":"GET"),
     headers:{"Content-Type":"application/json"}};
   if(token)opts.headers["Authorization"]="Bearer "+token;
   if(body!==undefined)opts.body=JSON.stringify(body);
+  if(opts.method!=="GET")mutationSeq++;
   let r,d=null;
   try{r=await fetch(path,opts);}catch(e){throw new Error("Connexion impossible, vérifie ton réseau 📶");}
   try{d=await r.json();}catch(e){}
@@ -1480,7 +1482,7 @@ function menuBadge(id){
   }
   return 0;
 }
-function renderMenu(){
+function renderMenu(keepPanel){
   const panel=$("menuPanel");if(!panel||!me)return;
   const total=PAGES.reduce((a,p)=>a+menuBadge(p.id),0);
   const mb=$("menuBtn");
@@ -1489,6 +1491,7 @@ function renderMenu(){
     if(total>0){if(!b){b=document.createElement("span");b.className="mbadge";mb.appendChild(b);}b.textContent=total>99?"99":total;}
     else if(b)b.remove();
   }
+  if(keepPanel)return; // menu ouvert : badge à jour, panneau intact
   panel.innerHTML=
     '<div class="menu-head"><button class="menu-me" data-act="player-profile" data-username="'+esc(me.username)+'" aria-label="Voir mon profil public">'
     +avatarHTML(S().avatar,"avatar-md",displayName())
@@ -1620,8 +1623,10 @@ function enterApp(){
   if(!shop.setId&&sets.length)shop.setId=((shopSets().find(s=>s.id==="30th"))||shopSets()[0]||sets[0]).id;
   renderAll();goPage(currentPage||"home");
   loadShowcase();loadSocial(true);loadOffers(true);
+  startLiveRefresh();
 }
 function logout(silent){
+  stopLiveRefresh();
   token="";me=null;localStorage.removeItem("token");
   coll.cards=null;coll.album=null;coll.wishCards=null;arena.offers=null;arena.teamCards=null;
   arena.battle=null;arena.tradePlayer=null;social.data=null;social.error="";publicPlayer=null;closeMenu();
@@ -4524,6 +4529,187 @@ setInterval(()=>{
     }
   }
 },1000);
+
+
+/* ---------------- Mise à jour continue (sans relancer) ----------------
+   Rafraîchissement discret toutes les ~25 s et au retour sur l'onglet :
+   pièces, badges, amis/échanges, chat de guilde, classements, guerres,
+   pass. Jamais de re-rendu pendant une ouverture, un combat, une modale,
+   une saisie, le menu ouvert ou un défilement de la piste du pass :
+   les données sont gardées et affichées dès que c'est sûr.
+   Nouvelle version du site : toast discret, jamais de rechargement forcé. */
+const LIVE_MS=25000;
+let live={timer:null,retryTimer:null,inFlight:false,failures:0,version:null,
+  versionToastFor:null,pending:false,lastSig:"",lastPassScrollAt:0,offlineToast:false};
+function liveMenuOpen(){const o=$("menuOverlay");return !!o&&!o.classList.contains("hidden");}
+function liveBusy(){
+  if(!me||!token)return true;
+  if(openState)return true;                       // ouverture de booster
+  if(arena.battle&&currentPage==="arena")return true; // combat affiché
+  if(pickerCb||teamSel||confirmCb)return true;   // sélecteurs / confirmation
+  const mr=$("modalRoot");if(mr&&mr.children.length)return true; // modale
+  if($("tutoGuide"))return true;                  // tutoriel guidé
+  if(liveMenuOpen())return true;                  // menu déplié
+  const ae=document.activeElement;
+  if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return true; // saisie
+  if(ae&&ae.isContentEditable)return true;
+  if(currentPage==="pass"&&Date.now()-live.lastPassScrollAt<3000)return true; // piste du pass
+  if(currentPage==="guilds"){                     // chat lu en remontant
+    const box=$("guildChatBox");
+    if(box&&box.scrollHeight-box.scrollTop-box.clientHeight>120)return true;
+  }
+  return false;
+}
+function liveSignature(){
+  try{
+    const raw=JSON.stringify([me.state,me.meta,social.data,arena.offers]);
+    let h=5381;for(let i=0;i<raw.length;i++)h=((h<<5)+h+raw.charCodeAt(i))|0;
+    return raw.length+":"+h;
+  }catch(e){return "";}
+}
+function renderCurrentPageLive(){
+  const y=window.scrollY;
+  const chatBox=$("guildChatBox");
+  const chatNearBottom=!chatBox||chatBox.scrollHeight-chatBox.scrollTop-chatBox.clientHeight<=120;
+  const renders={home:renderHome,shop:renderShop,collection:renderCollectionPage,
+    arena:renderArena,guilds:renderGuilds,friends:renderFriends,quests:renderQuests,
+    pass:renderPass,profile:renderProfile,settings:renderSettings};
+  const fn=renders[currentPage];
+  if(fn)fn();
+  if(currentPage==="collection")ensureCollection();
+  observeLazy($("page-"+currentPage));
+  if(currentPage==="guilds"&&chatNearBottom)scrollChatBottom();
+  window.scrollTo(0,y);
+}
+function applyLiveRender(){
+  renderHeader();
+  renderMenu(liveMenuOpen());
+  if(liveBusy()){live.pending=true;scheduleLiveRetry();return;}
+  live.pending=false;
+  const sig=liveSignature();
+  if(sig&&sig===live.lastSig)return; // rien n'a changé : pas de re-rendu
+  live.lastSig=sig;
+  renderCurrentPageLive();
+}
+function scheduleLiveRetry(){
+  if(live.retryTimer)return;
+  live.retryTimer=setTimeout(()=>{
+    live.retryTimer=null;
+    if(live.pending&&me&&token)applyLiveRender();
+  },3000);
+}
+function showVersionToast(){
+  const box=$("toasts");if(!box)return;
+  if(box.querySelector(".versiontoast"))return;
+  const d=document.createElement("div");
+  d.className="toast versiontoast";
+  d.innerHTML='<span>✨</span><span class="tx">Nouvelle version disponible !</span>'
+    +'<button class="btn small" style="flex:none">Mettre à jour</button>'
+    +'<button class="x" aria-label="Plus tard">✕</button>';
+  d.querySelector(".btn").onclick=()=>location.reload();
+  d.querySelector(".x").onclick=()=>d.remove();
+  box.appendChild(d);
+  while(box.children.length>5)box.firstChild.remove();
+}
+function noteVersion(v){
+  if(!v)return;
+  if(!live.version){live.version=v;return;}
+  if(v!==live.version&&live.versionToastFor!==v){
+    live.versionToastFor=v;
+    showVersionToast();
+  }
+}
+async function liveRefresh(reason){
+  if(!me||!token||live.inFlight)return;
+  if(document.hidden&&reason!=="visible"){scheduleLive();return;}
+  if(navigator.onLine===false){scheduleLive();return;}
+  live.inFlight=true;
+  const seqAtStart=mutationSeq;
+  const userAtStart=me.username;
+  try{
+    const [dMe,dSocial,dOffers,dVersion]=await Promise.all([
+      api("/api/me"),
+      api("/api/social").catch(()=>null),
+      api("/api/offers").catch(()=>null),
+      api("/api/version").catch(()=>null)
+    ]);
+    live.failures=0;
+    if(dVersion)noteVersion(dVersion.version);
+    /* Une action joueur est partie pendant l'appel : son résultat fait foi,
+       on jette ce rafraîchissement plutôt que d'écraser l'écran. */
+    if(!me||me.username!==userAtStart||mutationSeq!==seqAtStart)return;
+    const collBefore=JSON.stringify(S().collection)+"|"+JSON.stringify(S().packs);
+    me={username:dMe.username,state:dMe.state,score:dMe.score,meta:dMe.meta||me.meta};
+    normalizeState();
+    if(me.meta&&me.meta.version)noteVersion(me.meta.version);
+    if(JSON.stringify(S().collection)+"|"+JSON.stringify(S().packs)!==collBefore){
+      coll.cards=null;coll.sellPreview=null; // don ADM, échange accepté…
+    }
+    if(dSocial){
+      social.data={
+        friends:Array.isArray(dSocial.friends)?dSocial.friends:[],
+        requestsIn:Array.isArray(dSocial.requestsIn)?dSocial.requestsIn:[],
+        requestsOut:Array.isArray(dSocial.requestsOut)?dSocial.requestsOut:[],
+        players:Array.isArray(dSocial.players)?dSocial.players:[],
+        guildChat:Array.isArray(dSocial.guildChat)?dSocial.guildChat:[],
+        guildMembers:Array.isArray(dSocial.guildMembers)?dSocial.guildMembers:[],
+        guild:dSocial.myGuild||dSocial.guild||null,myGuild:dSocial.myGuild||dSocial.guild||null,
+        guildRequestsIn:Array.isArray(dSocial.guildRequestsIn)?dSocial.guildRequestsIn:[],
+        guildRequestsOut:Array.isArray(dSocial.guildRequestsOut)?dSocial.guildRequestsOut:[]};
+      social.error="";
+    }
+    if(dOffers&&Array.isArray(dOffers.offers)){
+      arena.offers=dOffers.offers;
+      const ids=[];
+      arena.offers.forEach(o=>{[offerGive(o),offerWant(o)].forEach(v=>{
+        if(typeof v==="string"&&v)ids.push(v);
+        else if(v&&v.id)ids.push(v.id);});});
+      if(ids.length)fetchCardsByIds(ids).catch(()=>{});
+    }
+    applyLiveRender();
+  }catch(e){
+    /* Hors-ligne / serveur injoignable : silencieux, on réessaiera plus tard */
+    live.failures=Math.min(live.failures+1,4);
+  }finally{
+    live.inFlight=false;
+    scheduleLive();
+  }
+}
+function scheduleLive(){
+  if(live.timer)clearTimeout(live.timer);
+  if(!me||!token)return;
+  const delay=LIVE_MS*Math.pow(2,live.failures); // recul progressif si échecs
+  live.timer=setTimeout(()=>liveRefresh("timer"),delay);
+}
+function startLiveRefresh(){
+  if(me&&me.meta&&me.meta.version&&!live.version)live.version=me.meta.version;
+  live.lastSig=liveSignature();
+  scheduleLive();
+}
+function stopLiveRefresh(){
+  if(live.timer)clearTimeout(live.timer);
+  if(live.retryTimer)clearTimeout(live.retryTimer);
+  live.timer=null;live.retryTimer=null;live.pending=false;live.inFlight=false;
+}
+document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden&&me&&token)liveRefresh("visible");
+});
+window.addEventListener("online",()=>{
+  if(live.offlineToast){live.offlineToast=false;toast("Connexion retrouvée, mise à jour… 📶","success");}
+  live.failures=0;
+  if(me&&token)liveRefresh("online");
+});
+window.addEventListener("offline",()=>{
+  if(me&&!live.offlineToast){live.offlineToast=true;toast("Hors ligne : le jeu se mettra à jour dès le retour du réseau 📶");}
+});
+document.addEventListener("scroll",e=>{
+  if(e.target&&e.target.classList&&e.target.classList.contains("passtrack-wrap"))
+    live.lastPassScrollAt=Date.now();
+},true);
+document.addEventListener("pointerdown",e=>{
+  if(e.target&&e.target.closest&&e.target.closest(".passtrack-wrap"))
+    live.lastPassScrollAt=Date.now();
+},true);
 
 /* ---------------- Démarrage ---------------- */
 (async function init(){
