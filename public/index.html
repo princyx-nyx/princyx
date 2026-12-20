@@ -1289,18 +1289,13 @@ body.view-mobile header#topbar{
 #menuOverlay{background:rgba(5,7,26,.34);backdrop-filter:none}
 header#topbar{
   background:linear-gradient(90deg,rgba(9,44,34,.62),rgba(20,20,50,.60) 52%,rgba(74,16,28,.62))}
-/* Bouton musique d'ambiance de Noël */
-#musicBtn{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:120;
-  display:flex;align-items:center;gap:8px;padding:11px 16px;border-radius:999px;cursor:pointer;
-  background:linear-gradient(140deg,rgba(18,63,48,.72),rgba(61,18,32,.72));
-  border:1.5px solid rgba(255,216,61,.65);color:#fff;font:inherit;font-weight:900;font-size:.92rem;
-  box-shadow:0 10px 26px rgba(0,0,0,.5);text-shadow:0 1px 6px rgba(0,0,0,.7)}
-#musicBtn .note{font-size:1.05rem;line-height:1}
-#musicBtn.on{background:linear-gradient(140deg,rgba(37,165,101,.82),rgba(214,40,40,.82))}
-#musicPlayer{position:fixed;right:14px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:120;
-  border-radius:16px;overflow:hidden;border:1.5px solid rgba(255,216,61,.65);
-  box-shadow:0 14px 34px rgba(0,0,0,.55);background:#000;line-height:0}
-#musicPlayer iframe{border:0;display:block;max-width:calc(100vw - 28px)}
+/* Musique de Noël intégrée : lecteur masqué, réglages dans Paramètres */
+#musicPlayer{position:fixed;left:-10px;bottom:-10px;width:2px;height:2px;overflow:hidden;opacity:0;pointer-events:none}
+#musicPlayer iframe{border:0;width:2px;height:2px}
+.music-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.music-volume{display:flex;align-items:center;gap:12px;margin-top:14px}
+.music-volume input[type="range"]{flex:1;min-width:140px;accent-color:#ffcb05}
+.music-volume output{font-weight:900;min-width:48px;text-align:right}
 /* Lisibilité : cadrage et écriture renforcés, design toujours visible.
    Panneaux un peu plus soutenus, textes secondaires éclaircis,
    ombres nettes derrière chaque texte. */
@@ -1392,7 +1387,7 @@ body,p,li,td,th,label,small,span,div,h1,h2,h3,h4,.muted,.faint{
 a{color:#ffe066;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 2px 8px rgba(0,0,0,.9)}
 .btn,.btn span,button span{color:inherit;text-shadow:0 1px 2px rgba(0,0,0,.35)}
 .btn{color:#2a2100}
-.btn.alt,.btn.danger,.btn.green,.btn.redbtn,.menubtn,#musicBtn{color:#fff}
+.btn.alt,.btn.danger,.btn.green,.btn.redbtn,.menubtn{color:#fff}
 input,select,textarea{color:#fff;text-shadow:none}
 /* Haut du jeu, sapin du menu et bas du menu plus opaques (demande
    Nyx 20/12) : même esprit que les carrés, fond général et écarts
@@ -5084,6 +5079,18 @@ function renderSettings(){
     +'<div class="btnrow">'
     +'<button class="btn alt" data-act="tutorial">'+(s.tutorialRewardClaimed?"Relancer le tutoriel":"🎓 Faire le tutoriel (+1 booster 30e Anniversaire)")+'</button>'
     +'</div></div>';
+  const mp=window.GlyphonyxMusic?window.GlyphonyxMusic.prefs():{enabled:true,muted:false,volume:50,playing:false};
+  h+='<div class="panel"><h2>🎵 Musique de Noël</h2>'
+    +'<p class="muted small">La musique est intégrée au jeu. Elle démarre après ton premier appui si le navigateur bloque le son automatique.</p>'
+    +'<div class="music-controls">'
+    +'<button class="btn alt" type="button" data-music-action="toggle">'+(mp.enabled?'⏸️ Arrêter la musique':'▶️ Lancer la musique')+'</button>'
+    +'<button class="btn ghost" type="button" data-music-action="mute" aria-pressed="'+(mp.muted?'true':'false')+'">'+(mp.muted?'🔊 Remettre le son':'🔇 Couper le son')+'</button>'
+    +'</div>'
+    +'<label class="f" for="musicVolume">Volume</label>'
+    +'<div class="music-volume"><span aria-hidden="true">🔈</span>'
+    +'<input id="musicVolume" type="range" min="0" max="100" step="1" value="'+mp.volume+'" aria-label="Volume de la musique">'
+    +'<output id="musicVolumeVal" for="musicVolume">'+mp.volume+' %</output><span aria-hidden="true">🔊</span></div>'
+    +'<p class="muted small" id="musicState">'+(mp.muted?'Son coupé.':(mp.enabled?'Musique activée.':'Musique arrêtée.'))+' Ton choix est mémorisé sur cet appareil.</p></div>';
   h+='<div class="panel"><h2>Compte</h2>'
     +'<div class="btnrow" style="margin-top:0">'
     +'<button class="btn ghost" data-act="logout">Se déconnecter</button></div>'
@@ -6185,35 +6192,101 @@ document.addEventListener("pointerdown",e=>{
   }
 })();
 </script>
-<div id="musicPlayer" hidden>
-  <iframe id="musicFrame" title="Jingle Bells - Pokémon Kids TV" width="280" height="158"
-    allow="autoplay; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
-</div>
-<button id="musicBtn" type="button" aria-pressed="false" title="Musique officielle Pokémon de Noël">
-  <span class="note">🎵</span><span id="musicLbl">Musique Noël</span>
-</button>
+<div id="musicPlayer" aria-hidden="true"><div id="musicFrame"></div></div>
 <script>
 /* Musique officielle Pokémon : « Jingle Bells » de la chaîne officielle
-   Pokémon Kids TV, lue via le lecteur YouTube intégré (aucun fichier
-   copié sur le site). Démarre au clic, règle des navigateurs. */
+   Pokémon Kids TV, via le lecteur YouTube intégré. Intégrée au jeu :
+   aucun bouton flottant, réglages dans Paramètres, choix mémorisé.
+   Démarrage après la première interaction si le navigateur l'exige. */
 (function(){
-  var btn=document.getElementById('musicBtn'),lbl=document.getElementById('musicLbl'),
-      box=document.getElementById('musicPlayer'),frame=document.getElementById('musicFrame'),
-      playing=false;
-  var SRC='https://www.youtube-nocookie.com/embed/B9t2Uh2qBYI?autoplay=1&loop=1&playlist=B9t2Uh2qBYI&rel=0';
-  function start(){
-    frame.src=SRC;box.hidden=false;playing=true;
-    btn.classList.add('on');btn.setAttribute('aria-pressed','true');
-    lbl.textContent='Musique : oui';
-    try{localStorage.setItem('glyphonyx-music','on')}catch(e){}
+  var VIDEO='B9t2Uh2qBYI', player=null, ready=false, apiLoading=false, interacted=false;
+  function read(key,fallback){try{var v=localStorage.getItem(key);return v===null?fallback:v}catch(e){return fallback}}
+  function save(key,value){try{localStorage.setItem(key,String(value))}catch(e){}}
+  var enabled=read('glyphonyx-music','on')!=='off';
+  var muted=read('glyphonyx-music-muted','off')==='on';
+  var volume=parseInt(read('glyphonyx-music-volume','50'),10);
+  if(!isFinite(volume))volume=50;
+  volume=Math.max(0,Math.min(100,volume));
+  function prefs(){return{enabled:enabled,muted:muted,volume:volume,playing:!!(ready&&player&&player.getPlayerState&&player.getPlayerState()===1)}}
+  function sync(){
+    document.querySelectorAll('[data-music-action="toggle"]').forEach(function(b){b.textContent=enabled?'⏸️ Arrêter la musique':'▶️ Lancer la musique'});
+    document.querySelectorAll('[data-music-action="mute"]').forEach(function(b){
+      b.textContent=muted?'🔊 Remettre le son':'🔇 Couper le son';
+      b.setAttribute('aria-pressed',muted?'true':'false');
+    });
+    var slider=document.getElementById('musicVolume'),out=document.getElementById('musicVolumeVal'),state=document.getElementById('musicState');
+    if(slider&&document.activeElement!==slider)slider.value=volume;
+    if(out)out.textContent=volume+' %';
+    if(state)state.textContent=(muted?'Son coupé.':(enabled?'Musique activée.':'Musique arrêtée.'))+' Ton choix est mémorisé sur cet appareil.';
   }
-  function stop(){
-    frame.src='about:blank';box.hidden=true;playing=false;
-    btn.classList.remove('on');btn.setAttribute('aria-pressed','false');
-    lbl.textContent='Musique Noël';
-    try{localStorage.setItem('glyphonyx-music','off')}catch(e){}
+  function applySound(){
+    if(!ready||!player)return;
+    try{
+      player.setVolume(volume);
+      if(muted||volume===0)player.mute();else player.unMute();
+    }catch(e){}
   }
-  btn.addEventListener('click',function(){playing?stop():start()});
+  function play(){
+    if(!enabled)return;
+    if(ready&&player){applySound();try{player.playVideo()}catch(e){}return;}
+    loadApi();
+  }
+  function loadApi(){
+    if(apiLoading||window.YT&&window.YT.Player){createPlayer();return;}
+    apiLoading=true;
+    var previous=window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady=function(){if(previous)previous();createPlayer();};
+    var tag=document.createElement('script');
+    tag.src='https://www.youtube.com/iframe_api';
+    tag.async=true;
+    document.head.appendChild(tag);
+  }
+  function createPlayer(){
+    if(player||!(window.YT&&window.YT.Player))return;
+    player=new YT.Player('musicFrame',{
+      width:'2',height:'2',videoId:VIDEO,
+      playerVars:{autoplay:0,controls:0,loop:1,playlist:VIDEO,rel:0,playsinline:1},
+      events:{
+        onReady:function(){ready=true;applySound();if(enabled&&interacted)play();sync();},
+        onStateChange:sync
+      }
+    });
+  }
+  function setEnabled(value){
+    enabled=!!value;save('glyphonyx-music',enabled?'on':'off');
+    if(enabled){interacted=true;play();}
+    else if(ready&&player){try{player.pauseVideo()}catch(e){}}
+    sync();
+  }
+  function setMuted(value){
+    muted=!!value;save('glyphonyx-music-muted',muted?'on':'off');
+    if(!muted&&enabled){interacted=true;play();}
+    applySound();sync();
+  }
+  function setVolume(value){
+    volume=Math.max(0,Math.min(100,parseInt(value,10)||0));
+    save('glyphonyx-music-volume',volume);
+    if(volume>0&&muted){muted=false;save('glyphonyx-music-muted','off');}
+    applySound();sync();
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('[data-music-action]');
+    if(!b)return;
+    if(b.dataset.musicAction==='toggle')setEnabled(!enabled);
+    if(b.dataset.musicAction==='mute')setMuted(!muted);
+  });
+  document.addEventListener('input',function(e){
+    if(e.target&&e.target.id==='musicVolume')setVolume(e.target.value);
+  });
+  function firstInteraction(){
+    if(interacted)return;
+    interacted=true;
+    if(enabled)play();
+  }
+  document.addEventListener('pointerdown',firstInteraction,{once:true});
+  document.addEventListener('keydown',firstInteraction,{once:true});
+  window.GlyphonyxMusic={prefs:prefs,setEnabled:setEnabled,setMuted:setMuted,setVolume:setVolume,sync:sync};
+  sync();
 })();
 </script>
 </body>
