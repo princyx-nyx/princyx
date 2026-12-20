@@ -577,6 +577,14 @@ function normalizeGameBan(raw) {
   };
 }
 const activeGameBan = state => normalizeGameBan(state && state.ban);
+/* Joueurs bannis du jeu : invisibles partout pour les autres joueurs
+   (classement, amis et demandes d'amis, recherche, profils publics,
+   échanges, PvP, guildes et chat, souhaits, plus beaux tirages).
+   Seule exception : la liste des bannis du panneau ADM (débannir).
+   Le filtrage est fait côté serveur, jamais seulement côté client. */
+const isGameBanned = x => !!activeGameBan(x && x.state);
+const visiblePlayers = players => (players || []).filter(x => !isGameBanned(x));
+const bannedUsernameSet = players => new Set((players || []).filter(isGameBanned).map(x => x.username));
 function gameBanMessage(ban) {
   const when = ban.until
     ? `jusqu’au ${new Date(ban.until).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })} (heure de Paris)`
@@ -847,7 +855,7 @@ function normalizeGuildPayload(raw, name, members) {
     honorWeeks: [...new Set((Array.isArray(pl.honorWeeks) ? pl.honorWeeks : []).filter(w => typeof w === 'string'))].slice(-104),
     guildTeam: normalizeGuildTeam(pl.guildTeam).filter(pick => {
       const owner = byName.get(pick.owner);
-      return owner && owner.state.collection[pick.cardId] > 0 && byId.has(pick.cardId);
+      return owner && !isGameBanned(owner) && owner.state.collection[pick.cardId] > 0 && byId.has(pick.cardId);
     }),
     /* Registre d'avant les guerres auto : on part du créneau en cours,
        la première guerre sera au prochain créneau (pas de rattrapage). */
@@ -906,7 +914,7 @@ function syncGuilds(players) {
         const leader = members.find(x => x.username === payload.leader);
         if (leader) payload.guildTeam = normalizeGuildTeam(leader.state.guildTeam).filter(pick => {
           const owner = members.find(x => x.username === pick.owner);
-          return owner && owner.state.collection[pick.cardId] > 0 && byId.has(pick.cardId);
+          return owner && !isGameBanned(owner) && owner.state.collection[pick.cardId] > 0 && byId.has(pick.cardId);
         });
       }
       /* Remise à zéro unique des compteurs faussés par l'arène :
@@ -924,7 +932,7 @@ function syncGuilds(players) {
        de la semaine écoulée gagne 1 honneur, puis les compteurs hebdo
        repartent à zéro. */
     const currentWeek = parisWeekKey();
-    const active = [...byGuild.keys()].map(name => records.get(name)).filter(Boolean);
+    const active = [...byGuild.keys()].filter(name => byGuild.get(name).some(x => !isGameBanned(x))).map(name => records.get(name)).filter(Boolean);
     const old = active.filter(r => r.payload.weekKey < currentWeek);
     if (old.length) {
       for (const week of [...new Set(old.map(r => r.payload.weekKey))].sort()) {
@@ -1021,7 +1029,9 @@ async function saveGuildRecord(record) {
   record.payload = { ...record.payload };
   return putOffer(record);
 }
-function guildSummary(record, members, viewer, offers) {
+function guildSummary(record, members, viewer, offers, bannedNames) {
+  members = visiblePlayers(members);
+  const hidden = bannedNames || new Set();
   const pl = record.payload || {};
   const motif = guildMotifById(pl.motif), mode = guildJoinModeById(pl.joinMode);
   const leader = members.find(x => x.username === pl.leader) || null;
@@ -1031,9 +1041,9 @@ function guildSummary(record, members, viewer, offers) {
   return {
     name: record.to_user, motif, motifId: motif.id,
     joinMode: mode.id, joinModeLabel: mode.label, joinModeIcon: mode.icon, joinModeDesc: mode.desc,
-    leader: pl.leader || null, leaderName: leader ? (leader.state.displayName || leader.username) : (pl.leader || null),
+    leader: leader ? leader.username : null, leaderName: leader ? (leader.state.displayName || leader.username) : null,
     avatar: leader ? (leader.state.avatar || 'pikachu') : 'pikachu',
-    deputies: (pl.deputies || []).slice(),
+    deputies: (pl.deputies || []).filter(u => !hidden.has(u) && members.some(x => x.username === u)),
     members: members.length, membersOnline: members.filter(isOnline).length,
     warPoints: pl.warPoints || 0, weeklyWarPoints: pl.weeklyWarPoints || 0, weekKey: pl.weekKey,
     victories: pl.victories || 0, honors: pl.honors || 0,
@@ -1043,13 +1053,13 @@ function guildSummary(record, members, viewer, offers) {
       ...((pl.victories || 0) >= 25 ? ['⚔️ Combattante'] : []),
       ...(members.length >= 5 ? ['👥 Guilde active'] : [])
     ],
-    guildTeam: normalizeGuildTeam(pl.guildTeam),
-    warReady: normalizeGuildTeam(pl.guildTeam).length >= 3,
+    guildTeam: normalizeGuildTeam(pl.guildTeam).filter(pick => !hidden.has(pick.owner) && members.some(x => x.username === pick.owner)),
+    warReady: normalizeGuildTeam(pl.guildTeam).filter(pick => !hidden.has(pick.owner) && members.some(x => x.username === pick.owner)).length >= 3,
     lastWarSlot: pl.lastWarSlot || null,
     warHistory: normalizeWarHistory(pl.warHistory),
     mine: !!myRole, myRole, isLeader: myRole === 'leader', isDeputy: myRole === 'deputy',
     canManage: myRole === 'leader' || myRole === 'deputy',
-    banned: (myRole === 'leader' || myRole === 'deputy') ? normalizeGuildBanned(pl.banned) : [],
+    banned: (myRole === 'leader' || myRole === 'deputy') ? normalizeGuildBanned(pl.banned).filter(x => !hidden.has(x.username)) : [],
     viewerBanned: !myRole && !!guildBanOf(record, viewer),
     myRequestPending: !!pendingMine, myRequestId: pendingMine ? pendingMine.id : null,
     season: members.reduce((a, x) => a + (x.state.season || 0), 0),
@@ -1060,7 +1070,7 @@ function guildSummary(record, members, viewer, offers) {
 }
 const guildRoleRank = r => r === 'leader' ? 0 : r === 'deputy' ? 1 : 2;
 function guildMemberSummaries(record, members) {
-  return members.map(x => ({ ...playerSummary(x, record), role: guildRoleOf(record, x.username) }))
+  return visiblePlayers(members).map(x => ({ ...playerSummary(x, record), role: guildRoleOf(record, x.username) }))
     .sort((a, b) => (guildRoleRank(a.role) - guildRoleRank(b.role)) || byOnlineThenName(a, b));
 }
 function guildRequestView(o, byName, records) {
@@ -1072,10 +1082,11 @@ function guildRequestView(o, byName, records) {
   };
 }
 function guildProfile(record, members, viewer, offers, players) {
-  const summary = guildSummary(record, members, viewer, offers);
-  const byName = new Map((players || members).map(x => [x.username, x]));
+  const bannedNames = bannedUsernameSet(players || members);
+  const summary = guildSummary(record, members, viewer, offers, bannedNames);
+  const byName = new Map(visiblePlayers(players || members).map(x => [x.username, x]));
   const requests = summary.canManage && offers
-    ? offers.filter(o => o.kind === 'guildjoin' && o.status === 'pending' && o.to_user === record.to_user)
+    ? offers.filter(o => o.kind === 'guildjoin' && o.status === 'pending' && o.to_user === record.to_user && !bannedNames.has(o.from_user))
         .map(o => guildRequestView(o, byName, null))
     : [];
   return { ...summary, membersList: guildMemberSummaries(record, members), requests };
@@ -1107,7 +1118,8 @@ async function leaveGuildInternal(p, players, offers, records) {
       return `Tu as quitté « ${name} », la guilde est dissoute.`;
     }
     if (record.payload.leader === p.username) {
-      const next = others.find(x => record.payload.deputies.includes(x.username)) || others[0];
+      const visibleOthers = visiblePlayers(others);
+      const next = visibleOthers.find(x => record.payload.deputies.includes(x.username)) || visibleOthers[0] || others[0];
       record.payload.leader = next.username;
       record.payload.deputies = record.payload.deputies.filter(u => u !== next.username);
       record.from_user = next.username;
@@ -1115,7 +1127,7 @@ async function leaveGuildInternal(p, players, offers, records) {
       next.state.guildTeam = record.payload.guildTeam;
       await putPlayer(next);
       await saveGuildRecord(record);
-      return `Tu as quitté « ${name} ». ${next.state.displayName || next.username} devient chef de la guilde.`;
+      return isGameBanned(next) ? `Tu as quitté « ${name} ».` : `Tu as quitté « ${name} ». ${next.state.displayName || next.username} devient chef de la guilde.`;
     }
     await saveGuildRecord(record);
   }
@@ -1134,9 +1146,10 @@ function playerSummary(x, record) {
 }
 const fallbackSummary = u => ({ username: u, displayName: u, avatar: 'pikachu', title: titleSummary({ title: 'debutant' }), online: false, lastSeen: 0, guild: null, guildMotif: null, guildRole: null, cards: 0, grade: GRADES[0][1] });
 const byOnlineThenName = (a, b) => (b.online - a.online) || String(a.displayName).localeCompare(String(b.displayName), 'fr');
-function guildChatView(offers, guild) {
+function guildChatView(offers, guild, bannedNames) {
   if (!guild) return [];
-  return offers.filter(o => o.kind === 'guildchat' && o.to_user === guild)
+  const hidden = bannedNames || new Set();
+  return offers.filter(o => o.kind === 'guildchat' && o.to_user === guild && !hidden.has(o.from_user))
     .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
     .slice(-50)
     .map(o => ({
@@ -1154,23 +1167,28 @@ async function buildSocial(p) {
   const players = (await getPlayers()).map(x => x.username === p.username ? p : x);
   if (!players.some(x => x.username === p.username)) players.push(p);
   const { offers, records } = await syncGuilds(players);
-  const byName = new Map(players.map(x => [x.username, x]));
+  const bannedNames = bannedUsernameSet(players);
+  const visible = visiblePlayers(players);
+  const byName = new Map(visible.map(x => [x.username, x]));
   const summaryOf = u => {
     const x = byName.get(u);
     return x ? playerSummary(x, x.state.guild ? records.get(x.state.guild) : null) : fallbackSummary(u);
   };
+  /* Amis et demandes d'amis : un banni du jeu n'apparaît ni dans la
+     liste d'amis, ni dans les demandes reçues/envoyées. */
   const friends = (p.state.friends || []).filter(u => byName.has(u)).map(summaryOf).sort(byOnlineThenName);
-  const pendingFriend = offers.filter(o => o.kind === 'friend' && o.status === 'pending');
+  const pendingFriend = offers.filter(o => o.kind === 'friend' && o.status === 'pending' &&
+    !bannedNames.has(o.from_user) && !bannedNames.has(o.to_user));
   const requestsIn = pendingFriend.filter(o => o.to_user === p.username)
     .map(o => ({ id: o.id, from_user: o.from_user, from: summaryOf(o.from_user), created_at: o.created_at, status: o.status }));
   const requestsOut = pendingFriend.filter(o => o.from_user === p.username)
     .map(o => ({ id: o.id, to_user: o.to_user, to: summaryOf(o.to_user), created_at: o.created_at, status: o.status }));
-  const playersList = players.filter(x => x.username !== p.username)
+  const playersList = visible.filter(x => x.username !== p.username)
     .map(x => ({ ...summaryOf(x.username), isFriend: (p.state.friends || []).includes(x.username) }))
     .sort((a, b) => (b.online - a.online) || (b.cards - a.cards) || byOnlineThenName(a, b));
   const guild = p.state.guild || null;
   const record = guild ? records.get(guild) : null;
-  const members = guild ? guildMembersOf(players, guild) : [];
+  const members = guild ? guildMembersOf(visible, guild) : [];
   const guildMembers = record ? guildMemberSummaries(record, members) : [];
   const myGuild = record ? guildProfile(record, members, p.username, offers, players) : null;
   if (myGuild) {
@@ -1183,7 +1201,7 @@ async function buildSocial(p) {
     .map(o => guildRequestView(o, byName, records));
   return {
     friends, requestsIn, requestsOut, players: playersList,
-    guildChat: guildChatView(offers, guild), guildMembers,
+    guildChat: guildChatView(offers, guild, bannedNames), guildMembers,
     guild: myGuild, myGuild, guildRequestsIn, guildRequestsOut,
     guildMotifs: GUILD_MOTIFS, guildJoinModes: GUILD_JOIN_MODES,
     guildWar: guildWarSchedule()
@@ -1204,22 +1222,26 @@ async function meta(p) {
   const players = (await getPlayers().catch(() => [p])).map(x => x.username === p.username ? p : x);
   if (!players.some(x => x.username === p.username)) players.push(p);
   const { offers, records } = await syncGuilds(players);
+  const bannedNames = bannedUsernameSet(players);
+  const visible = visiblePlayers(players);
   const summaryOf = x => playerSummary(x, x.state.guild ? records.get(x.state.guild) : null);
-  const leaderboard = players.map(x => ({
+  const leaderboard = visible.map(x => ({
     ...summaryOf(x), score: score(x.state), season: x.state.season || 0
   })).sort((a, b) => b.score - a.score).slice(0, 100);
   const seasonBoard = leaderboard.slice().sort((a, b) => b.season - a.season);
   /* Classement des guildes : points de guerre de la semaine d'abord
      (l'honneur du dimanche va à la première), puis total de guerre,
      victoires totales et membres. Plus les points des joueurs. */
-  const guildBoard = [...records.values()].map(record => {
-    const members = guildMembersOf(players, record.to_user);
-    return guildSummary(record, members, p.username, offers);
-  }).sort((a, b) => (b.weeklyWarPoints - a.weeklyWarPoints) || (b.warPoints - a.warPoints) ||
+  const guildBoard = [...records.values()]
+    .filter(record => guildMembersOf(visible, record.to_user).length > 0)
+    .map(record => {
+      const members = guildMembersOf(visible, record.to_user);
+      return guildSummary(record, members, p.username, offers, bannedNames);
+    }).sort((a, b) => (b.weeklyWarPoints - a.weeklyWarPoints) || (b.warPoints - a.warPoints) ||
     (b.victories - a.victories) || (b.members - a.members) || a.name.localeCompare(b.name, 'fr'));
   guildBoard.forEach((g, i) => { g.rank = i + 1; });
   const myRecord = s.guild ? records.get(s.guild) : null;
-  const myGuild = myRecord ? guildProfile(myRecord, guildMembersOf(players, s.guild), p.username, offers, players) : null;
+  const myGuild = myRecord ? guildProfile(myRecord, guildMembersOf(visible, s.guild), p.username, offers, players) : null;
   if (myGuild) {
     const ranked = guildBoard.find(g => g.name === s.guild);
     if (ranked) myGuild.rank = ranked.rank;
@@ -1229,11 +1251,11 @@ async function meta(p) {
   } else if (s.guild) {
     /* Guilde sans registre (ne devrait pas arriver après sync) : on garde l'état. */
   } else { s.guildRole = null; s.guildLeader = null; }
-  const topPulls = players.filter(x => x.state.bestPull)
+  const topPulls = visible.filter(x => x.state.bestPull)
     .map(x => ({ ...summaryOf(x), card: x.state.bestPull.card, score: x.state.bestPull.score, at: x.state.bestPull.at }))
     .sort((a, b) => b.score - a.score).slice(0, 10);
   const ends = new Date(); ends.setMonth(ends.getMonth() + 1, 1); ends.setHours(0, 0, 0, 0);
-  return {
+  const result = {
     grade: grade(s), quests: questView(s), achievements: achievementView(s),
     season: { key: s.seasonKey, points: s.season || 0, rank: seasonBoard.findIndex(x => x.username === p.username) + 1 || null, endsAt: ends.getTime() },
     events: eventsList(s),
@@ -1249,10 +1271,26 @@ async function meta(p) {
     guildWeekKey: parisWeekKey(),
     avatars: AVATARS, titles: titleView(s), title: titleSummary(s), pass: passView(s),
     version: APP_VERSION, serverTime: Date.now(),
-    team: s.team || [], guildTeam: s.guildTeam || []
+    team: s.team || [], guildTeam: (s.guildTeam || []).filter(pick => !bannedNames.has(pick.owner))
   };
+  Object.defineProperty(result, '_bannedNames', { value: bannedNames, enumerable: false });
+  return result;
 }
-async function publicState(p, extra = {}) { return { username: p.username, state: p.state, score: score(p.state), meta: await meta(p), ...extra }; }
+async function publicState(p, extra = {}) {
+  const m = await meta(p);
+  const hidden = m._bannedNames || new Set();
+  /* Copie expurgée de l'état renvoyé : aucun pseudo de banni du jeu
+     (amis, équipe GDG, chef de guilde, notifications de guilde).
+     L'état sauvegardé, lui, n'est pas modifié : au débannissement,
+     le joueur réapparaît partout, amis compris. */
+  const state = { ...p.state,
+    friends: (p.state.friends || []).filter(u => !hidden.has(u)),
+    guildTeam: (p.state.guildTeam || []).filter(pick => !hidden.has(pick.owner)),
+    guildLeader: hidden.has(p.state.guildLeader) ? null : p.state.guildLeader,
+    guildNotices: (p.state.guildNotices || []).filter(n => !hidden.has(n.by))
+  };
+  return { username: p.username, state, score: score(p.state), meta: m, ...extra };
+}
 
 /* ---------- Progression : quêtes, succès, album ---------- */
 function grantPacks(s, n) { if (!n) return; const set = pick(NORMAL_SETS).id; s.packs[set] = (s.packs[set] || 0) + n; }
@@ -1587,7 +1625,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/leaderboard') {
       const ps = await getPlayers();
       const { records } = await syncGuilds(ps);
-      return send(res, 200, { players: ps.map(x => ({ ...playerSummary(x, x.state.guild ? records.get(x.state.guild) : null), score: score(x.state), season: x.state.season || 0 })).sort((a, b) => b.score - a.score).slice(0, 100) });
+      return send(res, 200, { players: visiblePlayers(ps).map(x => ({ ...playerSummary(x, x.state.guild ? records.get(x.state.guild) : null), score: score(x.state), season: x.state.season || 0 })).sort((a, b) => b.score - a.score).slice(0, 100) });
     }
     const b = req.method === 'POST' ? await body(req) : {};
     if (url.pathname === '/api/cards-by-ids') {
@@ -1652,7 +1690,7 @@ const server = http.createServer(async (req, res) => {
       const action = String(b.action || '');
       if (action === 'request') {
         const to = await getPlayer(String(b.username || '').trim());
-        if (!to) return send(res, 404, { error: 'Joueur introuvable' });
+        if (!to || isGameBanned(to)) return send(res, 404, { error: 'Joueur introuvable' });
         if (to.username === p.username) return send(res, 400, { error: 'Tu ne peux pas t’ajouter toi-même' });
         if ((s.friends || []).includes(to.username)) return send(res, 409, { error: 'Vous êtes déjà amis' });
         const offers = await getOffers();
@@ -1669,6 +1707,7 @@ const server = http.createServer(async (req, res) => {
           (b.id ? x.id === b.id : x.from_user === String(b.username || '').trim()));
         if (!o) return send(res, 400, { error: 'Demande d’ami invalide' });
         const from = await getPlayer(o.from_user);
+        if (from && isGameBanned(from)) return send(res, 400, { error: 'Demande d’ami invalide' });
         if (action === 'accept') {
           if (!from) return send(res, 404, { error: 'Joueur introuvable' });
           if (!s.friends.includes(from.username)) s.friends.push(from.username);
@@ -1682,7 +1721,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (action === 'remove') {
         const other = await getPlayer(String(b.username || '').trim());
-        if (!other) return send(res, 404, { error: 'Joueur introuvable' });
+        if (!other || isGameBanned(other)) return send(res, 404, { error: 'Joueur introuvable' });
         if (!(s.friends || []).includes(other.username)) return send(res, 400, { error: 'Ce joueur n’est pas dans tes amis' });
         s.friends = s.friends.filter(u => u !== other.username);
         other.state.friends = (other.state.friends || []).filter(u => u !== p.username);
@@ -1694,7 +1733,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/player') {
       const target = await getPlayer(String(url.searchParams.get('username') || '').trim());
-      if (!target) return send(res, 404, { error: 'Joueur introuvable' });
+      if (!target || isGameBanned(target)) return send(res, 404, { error: 'Joueur introuvable' });
       const ts = target.state;
       const collection = Object.entries(ts.collection || {})
         .filter(([id, n]) => n > 0 && byId.has(id))
@@ -1714,7 +1753,7 @@ const server = http.createServer(async (req, res) => {
         cards: distinct(ts), total: totalCards(ts), guild: ts.guild || null,
         guildMotif: guildRecord ? guildMotifById(guildRecord.payload.motif) : null,
         guildRole: guildRecord ? guildRoleOf(guildRecord, target.username) : null,
-        guildSummary: guildRecord ? guildSummary(guildRecord, guildMembersOf(allPlayers, ts.guild), p.username, offers) : null,
+        guildSummary: guildRecord ? guildSummary(guildRecord, guildMembersOf(visiblePlayers(allPlayers), ts.guild), p.username, offers, bannedUsernameSet(allPlayers)) : null,
         bestPull: ts.bestPull || null,
         wishlist: (ts.wishlist || []).filter(id => byId.has(id)).map(id => publicCard(byId.get(id))),
         collection,
@@ -1734,7 +1773,7 @@ const server = http.createServer(async (req, res) => {
       await putOffer({ id: crypto.randomUUID(), from_user: p.username, to_user: s.guild, kind: 'guildchat', payload: { text, displayName: s.displayName || p.username, avatar: s.avatar || 'pikachu', title: titleSummary(s), guildMotif: chatRecord ? guildMotifById(chatRecord.payload.motif) : null, guildRole: chatRecord ? guildRoleOf(chatRecord, p.username) : null }, status: 'sent', created_at: new Date().toISOString() });
       progress(p, 'guildchat', 1, events);
       const offers = await getOffers();
-      return done({ message: 'Message envoyé dans le chat de guilde', guildChat: guildChatView(offers, s.guild) });
+      return done({ message: 'Message envoyé dans le chat de guilde', guildChat: guildChatView(offers, s.guild, bannedUsernameSet(chatPlayers)) });
     }
     if (url.pathname === '/api/pvp') {
       const mode = b.mode === 'online' ? 'online' : b.mode === 'bot' ? 'bot' : null;
@@ -1754,7 +1793,7 @@ const server = http.createServer(async (req, res) => {
       } else {
         const opp = await getPlayer(String(b.opponent || '').trim());
         if (!b.opponent) return send(res, 400, { error: 'Choisis un adversaire' });
-        if (!opp) return send(res, 404, { error: 'Joueur introuvable' });
+        if (!opp || isGameBanned(opp)) return send(res, 404, { error: 'Joueur introuvable' });
         if (opp.username === p.username) return send(res, 400, { error: 'Choisis un autre joueur' });
         oppTeam = battleTeam(opp.state);
         if (!oppTeam.length) return send(res, 400, { error: 'Cet adversaire n’a pas encore de cartes' });
@@ -1920,7 +1959,7 @@ const server = http.createServer(async (req, res) => {
       if (!allP.some(x => x.username === p.username)) allP.push(p);
       const { records } = await syncGuilds(allP);
       const record = records.get(s.guild);
-      const members = guildMembersOf(allP, s.guild);
+      const members = guildMembersOf(visiblePlayers(allP), s.guild);
       const shared = record ? normalizeGuildTeam(record.payload.guildTeam) : [];
       const probe = { username: p.username, state: { ...s, guildTeam: shared } };
       return send(res, 200, {
@@ -1964,7 +2003,7 @@ const server = http.createServer(async (req, res) => {
         const record = records.get(s.guild);
         if (!record || !isGuildManager(record, p.username))
           return send(res, 403, { error: 'Seuls le chef et les bras droits peuvent choisir les Pokémon de la guilde (équipe GDG)' });
-        const members = guildMembersOf(allP, s.guild);
+        const members = guildMembersOf(visiblePlayers(allP), s.guild);
         const byName = new Map(members.map(x => [x.username, x]));
         for (const pick of picks) {
           const owner = byName.get(pick.owner);
@@ -1987,10 +2026,12 @@ const server = http.createServer(async (req, res) => {
       const players = (await getPlayers()).map(x => x.username === p.username ? p : x);
       const { offers, records } = await syncGuilds(players);
       const record = records.get(name);
-      if (!record) return send(res, 404, { error: 'Guilde introuvable' });
-      const profile = guildProfile(record, guildMembersOf(players, name), p.username, offers, players);
+      const visible = visiblePlayers(players);
+      if (!record || !guildMembersOf(visible, name).length) return send(res, 404, { error: 'Guilde introuvable' });
+      const profile = guildProfile(record, guildMembersOf(visible, name), p.username, offers, players);
       const board = [...records.values()]
-        .map(r => guildSummary(r, guildMembersOf(players, r.to_user), p.username, offers))
+        .filter(r => guildMembersOf(visible, r.to_user).length > 0)
+        .map(r => guildSummary(r, guildMembersOf(visible, r.to_user), p.username, offers, bannedUsernameSet(players)))
         .sort((a, b) => (b.weeklyWarPoints - a.weeklyWarPoints) || (b.warPoints - a.warPoints) ||
           (b.victories - a.victories) || (b.members - a.members) || a.name.localeCompare(b.name, 'fr'));
       profile.rank = board.findIndex(g => g.name === name) + 1 || null;
@@ -2040,7 +2081,7 @@ const server = http.createServer(async (req, res) => {
       if (action === 'join' || action === 'request') {
         if (s.guild) return send(res, 400, { error: 'Tu es déjà dans une guilde' });
         const record = records.get(name);
-        if (!record) return send(res, 404, { error: 'Guilde introuvable' });
+        if (!record || !guildMembersOf(visiblePlayers(players), name).length) return send(res, 404, { error: 'Guilde introuvable' });
         const mode = record.payload.joinMode;
         if (guildBanOf(record, p.username))
           return send(res, 403, { error: `🚫 Tu es banni de la guilde « ${name} » : tu ne peux ni la rejoindre ni demander à la rejoindre.` });
@@ -2081,6 +2122,7 @@ const server = http.createServer(async (req, res) => {
           x.to_user === s.guild && (b.id ? x.id === b.id : x.from_user === String(b.username || '').trim()));
         if (!o) return send(res, 400, { error: 'Demande introuvable ou déjà traitée' });
         const applicant = players.find(x => x.username === o.from_user) || await getPlayer(o.from_user);
+        if (applicant && isGameBanned(applicant)) return send(res, 400, { error: 'Demande introuvable ou déjà traitée' });
         if (action === 'refuseRequest') {
           o.status = 'refused'; await putOffer(o);
           return done({ message: `Demande de ${applicant ? (applicant.state.displayName || applicant.username) : o.from_user} refusée.` });
@@ -2131,7 +2173,7 @@ const server = http.createServer(async (req, res) => {
         const targetName = String(b.username || '').trim();
         const target = players.find(x => x.username === targetName) ||
           players.find(x => x.username.toLowerCase() === targetName.toLowerCase());
-        if (!target || target.state.guild !== s.guild)
+        if (!target || isGameBanned(target) || target.state.guild !== s.guild)
           return send(res, 404, { error: 'Ce joueur n’est pas membre de ta guilde' });
         if (target.username === p.username)
           return send(res, 400, { error: 'Tu es déjà le chef de la guilde' });
@@ -2165,7 +2207,7 @@ const server = http.createServer(async (req, res) => {
         if (!targetName) return send(res, 400, { error: 'Pseudo du membre manquant' });
         const target = players.find(x => x.username === targetName) ||
           players.find(x => x.username.toLowerCase() === targetName.toLowerCase());
-        if (!target || target.state.guild !== s.guild)
+        if (!target || isGameBanned(target) || target.state.guild !== s.guild)
           return send(res, 404, { error: 'Ce joueur n’est pas membre de ta guilde' });
         if (target.username === p.username)
           return send(res, 400, { error: ban ? 'Tu ne peux pas te bannir toi-même : utilise Quitter pour partir de la guilde' : 'Tu ne peux pas t’expulser toi-même : utilise Quitter pour partir de la guilde' });
@@ -2211,7 +2253,8 @@ const server = http.createServer(async (req, res) => {
         if (!targetName) return send(res, 400, { error: 'Pseudo du joueur à débannir manquant' });
         const banned = normalizeGuildBanned(myRecord.payload.banned);
         const entry = banned.find(x => x.username.toLowerCase() === targetName.toLowerCase());
-        if (!entry) return send(res, 404, { error: 'Ce joueur n’est pas banni de ta guilde' });
+        const entryPlayer = entry ? players.find(x => x.username === entry.username) : null;
+        if (!entry || (entryPlayer && isGameBanned(entryPlayer))) return send(res, 404, { error: 'Ce joueur n’est pas banni de ta guilde' });
         myRecord.payload.banned = banned.filter(x => x !== entry);
         await saveGuildRecord(myRecord);
         return done({ message: `✅ ${entry.displayName || entry.username} n’est plus banni de « ${s.guild} » : il peut de nouveau la rejoindre.`, unbannedFromGuild: entry.username });
@@ -2230,12 +2273,13 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/offers' && req.method === 'GET') {
       const players = (await getPlayers()).map(x => x.username === p.username ? p : x);
       const { offers: a, records } = await syncGuilds(players);
-      const byName = new Map(players.map(x => [x.username, x]));
-      return send(res, 200, { offers: a.filter(o => (o.kind === 'trade' || o.kind === 'duel' || !o.kind) && (o.from_user === p.username || o.to_user === p.username)).slice(0, 50).map(o => enrichOffer(o, byName, records)) });
+      const bannedNames = bannedUsernameSet(players);
+      const byName = new Map(visiblePlayers(players).map(x => [x.username, x]));
+      return send(res, 200, { offers: a.filter(o => (o.kind === 'trade' || o.kind === 'duel' || !o.kind) && (o.from_user === p.username || o.to_user === p.username) && !bannedNames.has(o.from_user) && !bannedNames.has(o.to_user)).slice(0, 50).map(o => enrichOffer(o, byName, records)) });
     }
     if (url.pathname === '/api/offer') {
       const to = await getPlayer(String(b.to || '').trim());
-      if (!to) return send(res, 404, { error: 'Joueur introuvable' });
+      if (!to || isGameBanned(to)) return send(res, 404, { error: 'Joueur introuvable' });
       if (to.username === p.username) return send(res, 400, { error: 'Choisis un autre joueur' });
       const kind = b.kind === 'duel' ? 'duel' : 'trade';
       if (kind === 'trade') {
@@ -2258,6 +2302,7 @@ const server = http.createServer(async (req, res) => {
       const o = a.find(x => x.id === b.id);
       if (!o || o.to_user !== p.username || o.status !== 'pending') return send(res, 400, { error: 'Offre invalide' });
       const from = await getPlayer(o.from_user);
+      if (from && isGameBanned(from)) return send(res, 400, { error: 'Offre invalide' });
       if (b.accept && from) {
         if (o.kind === 'trade') {
           if (!(from.state.collection[o.payload.give] > 0 && s.collection[o.payload.want] > 0)) return send(res, 400, { error: 'Cartes indisponibles' });
@@ -2361,7 +2406,7 @@ const server = http.createServer(async (req, res) => {
       if (b.action === 'players') {
         const q = String(b.q || '').trim().toLowerCase();
         const players = await getPlayers();
-        const found = players
+        const found = visiblePlayers(players)
           .filter(x => !q || x.username.toLowerCase().includes(q) || String(x.state.displayName || '').toLowerCase().includes(q))
           .sort((a, c) => {
             const rankOf = x => x.username.toLowerCase() === q ? 0 : x.username.toLowerCase().startsWith(q) ? 1 : 2;
@@ -2445,7 +2490,7 @@ const server = http.createServer(async (req, res) => {
           const players = await getPlayers();
           target = players.find(x => x.username.toLowerCase() === targetName.toLowerCase()) || null;
         }
-        if (!target) return send(res, 404, { error: `Joueur introuvable : ${targetName}` });
+        if (!target || isGameBanned(target)) return send(res, 404, { error: `Joueur introuvable : ${targetName}` });
       }
       const ts = target.state, self = target.username === p.username;
       const who = self ? 'toi-même' : (ts.displayName || target.username);
