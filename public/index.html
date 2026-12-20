@@ -1247,8 +1247,26 @@ footer{text-shadow:0 2px 10px rgba(0,0,0,.85)}
 }
 @media(max-width:820px){
   #page-home .panel,#page-home .hero,#page-home details.howto{
-    background:linear-gradient(165deg,rgba(35,42,105,.56),rgba(18,22,66,.62))}
+    background:linear-gradient(165deg,rgba(35,42,105,.46),rgba(18,22,66,.54))}
 }
+/* Version mobile : même transparence que sur PC, sur toutes les pages.
+   Le fond portrait d'origine remplace le fond paysage HD (qui serait
+   rogné sur les côtés sur téléphone) et s'affiche en entier. */
+body.view-mobile::before{background-image:url("/noel.webp")!important;
+  background-size:contain;background-position:center center;background-repeat:no-repeat}
+body.view-mobile .panel,body.view-mobile .hero,body.view-mobile details.howto,
+body.view-mobile .statpanel,body.view-mobile .admbox{
+  background:linear-gradient(165deg,rgba(35,42,105,.46),rgba(18,22,66,.54));
+  border-color:rgba(255,216,61,.30);
+  text-shadow:0 1px 8px rgba(0,0,0,.55)}
+body.view-mobile #menuPanel{
+  background:linear-gradient(175deg,rgba(18,63,48,.52),rgba(23,23,60,.56) 46%,rgba(61,18,32,.52));
+  text-shadow:0 1px 8px rgba(0,0,0,.6)}
+body.view-mobile .menu-item{background:rgba(255,255,255,.10)}
+body.view-mobile .menu-item.on{background:rgba(255,203,5,.22)}
+body.view-mobile #menuOverlay{background:rgba(5,7,26,.34);backdrop-filter:none}
+body.view-mobile header#topbar{
+  background:linear-gradient(90deg,rgba(9,44,34,.62),rgba(20,20,50,.60) 52%,rgba(74,16,28,.62))}
 </style>
 <link rel="preload" as="image" href="/noel.webp">
 <link rel="stylesheet" href="/noel-hd.css">
