@@ -1030,13 +1030,13 @@ footer::before{content:"Joyeuses fêtes !";display:block;margin-bottom:8px;paddi
 html{background:#141432}
 body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   background:url("/noel.webp") center 32%/cover no-repeat;
-  opacity:.16;filter:blur(5px) brightness(.55) saturate(.85);
+  opacity:.28;filter:blur(2.5px) brightness(.75) saturate(.95);
   transform:scale(1.08);transform-origin:center;
   animation:xmasBgDrift 36s ease-in-out infinite alternate}
 @keyframes xmasBgDrift{from{transform:scale(1.08) translate3d(0,0,0)}
   to{transform:scale(1.13) translate3d(-.8%,-1.2%,0)}}
 main,footer,#authWrap{position:relative;z-index:1}
-@media(max-width:430px){body::before{opacity:.14;background-position:center 28%}}
+@media(max-width:430px){body::before{opacity:.24;background-position:center 28%}}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}}
 </style>
 <link rel="preload" as="image" href="/noel.webp">
@@ -1332,9 +1332,9 @@ function playerNameBtn(p){
   if(!un||un===me.username)return '<b>'+esc(summaryName(p))+'</b>'+badge+(un===me.username?" (toi)":"");
   return '<button class="namebtn" data-act="player-profile" data-username="'+esc(un)+'">'+esc(summaryName(p))+'</button>'+badge;
 }
-function playerRowHTML(p,actions,sub){
+function playerRowHTML(p,actions,sub,clickable){
   const un=(p&&p.username)||"";
-  return '<div class="playerrow" data-search="'+esc((summaryName(p)+" "+un).toLowerCase())+'">'
+  return '<div class="playerrow"'+(clickable&&un?' data-act="player-profile" data-username="'+esc(un)+'" role="button" tabindex="0" title="Voir le profil" style="cursor:pointer"':"")+' data-search="'+esc((summaryName(p)+" "+un).toLowerCase())+'">'
     +avatarHTML(p,"avatar-md")
     +'<div class="grow"><div class="pname">'+playerNameBtn(p)
     +(un&&summaryName(p)!==un?' <span class="faint small">@'+esc(un)+'</span>':"")+'</div>'
@@ -1345,6 +1345,7 @@ function playerRowHTML(p,actions,sub){
     +(p&&p.cards!==undefined?' <span class="small muted">· '+fmt(p.cards)+' cartes</span>':"")
     +'</div>'+(sub||"")+'</div>'
     +(actions?'<div class="btnrow">'+actions+'</div>':"")
+    +(clickable?'<span aria-hidden="true" style="font-size:1.4rem;opacity:.65;padding:0 2px">›</span>':"")
     +'</div>';
 }
 function socialData(){
@@ -3813,13 +3814,9 @@ function renderFriends(){
           +'<button class="btn danger small" data-act="friend-refuse" data-id="'+esc(r.id)+'" data-username="'+esc(from.username)+'">Refuser</button>');
       }).join("")+'</div>';
   }
-  h+='<div class="panel"><h2>👥 Mes amis ('+d.friends.length+')</h2>';
-  h+=d.friends.length?d.friends.map(p=>playerRowHTML(p,
-      '<button class="btn alt small" data-act="player-profile" data-username="'+esc(p.username)+'">Profil</button>'
-      +'<button class="btn small" data-act="pvp-online" data-username="'+esc(p.username)+'">Défier</button>'
-      +'<button class="btn alt small" data-act="trade-with" data-username="'+esc(p.username)+'">Échanger</button>'
-      +'<button class="btn danger small" data-act="friend-remove" data-username="'+esc(p.username)+'">Retirer</button>'))
-      .join("")
+  h+='<div class="panel"><h2>👥 Mes amis ('+d.friends.length+')</h2>'
+    +(d.friends.length?'<p class="small muted" style="margin:0 0 8px">Touche un ami pour ouvrir son profil : défier, échanger ou retirer.</p>':"");
+  h+=d.friends.length?d.friends.map(p=>playerRowHTML(p,"","",true)).join("")
     :'<div class="empty"><span class="big">👥</span>'
       +(social.loading?"Chargement de tes amis…"
         :"Tu n’as pas encore d’ami. Trouve des joueurs ci-dessous et envoie-leur une demande !")+'</div>';
@@ -4105,7 +4102,8 @@ function renderPublicProfile(pl){
       :friendStateBtn(pl))
     +(pl.username===me.username?''
       :'<button class="btn alt" data-act="public-trade" data-username="'+esc(pl.username)+'">🔁 Proposer un échange</button>'
-      +'<button class="btn" data-act="public-challenge" data-username="'+esc(pl.username)+'">⚔️ Défier en PvP</button>')
+      +'<button class="btn" data-act="public-challenge" data-username="'+esc(pl.username)+'">⚔️ Défier en PvP</button>'
+      +((pl.isFriend||isFriendUser(pl.username))?'<button class="btn danger" data-act="friend-remove" data-username="'+esc(pl.username)+'">Retirer l’ami</button>':""))
     +'</div>';
   if(best){
     h+='<h3>🌟 Son plus beau tirage</h3><div class="detail-flex">'
@@ -4601,7 +4599,8 @@ document.addEventListener("click",async e=>{
       const ok=await confirmModal("Retirer cet ami ?",
         "Tu vas retirer <b>"+esc(un)+"</b> de tes amis. Tu pourras lui renvoyer une demande plus tard.",
         "Oui, retirer");
-      if(ok)friendAction("remove",un);
+      if(ok)await friendAction("remove",un);
+      else if(publicPlayer&&publicPlayer.username===un)openPlayerProfile(un);
       break;}
     case "social-refresh":await loadSocial(true);loadOffers(true);toast("Actualisé","success");break;
     case "pvp-bot":pvpFight("bot");break;
@@ -4870,6 +4869,7 @@ document.addEventListener("change",e=>{
   renderShop();observeLazy($("page-shop"));
 });
 document.addEventListener("keydown",e=>{
+  if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("playerrow")&&e.target.dataset.act==="player-profile"){e.preventDefault();openPlayerProfile(e.target.dataset.username);return;}
   if(e.key==="Enter"&&e.target.id==="guildChatInput"){e.preventDefault();sendGuildChat();return;}
   if(e.key==="Escape"){
     if(!$("menuOverlay").classList.contains("hidden"))closeMenu();
