@@ -662,7 +662,7 @@ footer{padding-bottom:34px}
   display:flex;flex-direction:column;overflow:hidden;
   background:linear-gradient(175deg,rgba(43,43,94,.98),rgba(20,20,52,.98));
   border:1.5px solid rgba(255,203,5,.55);border-radius:20px;
-  box-shadow:0 24px 60px rgba(0,0,0,.65);animation:globalChatIn .22s ease}
+  box-shadow:0 24px 60px rgba(0,0,0,.65);animation:globalChatIn .22s ease;contain:layout paint}
 #globalChatPanel.hidden{display:none}
 @keyframes globalChatIn{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}
 .globalchat-head{display:flex;align-items:center;gap:9px;padding:12px 13px;
@@ -674,8 +674,8 @@ footer{padding-bottom:34px}
   color:#fff;border:1px solid var(--line);font-weight:900;font-size:1rem;cursor:pointer}
 .globalchat-close:hover{background:rgba(255,255,255,.16)}
 #globalChatBox{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;
-  gap:10px;padding:12px;background:rgba(0,0,0,.24);overscroll-behavior:contain;
-  -webkit-overflow-scrolling:touch}
+  gap:10px;padding:12px;background:rgba(0,0,0,.24);overscroll-behavior:contain;overflow-anchor:none;
+  scrollbar-gutter:stable;-webkit-overflow-scrolling:touch}
 #globalChatBox .chatmsg .bubble{max-width:calc(100% - 44px)}
 .globalchat-del{background:none;border:0;color:#ff8a9a;font-size:.72rem;font-weight:900;
   padding:2px 0 0;cursor:pointer}
@@ -1332,7 +1332,8 @@ let confirmCb=null;
 let holidayGiftShownKey="";
 let holidayGiftClaiming=false;
 let globalChat={open:false,messages:[],pending:[],online:0,loading:false,sending:false,error:"",
-  unread:0,lastSeenId:"",loaded:false,timer:null,rules:null,showRules:false};
+  unread:0,lastSeenId:"",loaded:false,timer:null,rules:null,showRules:false,renderedSig:"",rulesRendered:null};
+const GLOBAL_CHAT_VISIBLE_MAX=30; /* seuls les 30 derniers messages sont visibles */
 const GLOBAL_CHAT_RULES_FALLBACK=["Langage respectueux avec tous les joueurs","Pas d’insultes ni de harcèlement","Pas de spam ni de messages répétés","Pas de pub ni de liens","Pas d’infos personnelles (nom, adresse, école, téléphone…)"];
 let passQuestsOpen=localStorage.getItem("princyx-pass-quests-open")!=="0"; // accordéon quêtes du pass, ouvert par défaut
 
@@ -2051,7 +2052,7 @@ function enterApp(){
   setTimeout(()=>maybeShowHolidayGift(),450);
 }
 function logout(silent){
-  stopLiveRefresh();closeGlobalChat();globalChat.messages=[];globalChat.unread=0;globalChat.lastSeenId="";globalChat.loaded=false;globalChat.pending=[];globalChat.showRules=false;
+  stopLiveRefresh();closeGlobalChat();globalChat.messages=[];globalChat.unread=0;globalChat.lastSeenId="";globalChat.loaded=false;globalChat.pending=[];globalChat.showRules=false;globalChat.renderedSig="";globalChat.rulesRendered=null;
   token="";me=null;localStorage.removeItem("token");
   coll.cards=null;coll.album=null;coll.wishCards=null;arena.offers=null;arena.teamCards=null;
   arena.battle=null;arena.tradePlayer=null;social.data=null;social.error="";publicPlayer=null;closeMenu();
@@ -4135,7 +4136,7 @@ function setGlobalChatMessages(messages,online,extra){
       &&parseTime(m.created_at)>=parseTime(temp.created_at)-10000);
     return !confirmed;
   });
-  globalChat.messages=messages.concat(globalChat.pending);
+  globalChat.messages=messages.concat(globalChat.pending).slice(-GLOBAL_CHAT_VISIBLE_MAX);
   globalChat.loaded=true;
   if(globalChat.open){
     globalChat.unread=0;
@@ -4186,35 +4187,61 @@ function globalChatMsgHTML(msg){
 }
 function renderGlobalChatPanel(keepScroll){
   const panel=$("globalChatPanel");if(!panel)return;
-  const nearBottom=globalChatNearBottom();
-  const oldInput=$("globalChatInput");
-  const draft=oldInput?oldInput.value:"";
-  const hadFocus=oldInput&&document.activeElement===oldInput;
-  const selStart=hadFocus?oldInput.selectionStart:null;
-  let h='<div class="globalchat-head"><span aria-hidden="true" style="font-size:1.35rem">💬</span>'
-    +'<div class="grow"><b>Chat du jeu</b>'
-    +'<div class="sub">'+(globalChat.online?fmt(globalChat.online)+" joueur"+(globalChat.online>1?"s":"")+" en ligne · ":"")
-    +'tous les joueurs connectés</div></div>'
-    +'<button class="globalchat-rulesbtn" data-act="global-chat-rules" aria-expanded="'+(globalChat.showRules?"true":"false")+'">Règles</button>'
-    +'<button class="globalchat-close" data-act="global-chat-close" aria-label="Replier le chat">✕</button></div>'
-    +(globalChat.showRules?globalChatRulesHTML():"")
-    +'<div id="globalChatBox">';
-  if(globalChat.loading&&!globalChat.messages.length)
-    h+='<p class="muted" style="text-align:center;margin:8px 0">Chargement du chat…</p>';
-  else if(!globalChat.messages.length)
-    h+='<p class="muted" style="text-align:center;margin:8px 0">Aucun message pour le moment. Écris le premier !</p>';
-  else h+=globalChat.messages.map(globalChatMsgHTML).join("");
-  h+='</div><div class="globalchat-foot">'
-    +(globalChat.error?'<p class="globalchat-err">'+esc(globalChat.error)+'</p>':"")
-    +'<div class="chatbar"><input type="text" id="globalChatInput" maxlength="300" '
-    +'placeholder="Écris à tous les joueurs…" autocomplete="off" value="'+esc(draft)+'">'
-    +'<button class="btn" data-act="global-chat-send"'+(globalChat.sending?" disabled":"")+'>Envoyer</button></div>'
-    +'<p class="small faint" style="margin:7px 2px 0">Reste sympa : pas de spam, pas de liens, 300 caractères max.</p>' 
-    +'</div>';
-  panel.innerHTML=h;
-  const inp=$("globalChatInput");
-  if(inp&&hadFocus){inp.focus();try{inp.setSelectionRange(selStart,selStart);}catch(e){}}
-  if(!keepScroll||nearBottom)scrollGlobalChatBottom();
+  /* Squelette construit UNE seule fois : le champ de saisie n'est jamais
+     détruit/recréé pendant qu'on écrit (c'était la cause des sauts du
+     panneau et du clavier mobile à chaque sondage de 2 s). Ensuite on ne
+     touche que ce qui a changé : messages, compteur en ligne, erreur. */
+  if(!$("globalChatBox")){
+    panel.innerHTML='<div class="globalchat-head"><span aria-hidden="true" style="font-size:1.35rem">💬</span>'
+      +'<div class="grow"><b>Chat du jeu</b><div class="sub" id="globalChatSub"></div></div>'
+      +'<button class="globalchat-rulesbtn" data-act="global-chat-rules" aria-expanded="false">Règles</button>'
+      +'<button class="globalchat-close" data-act="global-chat-close" aria-label="Replier le chat">✕</button></div>'
+      +'<div id="globalChatRulesBox"></div>'
+      +'<div id="globalChatBox"></div>'
+      +'<div class="globalchat-foot"><p class="globalchat-err" id="globalChatErr" style="display:none"></p>'
+      +'<div class="chatbar"><input type="text" id="globalChatInput" maxlength="300" '
+      +'placeholder="Écris à tous les joueurs…" autocomplete="off" enterkeyhint="send">'
+      +'<button class="btn" id="globalChatSend" data-act="global-chat-send">Envoyer</button></div>'
+      +'<p class="small faint" style="margin:7px 2px 0">Reste sympa : pas de spam, pas de liens, 300 caractères max.</p></div>';
+    globalChat.renderedSig="";globalChat.rulesRendered=null;
+  }
+  const sub=$("globalChatSub");
+  const subText=(globalChat.online?fmt(globalChat.online)+" joueur"+(globalChat.online>1?"s":"")+" en ligne · ":"")
+    +"tous les joueurs connectés";
+  if(sub&&sub.textContent!==subText)sub.textContent=subText;
+  const rulesBtn=panel.querySelector(".globalchat-rulesbtn");
+  if(rulesBtn)rulesBtn.setAttribute("aria-expanded",globalChat.showRules?"true":"false");
+  if(globalChat.rulesRendered!==globalChat.showRules){
+    globalChat.rulesRendered=globalChat.showRules;
+    const rb=$("globalChatRulesBox");
+    if(rb)rb.innerHTML=globalChat.showRules?globalChatRulesHTML():"";
+  }
+  const err=$("globalChatErr");
+  if(err){
+    const show=!!globalChat.error;
+    if(err.textContent!==(globalChat.error||""))err.textContent=globalChat.error||"";
+    if((err.style.display!=="none")!==show)err.style.display=show?"":"none";
+  }
+  const sendBtn=$("globalChatSend");
+  if(sendBtn&&sendBtn.disabled!==!!globalChat.sending)sendBtn.disabled=!!globalChat.sending;
+  /* Messages : seuls les 30 derniers, et aucun re-rendu si rien n'a changé
+     (sondage sans nouveau message = panneau parfaitement immobile). */
+  const visible=globalChat.messages.slice(-GLOBAL_CHAT_VISIBLE_MAX);
+  const sig=(globalChat.loading&&!visible.length?"loading":visible.map(m=>m.id+(m.pending?"~":"")).join("|"))
+    +"#"+(adm.unlocked?"adm":"");
+  const box=$("globalChatBox");
+  if(sig!==globalChat.renderedSig){
+    const nearBottom=globalChatNearBottom();
+    const oldTop=box.scrollTop,oldHeight=box.scrollHeight;
+    globalChat.renderedSig=sig;
+    if(globalChat.loading&&!visible.length)
+      box.innerHTML='<p class="muted" style="text-align:center;margin:8px 0">Chargement du chat…</p>';
+    else if(!visible.length)
+      box.innerHTML='<p class="muted" style="text-align:center;margin:8px 0">Aucun message pour le moment. Écris le premier !</p>';
+    else box.innerHTML=visible.map(globalChatMsgHTML).join("");
+    if(!keepScroll||nearBottom)scrollGlobalChatBottom();
+    else box.scrollTop=Math.max(0,oldTop+(box.scrollHeight-oldHeight));
+  }else if(!keepScroll)scrollGlobalChatBottom();
 }
 function globalChatRulesHTML(){
   const rules=(globalChat.rules&&globalChat.rules.length)?globalChat.rules:GLOBAL_CHAT_RULES_FALLBACK;
@@ -4226,7 +4253,7 @@ function globalChatRulesHTML(){
 async function loadGlobalChat(){
   if(!me||!token||globalChat.loading)return;
   globalChat.loading=true;
-  if(globalChat.open)renderGlobalChatPanel(true);
+  if(globalChat.open&&!globalChat.loaded)renderGlobalChatPanel(true);
   try{
     const d=await api("/api/chat");
     globalChat.error="";
@@ -4284,11 +4311,8 @@ async function sendGlobalChat(){
     displayName:displayName(),avatar:S().avatar,title:myTitle(),
     guild:S().guild||null,created_at:new Date().toISOString()};
   globalChat.pending.push(temp);
-  globalChat.messages=globalChat.messages.concat([temp]);
-  if(globalChat.open){
-    renderGlobalChatPanel(false);
-    const fresh=$("globalChatInput");if(fresh)fresh.focus();
-  }
+  globalChat.messages=globalChat.messages.concat([temp]).slice(-GLOBAL_CHAT_VISIBLE_MAX);
+  if(globalChat.open)renderGlobalChatPanel(false);
   try{
     const d=await api("/api/chat",{message});
     globalChat.pending=globalChat.pending.filter(t=>t.id!==temp.id);
@@ -4304,11 +4328,7 @@ async function sendGlobalChat(){
     if(again&&!again.value)again.value=message;
   }
   globalChat.sending=false;
-  if(globalChat.open){
-    renderGlobalChatPanel(false);
-    const fresh=$("globalChatInput");
-    if(fresh&&window.matchMedia&&window.matchMedia("(pointer:fine)").matches)fresh.focus();
-  }
+  if(globalChat.open)renderGlobalChatPanel(true);
 }
 async function deleteGlobalChatMessage(id){
   if(!adm.unlocked){toast("Déverrouille le panneau ADM pour modérer le chat.","error");return;}
