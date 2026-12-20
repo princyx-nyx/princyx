@@ -1353,6 +1353,21 @@ header#topbar{background:linear-gradient(90deg,rgba(6,32,25,.86),rgba(12,12,38,.
   border:2.5px solid rgba(255,203,5,.75)}
 .chip,.tag,.badge,.pill{border:1.5px solid rgba(255,216,61,.65)}
 table{background:rgba(12,15,48,.66);border:2px solid rgba(255,203,5,.5)}
+/* Bordures pleines et colorées sur chaque partie, accueil compris :
+   contour doré net, fond soutenu, design toujours visible derrière. */
+.panel,.hero,details.howto,.statpanel,.admbox,
+#page-home .panel,#page-home .hero,#page-home details.howto,
+body.view-mobile .panel,body.view-mobile .hero,body.view-mobile details.howto{
+  background:linear-gradient(165deg,rgba(18,24,66,.82),rgba(10,14,44,.88))!important;
+  border:3px solid #ffcb05!important;
+  box-shadow:0 0 0 2px rgba(0,0,0,.65),0 16px 38px rgba(0,0,0,.6),
+    inset 0 0 0 2px rgba(255,224,102,.35),inset 0 1px 0 rgba(255,255,255,.25)!important}
+.setcard,.poke,.pickcard,.admcard,.news-item,#page-home .news-item{
+  border:2.5px solid #ffcb05!important;
+  box-shadow:0 0 0 2px rgba(0,0,0,.55),0 10px 26px rgba(0,0,0,.55)!important}
+#menuPanel{border-right:3px solid #ffcb05!important}
+header#topbar{border-bottom:3px solid #ffcb05!important}
+.modal{border:3px solid #ffcb05!important}
 </style>
 <link rel="preload" as="image" href="/noel.webp">
 <script>
