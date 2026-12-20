@@ -680,6 +680,26 @@ const GUILD_JOIN_MODES = [
 const guildMotifById = id => GUILD_MOTIFS.find(m => m.id === id) || GUILD_MOTIFS[0];
 const guildJoinModeById = id => GUILD_JOIN_MODES.find(m => m.id === id) || GUILD_JOIN_MODES[0];
 const GUILD_JOIN_COST = 2000, GUILD_CREATE_COST = 50000;
+/* Remise à zéro unique des compteurs de guerre (2026-12-20) : avant le
+   correctif, les victoires d'arène alimentaient warPoints/victories,
+   donc les totaux existants sont faussés. Chaque registre porte
+   statsResetVersion ; syncGuilds zéro les compteurs des registres
+   d'une version antérieure, une seule fois, puis marque la version.
+   Les guildes créées après naissent déjà à la version courante. */
+const GUILD_STATS_RESET_VERSION = 1;
+function resetGuildWarStats(payload) {
+  payload.warPoints = 0;
+  payload.weeklyWarPoints = 0;
+  payload.weekKey = parisWeekKey();
+  payload.victories = 0;
+  /* Les honneurs viennent des points de guerre de la semaine écoulée :
+     eux aussi sont faussés, on repart de zéro. */
+  payload.honors = 0;
+  payload.honorWeeks = [];
+  payload.warHistory = [];
+  payload.statsResetVersion = GUILD_STATS_RESET_VERSION;
+  return payload;
+}
 /* Semaine de guerre : lundi -> dimanche, heure Europe/Paris. */
 function parisWeekKey(date = new Date()) {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' }).formatToParts(date);
@@ -742,6 +762,7 @@ function freshGuildPayload(name, leader, motif, joinMode) {
     warPoints: 0, weeklyWarPoints: 0, weekKey: parisWeekKey(),
     victories: 0, honors: 0, honorWeeks: [], guildTeam: [],
     lastWarSlot: guildWarSlot().key, warHistory: [],
+    statsResetVersion: GUILD_STATS_RESET_VERSION,
     createdAt: new Date().toISOString()
   };
 }
@@ -769,6 +790,10 @@ function normalizeGuildPayload(raw, name, members) {
        la première guerre sera au prochain créneau (pas de rattrapage). */
     lastWarSlot: /^\d{4}-\d{2}-\d{2}T(00|06|12|18)$/.test(pl.lastWarSlot || '') ? pl.lastWarSlot : guildWarSlot().key,
     warHistory: normalizeWarHistory(pl.warHistory),
+    /* Conservé tel quel : syncGuilds compare à la version courante
+       pour zéro les anciens compteurs une seule fois. */
+    statsResetVersion: Number.isFinite(+pl.statsResetVersion) && +pl.statsResetVersion > 0
+      ? Math.floor(+pl.statsResetVersion) : 0,
     createdAt: pl.createdAt || new Date().toISOString()
   };
 }
@@ -799,10 +824,14 @@ function syncGuilds(players) {
     /* Guildes sans membre : dissoutes (stats conservées dans le registre,
        réinitialisées si le nom est recréé). */
     for (const [name, record] of [...records]) {
-      if (!byGuild.has(name) && record.status === 'active') {
-        record.status = 'dissolved';
-        record.payload = { ...(record.payload || {}), deputies: [], guildTeam: [] };
-        await upsert(record);
+      if (!byGuild.has(name)) {
+        const needsReset = !((record.payload || {}).statsResetVersion >= GUILD_STATS_RESET_VERSION);
+        if (record.status === 'active' || needsReset) {
+          record.status = 'dissolved';
+          record.payload = { ...(record.payload || {}), deputies: [], guildTeam: [] };
+          if (needsReset) resetGuildWarStats(record.payload);
+          await upsert(record);
+        }
       }
     }
     for (const [name, members] of byGuild) {
@@ -816,6 +845,9 @@ function syncGuilds(players) {
           return owner && owner.state.collection[pick.cardId] > 0 && byId.has(pick.cardId);
         });
       }
+      /* Remise à zéro unique des compteurs faussés par l'arène :
+         membres, motif, mode, bras droits et équipe GDG intacts. */
+      if (!(payload.statsResetVersion >= GUILD_STATS_RESET_VERSION)) resetGuildWarStats(payload);
       const changed = !existing || existing.status !== 'active' ||
         JSON.stringify(existing.payload || {}) !== JSON.stringify(payload) ||
         existing.from_user !== payload.leader;
