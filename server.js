@@ -12,12 +12,25 @@ const CARDS = catalog.cards;
 const byId = new Map(), bySet = new Map();
 for (const c of CARDS) { byId.set(c.id, c); if (!bySet.has(c.setId)) bySet.set(c.setId, []); bySet.get(c.setId).push(c); }
 /* Extensions complètes : toutes les cartes ont une image affichable (FR ou EN
-   déjà résolue dans le catalogue). Seules celles-ci sont vendues en boutique,
-   tirées à la pioche et données en récompense. Les autres (promos/kits sans
-   scans) restent connues pour la collection/album des joueurs qui les ont. */
+   déjà résolue dans le catalogue). Les extensions incomplètes (promos/kits
+   sans scans) restent connues pour la collection/album des joueurs qui les
+   ont. Parmi les complètes, celles de moins de 70 cartes ci-dessous sont
+   « rares » : plus vendues en boutique, ni tirées à la pioche, ni données en
+   récompenses normales (quotidien, quêtes, album). Elles restent dans le
+   catalogue/collection/album et utilisables par l'ADM, en attendant les
+   récompenses concrètes prévues par Nyx. Destinées Radieuses (73) reste
+   normale. */
+const RARE_SET_IDS = new Set(['mee', 'basep', 'dc1', 'xy0', 'dpp', 'base3', 'base2', 'neo3', 'sm115']);
 const COMPLETE_SETS = SETS.filter(x => { const a = bySet.get(x.id) || []; return a.length > 0 && a.every(c => c.image); });
 const COMPLETE_IDS = new Set(COMPLETE_SETS.map(x => x.id));
-SETS.forEach(x => { x.complete = COMPLETE_IDS.has(x.id); x.count = (bySet.get(x.id) || []).length || x.count; });
+const NORMAL_SETS = COMPLETE_SETS.filter(x => !RARE_SET_IDS.has(x.id));
+const NORMAL_IDS = new Set(NORMAL_SETS.map(x => x.id));
+SETS.forEach(x => {
+  x.complete = COMPLETE_IDS.has(x.id);
+  x.rare = RARE_SET_IDS.has(x.id);
+  x.shopAvailable = NORMAL_IDS.has(x.id);
+  x.count = (bySet.get(x.id) || []).length || x.count;
+});
 /* Logos manquants dans le catalogue mais existants chez TCGdex (vérifiés en
    réel, FR/EN webp/png). Règne Delta (me06) et Méga-Évolution Énergie (mee)
    n'ont aucun logo chez TCGdex (FR/EN, webp/png, logo et symbol testés en
@@ -389,7 +402,7 @@ async function meta(p) {
 async function publicState(p, extra = {}) { return { username: p.username, state: p.state, score: score(p.state), meta: await meta(p), ...extra }; }
 
 /* ---------- Progression : quêtes, succès, album ---------- */
-function grantPacks(s, n) { if (!n) return; const set = pick(COMPLETE_SETS).id; s.packs[set] = (s.packs[set] || 0) + n; }
+function grantPacks(s, n) { if (!n) return; const set = pick(NORMAL_SETS).id; s.packs[set] = (s.packs[set] || 0) + n; }
 function progress(p, metric, amount, events) {
   const s = p.state; if (!amount) return;
   s.quests.progress[metric] = (s.quests.progress[metric] || 0) + amount;
@@ -686,7 +699,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { cards: a.slice(0, 300).map(publicCard) });
     }
     if (url.pathname === '/api/showcase') {
-      const setId = url.searchParams.get('set') || COMPLETE_SETS[0].id;
+      const setId = url.searchParams.get('set') || NORMAL_SETS[0].id;
       const cards = (await ensureSet(setId)).slice().sort((a, b) => rank(b.rarity) - rank(a.rarity)).slice(0, 6);
       return send(res, 200, { set: SETS.find(x => x.id === setId) || { id: setId, name: setId }, cards: cards.map(publicCard) });
     }
@@ -855,7 +868,7 @@ const server = http.createServer(async (req, res) => {
       return done({ message, battle: { mode, opponent, win, log, myTeam: myTeam.map(publicCard), oppTeam: oppTeam.map(publicCard), reward } });
     }
     if (url.pathname === '/api/album') {
-      const setId = url.searchParams.get('set') || COMPLETE_SETS[0].id;
+      const setId = url.searchParams.get('set') || NORMAL_SETS[0].id;
       const cards = await ensureSet(setId);
       const ownedDistinct = cards.filter(c => s.collection[c.id] > 0).length;
       return send(res, 200, {
@@ -876,7 +889,7 @@ const server = http.createServer(async (req, res) => {
       s.lastDaily = now;
       const coins = (s.event && s.event.kind === 'coins') ? 350 : 175;
       s.coins += coins;
-      const set = pick(COMPLETE_SETS).id, type = typeOfDay();
+      const set = pick(NORMAL_SETS).id, type = typeOfDay();
       s.packs[set] = (s.packs[set] || 0) + 2;
       s.packs[set + '|' + type] = (s.packs[set + '|' + type] || 0) + 1;
       if (s.streak % 7 === 0) { s.packs[set]++; events.push('🎁 Bonus de série 7 jours : +1 booster !'); }
@@ -887,7 +900,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/buy') {
       const qty = clampQty(b.qty, 100);
       const setId = String(b.setId || '');
-      if (!COMPLETE_IDS.has(setId)) return send(res, 400, { error: 'Extension non disponible en boutique' });
+      if (!NORMAL_IDS.has(setId)) return send(res, 400, { error: 'Extension non disponible en boutique' });
       let type = b.type ? String(b.type) : null;
       if (type === 'Électrik') type = 'Électrique';
       if (type && !TYPES.includes(type)) return send(res, 400, { error: 'Type inconnu' });
@@ -914,7 +927,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/draw') {
       const now = Date.now();
       if (now - (s.lastDraw || 0) < 12 * 3600e3) return send(res, 400, { error: 'Pioche mystère déjà utilisée, reviens dans moins de 12 h' });
-      const set = pick(COMPLETE_SETS).id;
+      const set = pick(NORMAL_SETS).id;
       const cards = await ensureSet(set);
       const rares = cards.filter(c => rank(c.rarity) >= 2);
       const five = Array.from({ length: 5 }, () => pick(rares.length ? rares : cards));
