@@ -32,6 +32,17 @@ for (const c of CARDS) { byId.set(c.id, c); if (!bySet.has(c.setId)) bySet.set(c
 const RARE_SET_IDS = new Set([
   'mee', 'basep', 'dc1', 'xy0', 'dpp', 'base3', 'base2', 'neo3', 'sm115'
 ]);
+/* Prix spéciaux boutique : les Coffres Étincelants et les galeries ne
+   contiennent presque que des cartes de rang élevé, revendables bien
+   au-delà du prix normal d'un booster (400). Sans prix spécial, acheter
+   puis revendre les doublons générerait des pièces en boucle. Les prix
+   ci-dessous restent au-dessus de la valeur moyenne de revente d'un
+   booster, promo week-end −20 % incluse (coffres ≈ 14 200-14 850,
+   galeries ≈ 800-3 250). */
+const SPECIAL_PACK_PRICES = {
+  sma: 20000, 'swsh4.5sv': 20000,
+  swsh9tg: 4500, swsh10tg: 4500, swsh11tg: 4500, swsh12tg: 4500, 'swsh12.5gg': 4500
+};
 const COMPLETE_SETS = SETS.filter(x => { const a = bySet.get(x.id) || []; return a.length > 0 && a.every(c => c.image); });
 const COMPLETE_IDS = new Set(COMPLETE_SETS.map(x => x.id));
 const NORMAL_SETS = COMPLETE_SETS.filter(x => !RARE_SET_IDS.has(x.id));
@@ -40,6 +51,7 @@ SETS.forEach(x => {
   x.complete = COMPLETE_IDS.has(x.id);
   x.rare = RARE_SET_IDS.has(x.id);
   x.shopAvailable = NORMAL_IDS.has(x.id);
+  x.packPrice = SPECIAL_PACK_PRICES[x.id] || 400;
   x.count = (bySet.get(x.id) || []).length || x.count;
 });
 /* Logos manquants dans le catalogue mais existants chez TCGdex (vérifiés en
@@ -694,8 +706,9 @@ function migrate(p) {
   if (s.event && s.event.until && Date.now() > s.event.until) s.event = null;
   return p;
 }
-function priceFor(s, typed) {
-  let price = typed ? PRICE_TYPED : PRICE;
+function priceFor(s, typed, setId) {
+  const special = SPECIAL_PACK_PRICES[setId];
+  let price = special ? (typed ? special * 1.25 : special) : (typed ? PRICE_TYPED : PRICE);
   if (isWeekend()) price *= 0.8;
   if (s.discount) price *= 1 - Math.min(90, Math.max(0, s.discount)) / 100;
   return Math.round(price);
@@ -1308,6 +1321,8 @@ async function meta(p) {
     typeOfDay: typeOfDay(), weekend: isWeekend(),
     discountPct: (isWeekend() ? 20 : 0) + (s.discount || 0),
     priceNormal: priceFor(s, false), priceTyped: priceFor(s, true),
+    specialPrices: Object.fromEntries(Object.keys(SPECIAL_PACK_PRICES).map(id => [id, priceFor(s, false, id)])),
+    specialPricesTyped: Object.fromEntries(Object.keys(SPECIAL_PACK_PRICES).map(id => [id, priceFor(s, true, id)])),
     counts: { distinct: distinct(s), total: totalCards(s), packs: Object.values(s.packs).reduce((a, n) => a + n, 0) },
     albumRewards: s.albumRewards, topPulls, leaderboard,
     guilds: guildBoard, guildLeaderboard: guildBoard, myGuild,
@@ -1930,7 +1945,7 @@ const server = http.createServer(async (req, res) => {
       let type = b.type ? String(b.type) : null;
       if (type === 'Électrik') type = 'Électrique';
       if (type && !TYPES.includes(type)) return send(res, 400, { error: 'Type inconnu' });
-      const price = priceFor(s, !!type) * qty;
+      const price = priceFor(s, !!type, setId) * qty;
       if (s.coins < price) return send(res, 400, { error: `Pas assez de pièces (${price.toLocaleString('fr')} nécessaires)` });
       s.coins -= price;
       const k = setId + (type ? '|' + type : '');

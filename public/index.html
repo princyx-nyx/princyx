@@ -1979,13 +1979,16 @@ function renderHome(){
 /* ---------------- Boutique ---------------- */
 function priceInfo(){
   const m=M(),s=S();
-  const base=shop.type?(m.priceTyped||500):(m.priceNormal||400);
+  /* Prix final renvoyé par le serveur, remises déjà appliquées.
+     Coffres Étincelants et galeries ont un prix spécial par extension. */
+  const special=shop.type?(m.specialPricesTyped||{}):(m.specialPrices||{});
+  const unit=special[shop.setId]||(shop.type?(m.priceTyped||500):(m.priceNormal||400));
   let pct=(m.discountPct!==undefined&&m.discountPct!==null)
     ?Number(m.discountPct)
     :((m.weekend?20:0)+(Number(s.discount)||0));
   pct=clamp(Math.round(pct),0,90);
-  const unit=Math.round(base*(1-pct/100));
-  return{base,pct,unit,total:unit*shop.qty};
+  const base=pct>0?Math.round(unit/(1-pct/100)):unit;
+  return{base,pct,unit,total:unit*shop.qty,special:!!special[shop.setId]};
 }
 async function loadShowcase(force){
   if(!shop.setId)return;
@@ -2041,9 +2044,9 @@ function renderShop(){
       +feat.map(c=>pokeHTML(c)).join("")+'</div>';
   }
   /* Choix du type */
-  h+='<h3>Booster thématique (+100 pièces, favorise un type) :</h3>'
+  h+='<h3>Booster thématique ('+(pi.special?"+25 %":"+100 pièces")+', favorise un type) :</h3>'
     +'<div class="quickrow">'
-    +'<button class="typechip'+(!shop.type?" on":"")+'" data-act="shop-type" data-type="">🎴 Classique · 400</button>'
+    +'<button class="typechip'+(!shop.type?" on":"")+'" data-act="shop-type" data-type="">🎴 Classique · '+fmt((m.specialPrices||{})[shop.setId]||m.priceNormal||400)+'</button>'
     +TYPES.map(t=>'<button class="typechip'+(shop.type===t?" on":"")+'" data-act="shop-type" data-type="'+esc(t)+'">'
         +(TYPE_ICON[t]||"")+" "+esc(t)+"</button>").join("")
     +'</div>';
@@ -2127,7 +2130,7 @@ function renderSetGrid(){
   const q=shop.search.trim().toLowerCase();
   const list=shopSets().filter(s=>!q||s.name.toLowerCase().includes(q));
   if(!list.length){el.innerHTML='<div class="empty"><span class="big">🔎</span>Aucune extension ne correspond à « '+esc(shop.search)+' ».</div>';return;}
-  const price=M().priceNormal||400;
+  const price=M().priceNormal||400, specialPrices=M().specialPrices||{};
   const ownedBySet={};
   Object.keys(S().collection||{}).forEach(id=>{const sid=id.slice(0,id.lastIndexOf("-"));ownedBySet[sid]=(ownedBySet[sid]||0)+1;});
   el.innerHTML='<div class="setgrid">'+list.map(s=>{
@@ -2135,7 +2138,7 @@ function renderSetGrid(){
     return '<button class="setcard'+(s.id===shop.setId?" on":"")+'" data-act="select-set" data-id="'+esc(s.id)+'">'
     +logoImgHTML(s,"")
     +'<div class="grow"><div class="nm">'+esc(s.name)+'</div></div>'
-    +'<span class="setprice">🪙 '+fmt(price)+'</span>'
+    +'<span class="setprice">🪙 '+fmt(specialPrices[s.id]||price)+'</span>'
     +'</button>';}).join("")+'</div>';
 }
 async function buyPacks(open){
