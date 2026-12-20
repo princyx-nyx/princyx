@@ -1059,6 +1059,64 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
 main,footer,#authWrap{position:relative;z-index:1}
 @media(max-width:430px){body::before{opacity:.44;background-position:center 28%}}
 @media(prefers-reduced-motion:reduce){body::before{animation:none}}
+
+/* ---------- Cadeau quotidien des fêtes : déballage dessiné ---------- */
+.holiday-gift-modal{text-align:center;overflow:hidden}
+.holiday-gift-modal h2{margin-right:0}
+.holiday-gift-stage{position:relative;width:min(300px,82vw);height:300px;margin:8px auto 2px}
+.holiday-gift-glow{position:absolute;left:50%;top:52%;width:230px;height:230px;transform:translate(-50%,-50%);
+  border-radius:50%;background:radial-gradient(circle,rgba(255,216,61,.42),rgba(255,216,61,.12) 45%,transparent 70%);
+  animation:holidayGiftGlow 1.8s ease-in-out infinite alternate}
+@keyframes holidayGiftGlow{from{opacity:.55;transform:translate(-50%,-50%) scale(.92)}to{opacity:1;transform:translate(-50%,-50%) scale(1.06)}}
+.holiday-gift{position:absolute;left:50%;bottom:28px;width:190px;height:190px;transform:translateX(-50%);
+  animation:holidayGiftBob 2s ease-in-out infinite alternate;filter:drop-shadow(0 24px 24px rgba(0,0,0,.45))}
+@keyframes holidayGiftBob{from{transform:translateX(-50%) translateY(3px) rotate(-1deg)}to{transform:translateX(-50%) translateY(-5px) rotate(1deg)}}
+.holiday-gift-box{position:absolute;left:15px;right:15px;bottom:0;height:128px;border-radius:12px 12px 16px 16px;
+  background:linear-gradient(150deg,#e53935,#b71c1c 58%,#7f1d1d);border:3px solid rgba(255,216,61,.75);overflow:hidden}
+.holiday-gift-box::before,.holiday-gift-box::after{content:"";position:absolute;background:rgba(255,255,255,.14)}
+.holiday-gift-box::before{inset:0 auto 0 0;width:42%}
+.holiday-gift-box::after{left:0;right:0;top:0;height:18px;background:rgba(0,0,0,.16)}
+.holiday-gift-ribbon-v{position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);
+  background:linear-gradient(90deg,#d99a06,#ffd83d 45%,#fff3a6 55%,#d99a06);z-index:2;transition:transform .55s ease,opacity .55s ease}
+.holiday-gift-ribbon-h{position:absolute;left:0;right:0;top:48%;height:28px;transform:translateY(-50%);
+  background:linear-gradient(180deg,#d99a06,#ffd83d 45%,#fff3a6 55%,#d99a06);z-index:1;transition:transform .55s ease,opacity .55s ease}
+.holiday-gift-lid{position:absolute;left:2px;right:2px;bottom:118px;height:48px;border-radius:14px;z-index:4;
+  background:linear-gradient(150deg,#ff6b5e,#c62828 60%,#8e1616);border:3px solid rgba(255,216,61,.85);
+  box-shadow:0 10px 18px rgba(0,0,0,.35);transform-origin:18% 100%;transition:transform .85s cubic-bezier(.2,.8,.25,1),opacity .7s ease}
+.holiday-gift-lid::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:34px;transform:translateX(-50%);
+  background:linear-gradient(90deg,#d99a06,#ffd83d 45%,#fff3a6 55%,#d99a06)}
+.holiday-gift-bow{position:absolute;left:50%;bottom:158px;width:118px;height:58px;transform:translateX(-50%);z-index:5;
+  transition:transform .7s ease,opacity .55s ease}
+.holiday-gift-bow i{position:absolute;top:8px;width:56px;height:42px;border:10px solid #ffd83d;border-radius:50% 50% 50% 8px;
+  box-shadow:inset 0 0 0 2px rgba(146,90,0,.35),0 4px 8px rgba(0,0,0,.25)}
+.holiday-gift-bow i:first-child{left:0;transform:rotate(-24deg)}
+.holiday-gift-bow i:last-child{right:0;transform:scaleX(-1) rotate(-24deg)}
+.holiday-gift-bow b{position:absolute;left:50%;top:28px;width:24px;height:24px;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff3a6,#ffd83d 55%,#d99a06);border:2px solid rgba(146,90,0,.45)}
+.holiday-gift-sparkles i{position:absolute;width:7px;height:7px;border-radius:50%;background:#ffe9a8;
+  box-shadow:0 0 12px #ffd83d;opacity:0}
+.holiday-gift-sparkles i:nth-child(1){left:18%;top:24%}.holiday-gift-sparkles i:nth-child(2){left:78%;top:20%}
+.holiday-gift-sparkles i:nth-child(3){left:12%;top:58%}.holiday-gift-sparkles i:nth-child(4){left:86%;top:56%}
+.holiday-gift-sparkles i:nth-child(5){left:50%;top:8%}
+.holiday-gift-stage.unwrapping .holiday-gift{animation:holidayGiftShake .16s ease-in-out 5 alternate}
+@keyframes holidayGiftShake{from{transform:translateX(-52%) rotate(-2deg)}to{transform:translateX(-48%) rotate(2deg)}}
+.holiday-gift-stage.unwrapping .holiday-gift-bow{transform:translate(-50%,-72px) rotate(-18deg) scale(.82);opacity:0}
+.holiday-gift-stage.unwrapping .holiday-gift-lid{transform:translate(-92px,-88px) rotate(-38deg);opacity:.96}
+.holiday-gift-stage.unwrapping .holiday-gift-ribbon-v{transform:translateX(-50%) translateY(105%);opacity:0}
+.holiday-gift-stage.unwrapping .holiday-gift-ribbon-h{transform:translateY(-50%) translateX(105%);opacity:0}
+.holiday-gift-stage.unwrapping .holiday-gift-sparkles i{animation:holidayGiftSparkle .9s ease-out .45s both}
+@keyframes holidayGiftSparkle{0%{opacity:0;transform:translateY(12px) scale(.4)}35%{opacity:1}100%{opacity:0;transform:translateY(-42px) scale(1.5)}}
+.holiday-gift-pack{width:min(230px,68vw);margin:4px auto 8px;animation:holidayGiftReveal .65s cubic-bezier(.2,.9,.3,1.25) both}
+@keyframes holidayGiftReveal{from{opacity:0;transform:translateY(54px) scale(.72) rotate(-3deg)}to{opacity:1;transform:none}}
+.holiday-gift-pack .packvisual{width:100%;margin:0}
+.holiday-gift-note{color:var(--muted);line-height:1.55;margin:6px 0 0}
+@media(max-width:430px){.holiday-gift-stage{height:272px}.holiday-gift{transform:translateX(-50%) scale(.92)}}
+@media(prefers-reduced-motion:reduce){
+  .holiday-gift,.holiday-gift-glow{animation:none}
+  .holiday-gift-stage.unwrapping .holiday-gift{animation:none}
+  .holiday-gift-lid,.holiday-gift-bow,.holiday-gift-ribbon-v,.holiday-gift-ribbon-h{transition-duration:.01s}
+  .holiday-gift-pack{animation:none}
+}
 </style>
 <link rel="preload" as="image" href="/noel.webp">
 </head>
@@ -1204,6 +1262,8 @@ let openState=null;          // ouverture animée en cours
 let pickerCb=null;           // callback du sélecteur de carte
 let teamSel=null;            // sélecteur d'équipe global PvP / GDG en cours
 let confirmCb=null;
+let holidayGiftShownKey="";
+let holidayGiftClaiming=false;
 let passQuestsOpen=localStorage.getItem("princyx-pass-quests-open")!=="0"; // accordéon quêtes du pass, ouvert par défaut
 
 /* ---------------- API ---------------- */
@@ -1285,6 +1345,7 @@ function normalizeState(){
   m.avatars=Array.isArray(m.avatars)?m.avatars:[];
   m.titles=Array.isArray(m.titles)?m.titles:[];
   m.pass=(m.pass&&typeof m.pass==="object")?m.pass:null;
+  m.holidayGift=(m.holidayGift&&typeof m.holidayGift==="object")?m.holidayGift:null;
   if(m.pass){m.pass.quests=Array.isArray(m.pass.quests)?m.pass.quests:[];
     m.pass.levels=Array.isArray(m.pass.levels)?m.pass.levels:[];}
   s.guildNotices=Array.isArray(s.guildNotices)?s.guildNotices:[];
@@ -1832,6 +1893,7 @@ function enterApp(){
   renderAll();goPage(currentPage||"home");showGuildNotices();
   loadShowcase();loadSocial(true);loadOffers(true);
   startLiveRefresh();
+  setTimeout(()=>maybeShowHolidayGift(),450);
 }
 function logout(silent){
   stopLiveRefresh();
@@ -1874,7 +1936,13 @@ function renderHome(){
   const dailyAt=m.dailyAvailableAt||0;
   const dailyReady=!dailyAt||dailyAt<=now;
   let h="";
-  h+='<div class="panel"><h2>🎁 Récompense quotidienne</h2>'
+  if(m.holidayGift&&m.holidayGift.available){
+    h+='<div class="panel"><h2>🎁 Cadeau des fêtes</h2>'
+      +'<p class="muted">Première connexion du jour : un <b>pack McDonald’s au hasard</b> t’attend dans ton cadeau. '
+      +'Offert chaque jour de décembre jusqu’au 3 janvier.</p>'
+      +'<button class="btn" style="width:100%" data-act="holiday-gift-show">🎁 Déballer mon cadeau du jour</button></div>';
+  }
+  h+='<div class="panel"><h2>🎁 Récompense quotidienne</h2>' 
     +'<p class="muted">Pièces + 2 boosters + 1 booster du type du jour.</p><p class="muted">🔥 Série : <b>'+fmt(s.streak)+' jour(s)</b> · booster bonus tous les 7 jours</p>'
     +(dailyReady
       ?'<button class="btn" style="width:100%" data-act="daily">' + IC.gift + ' Récupérer mon quotidien</button>'
@@ -2703,6 +2771,75 @@ async function pickDraw(choice,btn){
         +cards.map((c,i)=>i===chosenIdx?"":pokeHTML(c,{missing:true})).join("")+'</div>'
       :"")
     +'<div class="btnrow" style="justify-content:center"><button class="btn" data-act="close-modal">✅ Génial !</button></div>',true);
+}
+
+
+/* ---------------- Cadeau quotidien des fêtes ----------------
+   Le serveur décide de l'éligibilité (décembre -> 3 janvier, Europe/Paris),
+   tire le pack McDo au hasard et verrouille l'anti-double. Le client ne
+   fait que montrer le cadeau à la première connexion du jour et animer
+   le déballage : ruban et nœud partent, couvercle qui s'envole, pack révélé. */
+function holidayGiftInfo(){return me&&M()?M().holidayGift:null;}
+function maybeShowHolidayGift(){
+  const g=holidayGiftInfo();
+  if(!me||!g||!g.available||holidayGiftClaiming)return;
+  const key=me.username+":"+g.date;
+  if(holidayGiftShownKey===key)return;
+  if(openState||pickerCb||teamSel||confirmCb||$("tutoGuide"))return;
+  const mr=$("modalRoot");if(mr&&mr.children.length)return;
+  holidayGiftShownKey=key;
+  showHolidayGift();
+}
+function showHolidayGift(){
+  const g=holidayGiftInfo();
+  if(!g||!g.available)return;
+  openModal('<div class="holiday-gift-modal"><h2>🎁 Cadeau des fêtes</h2>'
+    +'<p class="holiday-gift-note">Première connexion du jour : un <b>pack McDonald’s au hasard</b> '
+    +'est offert dans ton sac. Reviens chaque jour de décembre jusqu’au 3 janvier pour un nouveau cadeau !</p>'
+    +'<div class="holiday-gift-stage" id="holidayGiftStage" aria-hidden="true">'
+    +'<div class="holiday-gift-glow"></div>'
+    +'<div class="holiday-gift-sparkles"><i></i><i></i><i></i><i></i><i></i></div>'
+    +'<div class="holiday-gift"><div class="holiday-gift-box">'
+    +'<div class="holiday-gift-ribbon-h"></div><div class="holiday-gift-ribbon-v"></div></div>'
+    +'<div class="holiday-gift-lid"></div>'
+    +'<div class="holiday-gift-bow"><i></i><i></i><b></b></div></div></div>'
+    +'<div class="btnrow" style="justify-content:center">'
+    +'<button class="btn" id="holidayGiftClaimBtn" data-act="holiday-gift-claim" style="font-size:1.08rem;padding:14px 24px">🎁 Déballer mon cadeau</button>'
+    +'<button class="btn ghost" data-act="holiday-gift-later">Plus tard</button>'
+    +'</div></div>');
+}
+async function claimHolidayGift(){
+  if(holidayGiftClaiming)return;
+  holidayGiftClaiming=true;
+  const stage=$("holidayGiftStage"),btn=$("holidayGiftClaimBtn");
+  if(stage)stage.classList.add("unwrapping");
+  if(btn){btn.disabled=true;btn.textContent="🎁 Déballage…";}
+  const started=Date.now();
+  try{
+    const d=await api("/api/holiday-gift/claim",{});
+    const wait=Math.max(0,1450-(Date.now()-started));
+    if(wait)await new Promise(r=>setTimeout(r,wait));
+    applyData(d,{silent:true});
+    const set=(d.set&&d.set.id)?(setById[d.set.id]||d.set):null;
+    const setName=set?set.name:"Pack McDonald’s";
+    openModal('<div class="holiday-gift-modal"><h2>🎉 Ton cadeau est ouvert !</h2>'
+      +'<p class="holiday-gift-note">Tu as reçu <b>1 pack '+esc(setName)+'</b>, '
+      +'déjà rangé dans ton sac 🎒</p>'
+      +'<div class="holiday-gift-pack"><div class="packvisual">'
+      +(set?logoImgHTML(set,""):"")
+      +'<div class="pt">'+esc(setName)+'</div><div>🎁 Pack offert</div></div></div>'
+      +'<div class="btnrow" style="justify-content:center">'
+      +(set?'<button class="btn redbtn" data-act="holiday-gift-open" data-id="'+esc(set.id)+'">✨ Ouvrir maintenant</button>':"")
+      +'<button class="btn alt" data-act="holiday-gift-keep">🎒 Garder dans mon sac</button>'
+      +'</div></div>');
+    observeLazy($("modalRoot"));
+  }catch(e){
+    toast(e.message,"error");
+    closeModal();
+    try{const d=await api("/api/me");applyData(d,{silent:true});}catch(_){}
+  }finally{
+    holidayGiftClaiming=false;
+  }
 }
 
 /* ---------------- Arène ---------------- */
@@ -4699,6 +4836,12 @@ document.addEventListener("click",async e=>{
       toast(el.dataset.view==="mobile"?"📱 Affichage mobile":"🖥️ Affichage ordinateur");
       renderSettings();observeLazy(document);break;
     case "auth-mode":authMode=el.dataset.mode;showAuth();break;
+    case "holiday-gift-show":showHolidayGift();break;
+    case "holiday-gift-claim":claimHolidayGift();break;
+    case "holiday-gift-later":closeModal();break;
+    case "holiday-gift-keep":closeModal();goPage("shop");break;
+    case "holiday-gift-open":{
+      const key=el.dataset.id;packQty[key]=1;closeModal();openPack(key);break;}
     case "daily":{
       const d=await act("/api/daily",{});
       if(d&&!d.message)toast("🎁 Quotidien récupéré !","success");
@@ -5085,6 +5228,7 @@ async function liveRefresh(reason){
       if(ids.length)fetchCardsByIds(ids).catch(()=>{});
     }
     applyLiveRender();
+    maybeShowHolidayGift();
   }catch(e){
     /* Hors-ligne / serveur injoignable : silencieux, on réessaiera plus tard */
     live.failures=Math.min(live.failures+1,4);
