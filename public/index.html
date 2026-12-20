@@ -777,11 +777,35 @@ button.titlepick:not(:disabled):hover{border-color:var(--yellow)}
   justify-content:center;text-align:center;padding:10px 6px;line-height:1.2;font-size:.98rem}
 @media(max-width:430px){.profile-actions{grid-template-columns:minmax(0,1fr)}
   .profile-actions .btn,.profile-actions .chip{min-height:50px}}
-/* Classement des guildes */
-.guildlb .lbrow{cursor:pointer}
-.guildlb .lbrow:hover{background:rgba(255,203,5,.1);border-radius:12px}
-.guildbadges{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
-.guildbadges .chip{font-size:.74rem;padding:3px 8px}
+/* Classement des guildes : lignes compactes lisibles mobile.
+   Grille rang | motif | infos minmax(0,1fr) | points : les infos ne peuvent
+   plus être écrasées par la colonne des points (bug capture Nyx). */
+.guildlb{display:flex;flex-direction:column;gap:8px}
+.guildlb-row{display:grid;grid-template-columns:34px 40px minmax(0,1fr) auto;gap:10px;align-items:center;
+  padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:rgba(0,0,0,.22);cursor:pointer;min-width:0}
+.guildlb-row:hover{border-color:rgba(255,203,5,.65)}
+.guildlb-row.me{background:rgba(255,203,5,.14);border-color:rgba(255,203,5,.55)}
+.guildlb-rank{width:34px;text-align:center;font-weight:900;font-size:1.05rem;line-height:1.2}
+.guildlb-main{min-width:0}
+.guildlb-title{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;min-width:0}
+.guildlb-name{font-weight:900;line-height:1.25;overflow-wrap:anywhere}
+.guildlb-badge{display:inline-flex;align-items:center;gap:4px;flex:none;white-space:nowrap;
+  font-size:.68rem;font-weight:900;line-height:1.2;padding:2px 7px;border-radius:999px;
+  background:rgba(0,0,0,.3);border:1px solid var(--line);color:var(--ink)}
+.guildlb-badge.gold{color:var(--yellow);border-color:rgba(255,203,5,.6)}
+.guildlb-meta{color:var(--muted);font-size:.82rem;line-height:1.4;margin-top:3px;overflow-wrap:normal;word-break:normal}
+.guildlb-points{min-width:66px;text-align:right}
+.guildlb-points b{display:block;font-size:1.08rem;line-height:1.2;white-space:nowrap}
+.guildlb-points span{display:block;color:var(--muted);font-size:.72rem;line-height:1.3;margin-top:2px}
+.guildbadges{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+.guildbadges .chip{font-size:.7rem;padding:2px 7px;line-height:1.25}
+@media(max-width:430px){
+  .guildlb-row{grid-template-columns:30px 36px minmax(0,1fr) auto;gap:8px;padding:9px 10px}
+  .guildlb-rank{width:30px;font-size:1rem}
+  .guildlb-row .guildmotif.sm{width:36px;height:36px;font-size:1.12rem;border-radius:11px}
+  .guildlb-points{min-width:60px}
+  .guildlb-meta{font-size:.8rem}
+}
 /* Guildes : motifs, rôles, profil, réglages */
 .guildmotif{flex:none;width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;
   font-size:1.65rem;border:2px solid rgba(255,255,255,.35);box-shadow:0 8px 18px rgba(0,0,0,.4)}
@@ -902,6 +926,7 @@ body.boot-lock{overflow:hidden}
   <section data-page="shop" id="page-shop" class="hidden"></section>
   <section data-page="collection" id="page-collection" class="hidden"></section>
   <section data-page="arena" id="page-arena" class="hidden"></section>
+  <section data-page="guilds" id="page-guilds" class="hidden"></section>
   <section data-page="friends" id="page-friends" class="hidden"></section>
   <section data-page="quests" id="page-quests" class="hidden"></section>
   <section data-page="pass" id="page-pass" class="hidden"></section>
@@ -949,7 +974,8 @@ const IC={
  users:_svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1.2-3.4 3.8-5 6.5-5s5.3 1.6 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9M18.5 15.4c1.5.8 2.6 2.3 3.2 4.6"/>'),
  target:_svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>'),
  gear:_svg('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>'),
- chat:_svg('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/>')
+ chat:_svg('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/>'),
+ shield:_svg('<path d="M12 3l7 3v5c0 5-3.2 8.4-7 10-3.8-1.6-7-5-7-10V6z"/><path d="M12 7v10M8.5 10.5h7"/>')
 };
 const statStyle=n=>{const l=fmt(n).length;return l>9?"font-size:.82rem":l>7?"font-size:.98rem":l>5?"font-size:1.12rem":""};
 const TYPES=["Plante","Feu","Eau","Électrique","Psy","Combat","Obscurité","Métal","Dragon","Fée","Incolore"];
@@ -1163,7 +1189,8 @@ async function loadSocial(force){
   social.loading=false;
   renderMenu();
   if(currentPage==="friends"){renderFriends();observeLazy($("page-friends"));}
-  if(currentPage==="arena"){renderArena();observeLazy($("page-arena"));scrollChatBottom();}
+  if(currentPage==="arena"){renderArena();observeLazy($("page-arena"));}
+  if(currentPage==="guilds"){renderGuilds();observeLazy($("page-guilds"));scrollChatBottom();}
 }
 function allPlayers(){
   const map={};
@@ -1408,6 +1435,7 @@ const PAGES=[
   {id:"shop",icon:"shop",label:"Boutique"},
   {id:"collection",icon:"book",label:"Collection"},
   {id:"arena",icon:"swords",label:"Arène"},
+  {id:"guilds",icon:"shield",label:"Guildes"},
   {id:"friends",icon:"users",label:"Amis"},
   {id:"quests",icon:"target",label:"Quêtes"},
   {id:"pass",icon:"flame",label:"Pass de saison"},
@@ -1417,7 +1445,8 @@ const PAGES=[
 function menuBadge(id){
   if(!me)return 0;
   if(id==="friends")return socialData().requestsIn.length;
-  if(id==="arena")return pendingOffersCount()+(socialData().guildRequestsIn||[]).length;
+  if(id==="arena")return pendingOffersCount();
+  if(id==="guilds")return (socialData().guildRequestsIn||[]).length;
   if(id==="home"){const at=M().dailyAvailableAt;return (!at||at<=Date.now())?1:0;}
   if(id==="quests")return unseenDoneQuests();
   if(id==="pass"&&M().pass){
@@ -1477,8 +1506,10 @@ function goPage(page){
   window.scrollTo({top:0,behavior:"smooth"});
   if(page==="collection")ensureCollection();
   if(page==="arena"){ensureTeamCards();loadOffers();loadSocial();}
+  if(page==="guilds"){loadSocial();ensureGuildTeamDetails();}
   if(page==="friends"){renderFriends();loadSocial();}
   if(page==="arena")renderArena();
+  if(page==="guilds"){renderGuilds();scrollChatBottom();}
   if(page==="quests")setTimeout(()=>{markQuestsSeen();renderMenu();},600);
   if(page==="pass")requestAnimationFrame(()=>scrollPassTrack());
   observeLazy($("page-"+page));
@@ -1486,7 +1517,7 @@ function goPage(page){
 function renderAll(){
   if(!me)return;
   renderHeader();renderMenu();
-  renderHome();renderShop();renderCollectionPage();renderArena();
+  renderHome();renderShop();renderCollectionPage();renderArena();renderGuilds();
   renderFriends();renderQuests();renderPass();renderProfile();renderSettings();
   observeLazy(document);
 }
@@ -1632,7 +1663,7 @@ function renderHome(){
   h+='<details class="howto"><summary>📖 Comment jouer ?</summary>'
     +'<p>🎁 Récupère ton quotidien ici, puis ouvre le <b>Menu</b> en haut à gauche : '
     +'la <b>Boutique</b> pour acheter et ouvrir tes boosters (et la pioche mystère), '
-    +'la <b>Collection</b> pour ton album, l’<b>Arène</b> pour les duels, échanges, guildes et classement, '
+    +'la <b>Collection</b> pour ton album, l’<b>Arène</b> pour les duels, échanges et classement, les <b>Guildes</b> pour ta guilde et son chat, '
     +'les <b>Amis</b> pour retrouver les autres joueurs et les <b>Quêtes</b> pour ta progression.</p>'
     +'<div class="btnrow"><button class="btn" data-act="tutorial">🎓 Voir le tutoriel</button></div></details>';
   $("page-home").innerHTML=h;
@@ -2674,6 +2705,7 @@ async function saveTeamSelector(){
   closeModal();
   toast(wasGdg?"🛡️ Équipe GDG sauvegardée !":"⚔️ Équipe PvP sauvegardée !","success");
   if(currentPage==="arena"){renderArena();observeLazy($("page-arena"));}
+  else if(currentPage==="guilds"){renderGuilds();observeLazy($("page-guilds"));scrollChatBottom();}
   else renderAll();
 }
 function guildTeamKeyOf(picks){
@@ -2701,8 +2733,8 @@ async function ensureGuildTeamDetails(){
   }
   arena.guildTeamKey=key;
   if(arena.guildTeamLoadingKey===key)arena.guildTeamLoadingKey="";
-  if(currentPage==="arena"&&arena.tab==="guilds"){
-    renderArena();observeLazy($("page-arena"));
+  if(currentPage==="guilds"){
+    renderGuilds();observeLazy($("page-guilds"));scrollChatBottom();
   }
 }
 function guildPickDetail(pick){
@@ -3212,8 +3244,9 @@ function guildsTabHTML(){
         +'<button class="btn ghost small" data-act="guild-cancel-request" data-name="'+esc(r.to_user)+'">Annuler</button></div>').join("");
   }
   if(m.guilds.length){
-    h+='<h3>⚔️ Classement des guildes (points de guerre)</h3>'+guildBoardHTML();
-    h+='<h3>Toutes les guildes</h3>'+m.guilds.map(g=>
+    h+='</div><div class="panel"><h2>⚔️ Classement des guildes</h2>'
+      +'<p class="small faint">Classées par points de guerre de la semaine. Chaque dimanche soir, la première gagne 1 honneur 🏅. Touche une guilde pour voir son profil.</p>'
+      +guildBoardHTML()+'</div><div class="panel"><h2>🏰 Toutes les guildes</h2>'+m.guilds.map(g=>
       '<div class="guildrow" data-act="guild-open" data-name="'+esc(g.name)+'" role="button" tabindex="0" title="Voir le profil de la guilde">'
       +guildMotifHTML(g,"sm")
       +'<div class="grow"><b>'+esc(g.name)+'</b>'
@@ -3225,7 +3258,7 @@ function guildsTabHTML(){
       +(g.leaderName||g.leader?" · chef : "+esc(g.leaderName||g.leader):"")+'</div></div>'
       +guildJoinBtnHTML(g)
       +'</div>').join("");
-  }else h+='<p class="muted">Aucune guilde pour le moment. Crée la première !</p>';
+  }else h+='<p class="muted">Aucune guilde pour le moment. Crée la première !</p><h3>⚔️ Classement des guildes</h3>'+guildBoardHTML();
   if(!s.guild){
     h+='<h3>➕ Créer ta guilde <span class="muted small">(🪙 50 000)</span></h3>'
       +'<div class="searchbar"><input type="text" id="guildName" placeholder="🛡️ Nom de ta guilde" maxlength="24">'
@@ -3240,35 +3273,35 @@ function guildBoardHTML(){
   const rows=(m.guildLeaderboard||m.guilds||[]).slice()
     .sort((a,b)=>((b.weeklyWarPoints||0)-(a.weeklyWarPoints||0))||((b.warPoints||0)-(a.warPoints||0))
       ||((b.victories||0)-(a.victories||0))||((b.members||0)-(a.members||0)));
-  if(!rows.length)return '<p class="muted">Aucune guilde pour le moment. Crée la première dans l’onglet Guildes !</p>';
+  if(!rows.length)return '<p class="muted">Aucune guilde pour le moment. Crée la première ci-dessous !</p>';
   const medals=["🥇","🥈","🥉"];
-  return '<div class="guildlb">'+rows.slice(0,30).map((g,i)=>
-    '<div class="lbrow'+(g.mine||g.name===S().guild?' me':"")+'" data-act="guild-open" data-name="'+esc(g.name)+'" '
+  return '<div class="guildlb">'+rows.slice(0,30).map((g,i)=>{
+    const mine=g.mine||g.name===S().guild;
+    const meta="🏆 "+fmt(g.victories||0)+" victoires · 🏅 "+fmt(g.honors||0)+" honneurs · "
+      +fmt(g.members||0)+" membre"+((g.members||0)>1?"s":"")
+      +(g.membersOnline?" · "+fmt(g.membersOnline)+" en ligne":"")
+      +(g.leaderName||g.leader?" · chef : "+esc(g.leaderName||g.leader):"");
+    return '<div class="guildlb-row'+(mine?' me':"")+'" data-act="guild-open" data-name="'+esc(g.name)+'" '
     +'role="button" tabindex="0" title="Voir le profil de la guilde">'
-    +'<span class="rank">'+(medals[i]||(i+1))+'</span>'
-    +guildMotifHTML(g,"xs")
-    +'<div class="grow"><div><b>'+esc(g.name)+'</b>'
-    +(g.mine||g.name===S().guild?' <span class="chip gold">Ta guilde</span>':"")
-    +' <span class="chip">'+esc(g.joinModeIcon||"")+" "+esc(g.joinModeLabel||"")+'</span></div>'
-    +'<div class="small muted">🏆 '+fmt(g.victories||0)+' victoires · 🏅 '+fmt(g.honors||0)+' honneurs · '
-    +fmt(g.members||0)+' membre'+((g.members||0)>1?"s":"")
-    +(g.membersOnline?' · '+fmt(g.membersOnline)+' en ligne':"")
-    +(g.leaderName||g.leader?' · chef : '+esc(g.leaderName||g.leader):"")+'</div>'
+    +'<span class="guildlb-rank">'+(medals[i]||(i+1))+'</span>'
+    +guildMotifHTML(g,"sm")
+    +'<div class="guildlb-main"><div class="guildlb-title"><span class="guildlb-name">'+esc(g.name)+'</span>'
+    +(mine?'<span class="guildlb-badge gold">Ta guilde</span>':"")
+    +'<span class="guildlb-badge">'+esc(g.joinModeIcon||"")+" "+esc(g.joinModeLabel||"")+'</span></div>'
+    +'<div class="guildlb-meta">'+meta+'</div>'
     +((g.badges&&g.badges.length)
       ?'<div class="guildbadges">'+g.badges.map(b=>'<span class="chip">'+esc(b)+'</span>').join("")+'</div>':"")
     +'</div>'
-    +'<div class="val"><b>⚔️ '+fmt(g.weeklyWarPoints||0)+'</b>'
-    +'<div class="small muted">pts de guerre · '+fmt(g.warPoints||0)+' au total</div></div>'
-    +'</div>').join("")+'</div>';
+    +'<div class="guildlb-points"><b>⚔️ '+fmt(g.weeklyWarPoints||0)+'</b>'
+    +'<span>pts de guerre<br>'+fmt(g.warPoints||0)+' au total</span></div>'
+    +'</div>';
+  }).join("")+'</div>';
 }
 function leaderboardTabHTML(){
   const m=M();
   const bySeason=m.leaderboard.slice().sort((a,b)=>(b.season||0)-(a.season||0));
   const byScore=m.leaderboard.slice().sort((a,b)=>(b.score||0)-(a.score||0));
-  return '<div class="panel"><h2>⚔️ Classement des guildes</h2>'
-    +'<p class="small faint">Classées par points de guerre de la semaine. Chaque dimanche soir, la première gagne 1 honneur 🏅. Touche une guilde pour voir son profil.</p>'
-    +guildBoardHTML()+'</div>'
-    +'<div class="cols2">'
+  return '<div class="cols2">'
     +'<div class="panel" style="margin:0"><h2>🏆 Classement de la saison</h2>'
     +(m.season.endsAt?'<p class="small muted">Fin : '+esc(fmtDate(m.season.endsAt))+'</p>':"")
     +'<p class="small faint">Touche un nom pour voir le profil du joueur.</p>'
@@ -3280,10 +3313,10 @@ function leaderboardTabHTML(){
 function renderArena(){
   if(!me)return;
   const s=S();
-  const tabs=[["pvp","PvP"],["trades","Échanges"],["guilds","Guildes"],["lb","Classement"]];
+  const tabs=[["pvp","PvP"],["trades","Échanges"],["lb","Classement"]];
   if(!tabs.some(t=>t[0]===arena.tab))arena.tab="pvp";
   const pending=pendingOffersCount();
-  let h='<div class="hero"><h1>⚔️ Arène</h1><p>Combats PvP, échanges, guildes et classement entre vrais joueurs.</p>'
+  let h='<div class="hero"><h1>⚔️ Arène</h1><p>Combats PvP, échanges et classement entre vrais joueurs.</p>'
     +'<div class="chiprow"><span class="chip">🏆 Duels : '+fmt(s.duelsWon)+" V · "+fmt(s.duelsLost)+' D</span>'
     +'<span class="chip">🔁 Échanges : '+fmt(s.trades)+'</span>'
     +(s.guild?'<span class="chip gold">'+esc(guildMotifOf(myGuildInfo()||{}).icon||"🛡️")+" "+esc(s.guild)+'</span>':"")
@@ -3291,16 +3324,29 @@ function renderArena(){
     +'<div class="tabs arenatabs">'
     +tabs.map(([id,label])=>'<button class="tab'+(arena.tab===id?" on":"")+'" data-act="arena-tab" data-tab="'+id+'">'
         +label+(id==="trades"&&pending?' ('+pending+')':"")
-        +(id==="guilds"&&(socialData().guildRequestsIn||[]).length?' ('+(socialData().guildRequestsIn||[]).length+')':"")
         +'</button>').join("")
     +'</div>';
-  if(arena.tab==="guilds")ensureGuildTeamDetails();
   if(arena.tab==="pvp")h+=pvpTabHTML();
   else if(arena.tab==="trades")h+=tradesTabHTML();
-  else if(arena.tab==="guilds")h+=guildsTabHTML();
   else h+=leaderboardTabHTML();
   $("page-arena").innerHTML=h;
-  if(arena.tab==="guilds")scrollChatBottom();
+}
+function renderGuilds(){
+  if(!me)return;
+  const s=S();
+  const mine=myGuildInfo();
+  const pending=(socialData().guildRequestsIn||[]).length;
+  let h='<div class="hero"><h1>🛡️ Guildes</h1><p>Ta guilde, son chat, ses demandes, son équipe de guerre et le classement par points de guerre.</p>'
+    +'<div class="chiprow">'
+    +(s.guild
+      ?'<span class="chip gold">'+esc(guildMotifOf(mine||{}).icon||"🛡️")+" "+esc(s.guild)+'</span>'
+       +(mine&&mine.rank?'<span class="chip">⚔️ #'+fmt(mine.rank)+' en guerre</span>':"")
+       +(mine?'<span class="chip">'+fmt(mine.weeklyWarPoints||0)+' pts de guerre cette semaine</span>':"")
+      :'<span class="chip">Aucune guilde pour le moment</span>')
+    +(pending?'<span class="chip gold">✉️ '+fmt(pending)+' demande'+(pending>1?"s":"")+' à traiter</span>':"")
+    +'</div></div>'
+    +guildsTabHTML();
+  $("page-guilds").innerHTML=h;
 }
 async function sendOffer(){
   const to=(arena.to||"").trim();
@@ -3328,7 +3374,7 @@ async function sendGuildChat(){
   const d=await act("/api/guild/chat",{message},{silent:true});
   if(d){
     if(Array.isArray(d.guildChat)&&social.data)social.data.guildChat=d.guildChat;
-    renderArena();observeLazy($("page-arena"));scrollChatBottom();
+    renderGuilds();observeLazy($("page-guilds"));scrollChatBottom();
     loadSocial(true);
   }else if($("guildChatInput"))$("guildChatInput").value=message;
 }
@@ -3365,7 +3411,7 @@ async function guildAction(action,name,extra){
     await loadSocial(true);
     if(arena.guildProfileName&&$("modalRoot").innerHTML)
       openGuildProfile(arena.guildProfileName);
-    if(currentPage==="arena"){renderArena();observeLazy($("page-arena"));}
+    if(currentPage==="guilds"){renderGuilds();observeLazy($("page-guilds"));scrollChatBottom();}
   }
   return d;
 }
@@ -4036,7 +4082,7 @@ const TUTO=[
   {page:"home",sel:"#page-home .statpanels",icon:"👋",title:"Bienvenue sur Princyx !",
    text:"Voici l’accueil : tes pièces, tes boosters, tes cartes et ton quotidien gratuit à récupérer chaque jour."},
   {page:"home",menu:true,sel:"#menuPanel",icon:"🧭",title:"Le menu",
-   text:"Le bouton Menu en haut à gauche ouvre tout le jeu : Boutique, Collection, Arène, Amis, Quêtes, Pass de saison, Profil et Paramètres. Suis-moi, on visite chaque écran !"},
+   text:"Le bouton Menu en haut à gauche ouvre tout le jeu : Boutique, Collection, Arène, Guildes, Amis, Quêtes, Pass de saison, Profil et Paramètres. Suis-moi, on visite chaque écran !"},
   {page:"shop",sel:"#page-shop .hero",icon:"🏪",title:"La boutique",
    text:"Choisis une extension, le nombre de boosters, puis Acheter ou Acheter & ouvrir. Le week-end : −20 % et chromatiques ×2."},
   {page:"shop",sel:"#bagPanel",icon:"🎒",title:"Ton sac : ouvrir un booster",
@@ -4044,7 +4090,9 @@ const TUTO=[
   {page:"collection",sel:"#page-collection .hero",icon:"📚",title:"Ta collection",
    text:"Toutes tes cartes, ton album par extension et tes souhaits. Tu peux aussi vendre tes doublons par rareté ou carte par carte."},
   {page:"arena",sel:"#page-arena .hero",icon:"⚔️",title:"L’arène",
-   text:"PvP contre un bot ou un joueur, échanges carte contre carte, guildes avec chat et classements. Choisis tes 3 meilleures cartes pour combattre !"},
+   text:"PvP contre un bot ou un joueur, échanges carte contre carte et classement des joueurs. Choisis tes 3 meilleures cartes pour combattre !"},
+  {page:"guilds",sel:"#page-guilds .hero",icon:"🛡️",title:"Les guildes",
+   text:"Ta guilde, son motif, son chat, les demandes de membres, l’équipe de guerre et le classement des guildes par points de guerre."},
   {page:"friends",sel:"#page-friends .hero",icon:"🤝",title:"Tes amis",
    text:"Ajoute des amis, vois qui est connecté, et défie-les ou propose-leur un échange depuis leur profil."},
   {page:"quests",sel:"#page-quests .hero",icon:"🎯",title:"Quêtes et succès",
@@ -4146,8 +4194,7 @@ document.addEventListener("click",async e=>{
     case "arena-tab":
       arena.tab=el.dataset.tab;renderArena();observeLazy($("page-arena"));
       if(arena.tab==="trades"){loadOffers();loadSocial();if(arena.to)ensureMyCards();}
-      if(arena.tab==="guilds")loadSocial();
-      if(arena.tab==="pvp")loadSocial();
+      if(arena.tab==="pvp"||arena.tab==="lb")loadSocial();
       break;
     case "trade-select":selectTradePlayer(el.dataset.username);break;
     case "trade-with":
