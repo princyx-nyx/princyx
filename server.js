@@ -239,6 +239,15 @@ const TITLES = [
   { id: 'heros-saison', label: 'Héros de la saison', icon: '💫', category: 'Saison', target: 500, unit: 'pts de saison', condition: 'Atteindre 500 points dans une saison', metric: s => s.season || 0 },
   { id: 'souverain-saison', label: 'Souverain de la saison', icon: '👑', category: 'Saison', target: 1500, unit: 'pts de saison', condition: 'Atteindre 1 500 points dans une saison', metric: s => s.season || 0 },
   { id: 'legende-saison', label: 'Légende de la saison', icon: '🌠', category: 'Saison', target: 5000, unit: 'pts de saison', condition: 'Atteindre 5 000 points dans une saison', metric: s => s.season || 0 },
+  { id: 'pass-etincelle', label: 'Étincelle', icon: '✨', category: 'Pass Feu', target: null, unit: '', condition: 'Pass de saison Feu premium, niveau 5', passOnly: true, metric: () => 0 },
+  { id: 'pass-flamme-naissante', label: 'Flamme naissante', icon: '🔥', category: 'Pass Feu', target: null, unit: '', condition: 'Pass de saison Feu premium, niveau 10', passOnly: true, metric: () => 0 },
+  { id: 'pass-dresseur-feu', label: 'Dresseur de feu', icon: '🧯', category: 'Pass Feu', target: null, unit: '', condition: 'Pass de saison Feu premium, niveau 15', passOnly: true, metric: () => 0 },
+  { id: 'pass-brasier', label: 'Brasier', icon: '🌋', category: 'Pass Feu', target: null, unit: '', condition: 'Pass de saison Feu premium, niveau 20', passOnly: true, metric: () => 0 },
+  { id: 'pass-seigneur-flammes', label: 'Seigneur des flammes', icon: '👑', category: 'Pass Feu', target: null, unit: '', condition: 'Pass de saison Feu premium, niveau 25', passOnly: true, metric: () => 0 },
+  { id: 'pass-coeur-volcanique', label: 'Cœur volcanique', icon: '❤️‍🔥', category: 'Pass Feu', target: null, unit: '', condition: 'Pass de saison Feu premium, niveau 30', passOnly: true, metric: () => 0 },
+  { id: 'pass-phenix', label: 'Phénix', icon: '🦅', category: 'Pass Feu', target: null, unit: '', condition: 'Pass de saison Feu premium, niveau 35', passOnly: true, metric: () => 0 },
+  { id: 'pass-maitre-brasier', label: 'Maître du brasier', icon: '🐲', category: 'Pass Feu', target: null, unit: '', condition: 'Pass de saison Feu premium, niveau 40', passOnly: true, metric: () => 0 },
+  { id: 'pass-legende-ardente', label: 'Légende ardente', icon: '☀️', category: 'Pass Feu', target: null, unit: '', condition: 'Pass de saison Feu premium, niveau 45', passOnly: true, metric: () => 0 },
   { id: 'admin', label: 'Admin', icon: '🛠️', category: 'Réservé', target: null, unit: '', condition: 'Titre réservé, attribuable uniquement depuis le panneau ADM', adminOnly: true, metric: () => 0 }
 ];
 const titleById = id => TITLES.find(t => t.id === String(id || '')) || null;
@@ -247,7 +256,7 @@ function refreshTitleUnlocks(s) {
   const valid = new Set(TITLES.filter(t => !t.adminOnly).map(t => t.id));
   s.unlockedTitles = [...new Set(s.unlockedTitles.filter(id => valid.has(id)))];
   for (const t of TITLES) {
-    if (t.adminOnly) continue;
+    if (t.adminOnly || t.passOnly) continue;
     if ((t.metric(s) || 0) >= t.target && !s.unlockedTitles.includes(t.id)) s.unlockedTitles.push(t.id);
   }
   if (!s.unlockedTitles.includes('debutant')) s.unlockedTitles.push('debutant');
@@ -265,14 +274,231 @@ function titleView(s) {
   return TITLES.map(t => ({
     id: t.id, label: t.label, icon: t.icon, category: t.category,
     condition: t.condition, target: t.target, unit: t.unit,
-    progress: t.adminOnly ? null : Math.min(t.target, t.metric(s) || 0),
-    current: t.adminOnly ? null : (t.metric(s) || 0),
+    progress: (t.adminOnly || t.passOnly) ? null : Math.min(t.target, t.metric(s) || 0),
+    current: (t.adminOnly || t.passOnly) ? null : (t.metric(s) || 0),
     unlocked: !t.adminOnly && s.unlockedTitles.includes(t.id),
-    adminOnly: !!t.adminOnly,
+    adminOnly: !!t.adminOnly, passOnly: !!t.passOnly,
     selected: s.title === t.id
   }));
 }
 const typeOfDay = () => TYPES[new Date().getDate() % TYPES.length];
+
+/* ---------- Pass de saison Feu ----------
+   50 niveaux, 1 niveau = 100 points, chaque quête de pass réclamée = 100
+   points. 15 quêtes au lancement (5 faciles, 5 moyennes, 5 difficiles),
+   puis 20 nouvelles chaque dimanche à 9 h (Europe/Paris). Premier pass
+   temporaire du 20 au 31 décembre 2026, ensuite du 1er à la fin de chaque
+   mois. Premium : 50 000 pièces, une fois par saison. Voie gratuite :
+   pièces 100-400 (+ pack Méga-Évolution Énergie tous les 5 niveaux).
+   Voie premium : Salamèche AR au niveau 1, titres feu, pièces 100-400,
+   boosters des extensions rares (<70 cartes, hors Énergie) normalement
+   non obtenables, pack Énergie tous les 5 niveaux en plus, et au niveau
+   50 la Dracaufeu la plus rare du catalogue (Hyper rare). */
+const PASS_PRICE = 50000, PASS_LEVELS = 50, PASS_POINTS_PER_LEVEL = 100, PASS_QUEST_POINTS = 100;
+const PASS_FIRST_CARD_ID = 'sv03.5-168'; /* Salamèche Illustration rare, extension 151 */
+const PASS_FINAL_CARD_ID = 'sv03-228'; /* Dracaufeu-ex Hyper rare, Flammes Obsidiennes */
+const PASS_RARE_BOOSTERS = ['basep', 'dc1', 'xy0', 'dpp', 'base3', 'base2', 'neo3', 'sm115'];
+const PASS_TITLES_BY_LEVEL = { 5: 'pass-etincelle', 10: 'pass-flamme-naissante', 15: 'pass-dresseur-feu', 20: 'pass-brasier', 25: 'pass-seigneur-flammes', 30: 'pass-coeur-volcanique', 35: 'pass-phenix', 40: 'pass-maitre-brasier', 45: 'pass-legende-ardente' };
+const MONTHS_FR = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+function parisParts(date) {
+  const parts = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(date);
+  const o = {}; for (const x of parts) o[x.type] = +x.value;
+  return o;
+}
+function parisToUtc(y, m, d, h = 0) {
+  let guess = Date.UTC(y, m - 1, d, h);
+  for (let i = 0; i < 3; i++) {
+    const p = parisParts(new Date(guess));
+    const seen = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+    const want = Date.UTC(y, m - 1, d, h);
+    if (seen === want) break;
+    guess += want - seen;
+  }
+  return guess;
+}
+function passSeason(now = new Date()) {
+  const firstStart = parisToUtc(2026, 12, 20), firstEnd = parisToUtc(2027, 1, 1);
+  if (now.getTime() < firstEnd) {
+    return { id: '2026-12-feu', name: 'Pass Feu — décembre 2026', temporary: true,
+      startAt: firstStart, endAt: firstEnd, startLocal: [2026, 12, 20], endLocal: [2027, 1, 1] };
+  }
+  const p = parisParts(now);
+  const ny = p.month === 12 ? p.year + 1 : p.year, nm = p.month === 12 ? 1 : p.month + 1;
+  return { id: `${p.year}-${String(p.month).padStart(2, '0')}-feu`,
+    name: `Pass Feu — ${MONTHS_FR[p.month - 1]} ${p.year}`, temporary: false,
+    startAt: parisToUtc(p.year, p.month, 1), endAt: parisToUtc(ny, nm, 1),
+    startLocal: [p.year, p.month, 1], endLocal: [ny, nm, 1] };
+}
+const passQuest = (id, difficulty, label, target, metric) => ({ id, difficulty, label, target, metric, points: PASS_QUEST_POINTS });
+function passInitialQuests() {
+  return [
+    passQuest('initial-e1', 'Facile', 'Ouvre 1 booster', 1, 'open'),
+    passQuest('initial-e2', 'Facile', 'Récupère ton quotidien', 1, 'daily'),
+    passQuest('initial-e3', 'Facile', 'Achète 1 booster', 1, 'buy'),
+    passQuest('initial-e4', 'Facile', 'Fais la pioche mystère', 1, 'draw'),
+    passQuest('initial-e5', 'Facile', 'Vends 1 doublon', 1, 'sell'),
+    passQuest('initial-m1', 'Moyenne', 'Ouvre 5 boosters', 5, 'open'),
+    passQuest('initial-m2', 'Moyenne', 'Gagne 2 duels', 2, 'duel'),
+    passQuest('initial-m3', 'Moyenne', 'Obtiens 10 nouvelles cartes', 10, 'new'),
+    passQuest('initial-m4', 'Moyenne', 'Vends 10 doublons', 10, 'sell'),
+    passQuest('initial-m5', 'Moyenne', 'Fais 1 échange avec un joueur', 1, 'trade'),
+    passQuest('initial-h1', 'Difficile', 'Ouvre 15 boosters', 15, 'open'),
+    passQuest('initial-h2', 'Difficile', 'Gagne 5 duels', 5, 'duel'),
+    passQuest('initial-h3', 'Difficile', 'Obtiens 30 nouvelles cartes', 30, 'new'),
+    passQuest('initial-h4', 'Difficile', 'Tire 3 cartes ex / Double rare ou mieux', 3, 'ex'),
+    passQuest('initial-h5', 'Difficile', 'Achète 10 boosters', 10, 'buy')
+  ];
+}
+function passWeeklyQuests(batch) {
+  const n = batch; /* 1, 2, 3… : objectifs qui montent doucement */
+  const q = (i, difficulty, label, target, metric) => passQuest(`sunday${n}-${i}`, difficulty, label, target, metric);
+  return [
+    q(1, 'Facile', `Ouvre ${2 + n} boosters`, 2 + n, 'open'),
+    q(2, 'Facile', 'Récupère ton quotidien', 1, 'daily'),
+    q(3, 'Facile', `Achète ${1 + n} boosters`, 1 + n, 'buy'),
+    q(4, 'Facile', 'Fais la pioche mystère', 1, 'draw'),
+    q(5, 'Facile', `Vends ${2 + n} doublons`, 2 + n, 'sell'),
+    q(6, 'Facile', `Obtiens ${4 + n} nouvelles cartes`, 4 + n, 'new'),
+    q(7, 'Facile', 'Joue 1 duel (bot ou online)', 1, 'duelPlay'),
+    q(8, 'Facile', 'Tire 3 cartes du type du jour', 3, 'type'),
+    q(9, 'Moyenne', `Ouvre ${5 + n} boosters`, 5 + n, 'open'),
+    q(10, 'Moyenne', `Achète ${4 + n} boosters`, 4 + n, 'buy'),
+    q(11, 'Moyenne', `Obtiens ${10 + 2 * n} nouvelles cartes`, 10 + 2 * n, 'new'),
+    q(12, 'Moyenne', `Vends ${8 + 2 * n} doublons`, 8 + 2 * n, 'sell'),
+    q(13, 'Moyenne', 'Gagne 2 duels', 2, 'duel'),
+    q(14, 'Moyenne', 'Tire 3 cartes Holo ou mieux', 3, 'holo'),
+    q(15, 'Moyenne', 'Fais 1 échange avec un joueur', 1, 'trade'),
+    q(16, 'Difficile', `Ouvre ${12 + 3 * n} boosters`, 12 + 3 * n, 'open'),
+    q(17, 'Difficile', `Obtiens ${25 + 5 * n} nouvelles cartes`, 25 + 5 * n, 'new'),
+    q(18, 'Difficile', 'Gagne 5 duels', 5, 'duel'),
+    q(19, 'Difficile', 'Tire 3 cartes ex / Double rare ou mieux', 3, 'ex'),
+    q(20, 'Difficile', `Achète ${10 + 2 * n} boosters`, 10 + 2 * n, 'buy')
+  ];
+}
+function passBatches(season) {
+  const batches = [{ id: 'initial', availableAt: season.startAt, quests: passInitialQuests() }];
+  let [y, m, d] = season.startLocal;
+  const endUtcDay = Date.UTC(season.endLocal[0], season.endLocal[1] - 1, season.endLocal[2]);
+  let batch = 0;
+  for (let day = Date.UTC(y, m - 1, d) + 86400000; day < endUtcDay; day += 86400000) {
+    const dt = new Date(day);
+    if (dt.getUTCDay() !== 0) continue; /* dimanche, heure de Paris */
+    const availableAt = parisToUtc(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate(), 9);
+    if (availableAt >= season.endAt) continue;
+    batch++;
+    batches.push({ id: 'sunday' + batch, availableAt, quests: passWeeklyQuests(batch) });
+  }
+  return batches;
+}
+function passAvailableQuests(season, now = Date.now()) {
+  return passBatches(season).filter(b => b.availableAt <= now).flatMap(b => b.quests.map(q => ({ ...q, batch: b.id, availableAt: b.availableAt })));
+}
+function newPassState(season) {
+  return { seasonId: season.id, points: 0, premium: false, claimedFree: [], claimedPremium: [], questProgress: {}, claimedQuests: [] };
+}
+function ensurePass(s, now = new Date()) {
+  const season = passSeason(now);
+  if (!s.pass || typeof s.pass !== 'object' || s.pass.seasonId !== season.id) s.pass = newPassState(season);
+  const p = s.pass;
+  if (!Number.isFinite(p.points) || p.points < 0) p.points = 0;
+  p.premium = p.premium === true;
+  for (const k of ['claimedFree', 'claimedPremium', 'claimedQuests']) if (!Array.isArray(p[k])) p[k] = [];
+  p.claimedFree = [...new Set(p.claimedFree.filter(x => Number.isInteger(x) && x >= 1 && x <= PASS_LEVELS))];
+  p.claimedPremium = [...new Set(p.claimedPremium.filter(x => Number.isInteger(x) && x >= 1 && x <= PASS_LEVELS))];
+  p.claimedQuests = [...new Set(p.claimedQuests.filter(x => typeof x === 'string'))];
+  if (!p.questProgress || typeof p.questProgress !== 'object' || Array.isArray(p.questProgress)) p.questProgress = {};
+  return { season, pass: p };
+}
+const passLevel = points => Math.min(PASS_LEVELS, Math.floor((points || 0) / PASS_POINTS_PER_LEVEL));
+function passReward(level, track) {
+  const energyPack = level % 5 === 0 ? [{ setId: 'mee', qty: 1 }] : [];
+  if (track === 'free') {
+    const coins = level === PASS_LEVELS ? 400 : 100 + ((level - 1) % 7) * 50;
+    return { coins, packs: energyPack, cardId: null, titleId: null };
+  }
+  if (level === 1) return { coins: 0, packs: [], cardId: PASS_FIRST_CARD_ID, titleId: null };
+  if (level === PASS_LEVELS) return { coins: 0, packs: energyPack, cardId: PASS_FINAL_CARD_ID, titleId: null };
+  if (PASS_TITLES_BY_LEVEL[level]) return { coins: 0, packs: energyPack, cardId: null, titleId: PASS_TITLES_BY_LEVEL[level] };
+  if (level % 5 === 2 || level % 5 === 4) {
+    const idx = Math.floor((level - 2) / 5) * 2 + (level % 5 === 4 ? 1 : 0);
+    return { coins: 0, packs: [{ setId: PASS_RARE_BOOSTERS[idx % PASS_RARE_BOOSTERS.length], qty: 1 }], cardId: null, titleId: null };
+  }
+  if (level % 5 === 3) return { coins: 200 + Math.floor(level / 10) * 50, packs: [], cardId: null, titleId: null };
+  /* niveaux 6, 11, 16… 46 : gros paquet de pièces, booster rare un sur deux */
+  if ((level - 6) / 5 % 2 === 0) return { coins: 300 + Math.floor(level / 10) * 25, packs: [], cardId: null, titleId: null };
+  const idx = 3 + Math.floor((level - 11) / 10);
+  return { coins: 0, packs: [{ setId: PASS_RARE_BOOSTERS[idx % PASS_RARE_BOOSTERS.length], qty: 1 }], cardId: null, titleId: null };
+}
+function passRewardLabel(r) {
+  const bits = [];
+  if (r.cardId) { const c = byId.get(r.cardId); bits.push(`🃏 ${c ? c.name : r.cardId}${c ? ` (${c.rarity}, ${c.setName})` : ''}`); }
+  if (r.titleId) { const t = titleById(r.titleId); bits.push(`🏷️ Titre ${t ? t.icon + ' ' + t.label : r.titleId}`); }
+  for (const pk of r.packs || []) bits.push(`🎒 Booster ${SETS.find(x => x.id === pk.setId)?.name || pk.setId}${pk.qty > 1 ? ' ×' + pk.qty : ''}`);
+  if (r.coins) bits.push(`🪙 ${r.coins} pièces`);
+  return bits.join(' + ') || 'Récompense';
+}
+function passRewardView(s, level, track) {
+  const { pass } = ensurePass(s);
+  const r = passReward(level, track);
+  const claimed = (track === 'free' ? pass.claimedFree : pass.claimedPremium).includes(level);
+  const reached = pass.points >= level * PASS_POINTS_PER_LEVEL;
+  const locked = track === 'premium' && !pass.premium;
+  return {
+    ...r, label: passRewardLabel(r),
+    card: r.cardId ? publicCard(byId.get(r.cardId)) : null,
+    title: r.titleId ? (() => { const t = titleById(r.titleId); return t ? { id: t.id, label: t.label, icon: t.icon } : null; })() : null,
+    packDetails: (r.packs || []).map(pk => ({ ...pk, setName: SETS.find(x => x.id === pk.setId)?.name || pk.setId })),
+    claimed, reached, locked, claimable: reached && !claimed && !locked
+  };
+}
+function passView(s, now = new Date()) {
+  const { season, pass } = ensurePass(s, now);
+  const batches = passBatches(season);
+  const available = passAvailableQuests(season, now.getTime());
+  const nextBatch = batches.find(b => b.availableAt > now.getTime()) || null;
+  const level = passLevel(pass.points);
+  return {
+    season: { id: season.id, name: season.name, temporary: season.temporary, startAt: season.startAt, endAt: season.endAt },
+    price: PASS_PRICE, premium: pass.premium, points: pass.points, level,
+    pointsInLevel: level >= PASS_LEVELS ? PASS_POINTS_PER_LEVEL : pass.points % PASS_POINTS_PER_LEVEL,
+    pointsPerLevel: PASS_POINTS_PER_LEVEL, maxLevel: PASS_LEVELS,
+    nextBatchAt: nextBatch ? nextBatch.availableAt : null,
+    quests: available.map(q => {
+      const progress = Math.min(q.target, pass.questProgress[q.id] || 0);
+      const claimed = pass.claimedQuests.includes(q.id);
+      return { ...q, progress, claimed, done: progress >= q.target, claimable: progress >= q.target && !claimed };
+    }),
+    levels: Array.from({ length: PASS_LEVELS }, (_, i) => ({
+      level: i + 1, pointsRequired: (i + 1) * PASS_POINTS_PER_LEVEL,
+      free: passRewardView(s, i + 1, 'free'), premium: passRewardView(s, i + 1, 'premium')
+    }))
+  };
+}
+function passProgress(p, metric, amount, events) {
+  if (!amount) return;
+  const { season, pass } = ensurePass(p.state);
+  for (const q of passAvailableQuests(season)) {
+    if (q.metric !== metric || pass.claimedQuests.includes(q.id)) continue;
+    const before = pass.questProgress[q.id] || 0;
+    if (before >= q.target) continue;
+    pass.questProgress[q.id] = Math.min(q.target, before + amount);
+    if (pass.questProgress[q.id] >= q.target && events)
+      events.push(`🔥 Quête de pass terminée : ${q.label} — réclame tes +${PASS_QUEST_POINTS} points dans le Pass de saison !`);
+  }
+}
+function grantPassReward(p, level, track, events) {
+  const s = p.state;
+  const { pass } = ensurePass(s);
+  const r = passReward(level, track);
+  if (r.coins) s.coins += r.coins;
+  for (const pk of r.packs || []) s.packs[pk.setId] = (s.packs[pk.setId] || 0) + pk.qty;
+  if (r.cardId && byId.has(r.cardId)) addCards(p, [byId.get(r.cardId)], events);
+  if (r.titleId) {
+    if (!Array.isArray(s.unlockedTitles)) s.unlockedTitles = [];
+    if (!s.unlockedTitles.includes(r.titleId)) s.unlockedTitles.push(r.titleId);
+  }
+  return passRewardLabel(r);
+}
 
 /* ---------- État joueur + migration douce ---------- */
 function newState() {
@@ -282,7 +508,7 @@ function newState() {
     pity: 0, displayName: '', avatar: 'pikachu', title: 'debutant', unlockedTitles: ['none', 'debutant'], friends: [], lastSeen: 0, lastPvp: 0, tutorialRewardClaimed: false,
     duelsWon: 0, duelsLost: 0, trades: 0, draws: 0, questsDone: 0,
     quests: { date: dayKey(), week: weekKey(), progress: {}, weeklyProgress: 0, claimed: [] },
-    achievements: [], albumRewards: {}, bestPull: null, pulls: [],
+    achievements: [], albumRewards: {}, bestPull: null, pulls: [], pass: null,
     stats: { bestRank: 0, wishesGranted: 0 }
   };
 }
@@ -314,6 +540,7 @@ function migrate(p) {
   if (!Number.isFinite(s.duelsWon)) s.duelsWon = 0;
   if (!Number.isFinite(s.season)) s.season = 0;
   refreshTitleUnlocks(s);
+  ensurePass(s); /* nouveau pass à chaque saison, progression de l'ancienne effacée */
   // Nouvelle saison mensuelle : les points repartent à zéro (titres déjà gagnés conservés).
   if (s.seasonKey !== monthKey()) { s.seasonKey = monthKey(); s.season = 0; }
   // Quêtes du jour / de la semaine.
@@ -464,7 +691,7 @@ async function meta(p) {
     discountPct: (isWeekend() ? 20 : 0) + (s.discount || 0),
     priceNormal: priceFor(s, false), priceTyped: priceFor(s, true),
     counts: { distinct: distinct(s), total: totalCards(s), packs: Object.values(s.packs).reduce((a, n) => a + n, 0) },
-    albumRewards: s.albumRewards, topPulls, leaderboard, guilds: guildBoard, guildLeaderboard: guildBoard, avatars: AVATARS, titles: titleView(s), title: titleSummary(s),
+    albumRewards: s.albumRewards, topPulls, leaderboard, guilds: guildBoard, guildLeaderboard: guildBoard, avatars: AVATARS, titles: titleView(s), title: titleSummary(s), pass: passView(s),
     team: s.team || [], guildTeam: s.guildTeam || []
   };
 }
@@ -474,6 +701,7 @@ async function publicState(p, extra = {}) { return { username: p.username, state
 function grantPacks(s, n) { if (!n) return; const set = pick(NORMAL_SETS).id; s.packs[set] = (s.packs[set] || 0) + n; }
 function progress(p, metric, amount, events) {
   const s = p.state; if (!amount) return;
+  passProgress(p, metric, amount, events);
   s.quests.progress[metric] = (s.quests.progress[metric] || 0) + amount;
   const w = weeklyQuest();
   if (w.metric === metric) s.quests.weeklyProgress = (s.quests.weeklyProgress || 0) + amount;
@@ -823,7 +1051,7 @@ const server = http.createServer(async (req, res) => {
       if (t.adminOnly) return send(res, 403, { error: 'Le titre Admin est réservé : il ne peut être attribué que depuis le panneau ADM' });
       refreshTitleUnlocks(s);
       if (!s.unlockedTitles.includes(t.id))
-        return send(res, 403, { error: `Titre verrouillé : ${t.condition} (${(t.metric(s) || 0).toLocaleString('fr')} / ${t.target.toLocaleString('fr')} ${t.unit})` });
+        return send(res, 403, { error: t.passOnly ? `Titre verrouillé : ${t.condition}` : `Titre verrouillé : ${t.condition} (${(t.metric(s) || 0).toLocaleString('fr')} / ${t.target.toLocaleString('fr')} ${t.unit})` });
       s.title = t.id;
       return done({ message: t.id === 'none' ? 'Titre retiré : rien ne s’affichera à côté de ton pseudo.' : `Titre ${t.icon} ${t.label} équipé !` });
     }
@@ -904,6 +1132,7 @@ const server = http.createServer(async (req, res) => {
       if (!s.guild) return send(res, 400, { error: 'Rejoins une guilde pour discuter' });
       if (text.length < 1 || text.length > 300) return send(res, 400, { error: 'Message de 1 à 300 caractères' });
       await putOffer({ id: crypto.randomUUID(), from_user: p.username, to_user: s.guild, kind: 'guildchat', payload: { text, displayName: s.displayName || p.username, avatar: s.avatar || 'pikachu', title: titleSummary(s) }, status: 'sent', created_at: new Date().toISOString() });
+      progress(p, 'guildchat', 1, events);
       const offers = await getOffers();
       return done({ message: 'Message envoyé dans le chat de guilde', guildChat: guildChatView(offers, s.guild) });
     }
@@ -940,6 +1169,7 @@ const server = http.createServer(async (req, res) => {
       s.lastPvp = now;
       const reward = win ? { coins: 200, season: 25 } : { coins: 50, season: 5 };
       s.coins += reward.coins; s.season += reward.season;
+      progress(p, 'duelPlay', 1, events);
       if (win) { s.duelsWon = (s.duelsWon || 0) + 1; progress(p, 'duel', 1, events); }
       else s.duelsLost = (s.duelsLost || 0) + 1;
       checkAchievements(p, events);
@@ -1219,6 +1449,44 @@ const server = http.createServer(async (req, res) => {
       s.packs['30th'] = (s.packs['30th'] || 0) + 1;
       return done({ tutorialReward: true, message: '🎉 Tutoriel terminé : +1 booster 30e Anniversaire dans ton sac !' });
     }
+    if (url.pathname === '/api/pass/buy') {
+      const { pass } = ensurePass(s);
+      if (pass.premium) return send(res, 409, { error: 'Tu as déjà le Pass premium de cette saison' });
+      if (s.coins < PASS_PRICE) return send(res, 400, { error: `Pass premium : ${PASS_PRICE.toLocaleString('fr')} pièces (tu en as ${s.coins.toLocaleString('fr')})` });
+      s.coins -= PASS_PRICE; pass.premium = true;
+      return done({ message: '🔥 Pass premium activé ! Toutes les récompenses premium déjà atteintes sont réclamables.' });
+    }
+    if (url.pathname === '/api/pass/claim-quest') {
+      const { season, pass } = ensurePass(s);
+      const q = passAvailableQuests(season).find(x => x.id === String(b.questId || ''));
+      if (!q) return send(res, 404, { error: 'Quête de pass introuvable ou pas encore disponible' });
+      if (pass.claimedQuests.includes(q.id)) return send(res, 409, { error: 'Points déjà réclamés pour cette quête' });
+      if ((pass.questProgress[q.id] || 0) < q.target)
+        return send(res, 400, { error: `Quête pas terminée : ${pass.questProgress[q.id] || 0} / ${q.target}` });
+      pass.claimedQuests.push(q.id);
+      const before = passLevel(pass.points);
+      pass.points += PASS_QUEST_POINTS;
+      const after = passLevel(pass.points);
+      return done({ message: `🔥 +${PASS_QUEST_POINTS} points de pass (${pass.points} au total)${after > before ? ` — niveau ${after} atteint !` : ''}` });
+    }
+    if (url.pathname === '/api/pass/claim') {
+      const { pass } = ensurePass(s);
+      const level = Math.floor(+b.level || 0);
+      const track = b.track === 'premium' ? 'premium' : b.track === 'free' ? 'free' : null;
+      if (!track) return send(res, 400, { error: 'Voie inconnue (free ou premium)' });
+      if (!Number.isInteger(level) || level < 1 || level > PASS_LEVELS)
+        return send(res, 400, { error: `Niveau invalide (1 à ${PASS_LEVELS})` });
+      if (track === 'premium' && !pass.premium)
+        return send(res, 403, { error: `Récompense premium verrouillée : achète le Pass premium (${PASS_PRICE.toLocaleString('fr')} pièces) pour la réclamer` });
+      if (pass.points < level * PASS_POINTS_PER_LEVEL)
+        return send(res, 400, { error: `Niveau ${level} pas encore atteint : ${pass.points} / ${level * PASS_POINTS_PER_LEVEL} points` });
+      const claimedList = track === 'free' ? pass.claimedFree : pass.claimedPremium;
+      if (claimedList.includes(level)) return send(res, 409, { error: 'Récompense déjà réclamée' });
+      claimedList.push(level);
+      const label = grantPassReward(p, level, track, events);
+      checkAchievements(p, events);
+      return done({ message: `🎁 Pass niveau ${level} (${track === 'free' ? 'gratuit' : 'premium'}) : ${label}` });
+    }
     if (url.pathname === '/api/profile') {
       const name = String(b.displayName || '').trim().slice(0, 24);
       if (name.length < 2) return send(res, 400, { error: 'Nom affiché : 2 caractères minimum' });
@@ -1227,7 +1495,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/reset') {
       if (hash(String(b.password || ''), p.salt) !== p.pass_hash) return send(res, 403, { error: 'Mot de passe incorrect' });
-      const keep = { avatar: s.avatar, friends: s.friends, lastSeen: Date.now(), tutorialRewardClaimed: s.tutorialRewardClaimed === true,
+      const keep = { avatar: s.avatar, friends: s.friends, lastSeen: Date.now(), tutorialRewardClaimed: s.tutorialRewardClaimed === true, pass: s.pass,
         ...(s.title === 'admin' ? { title: 'admin', unlockedTitles: ['none', 'debutant'] } : {}) };
       p.state = newState(); p.state.displayName = p.username;
       Object.assign(p.state, keep);
