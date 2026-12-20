@@ -18,6 +18,16 @@ for (const c of CARDS) { byId.set(c.id, c); if (!bySet.has(c.setId)) bySet.set(c
 const COMPLETE_SETS = SETS.filter(x => { const a = bySet.get(x.id) || []; return a.length > 0 && a.every(c => c.image); });
 const COMPLETE_IDS = new Set(COMPLETE_SETS.map(x => x.id));
 SETS.forEach(x => { x.complete = COMPLETE_IDS.has(x.id); x.count = (bySet.get(x.id) || []).length || x.count; });
+/* Logos manquants dans le catalogue mais existants chez TCGdex (vérifiés en
+   réel, FR/EN webp/png). Règne Delta (me06) et Méga-Évolution Énergie (mee)
+   n'ont aucun logo : le client affiche un badge propre. */
+const LOGO_FIX = {
+  '30th': 'https://assets.tcgdex.net/fr/me/30th/logo.png',
+  base1: 'https://assets.tcgdex.net/en/base/base1/logo.webp',
+  basep: 'https://assets.tcgdex.net/en/base/basep/logo.png',
+  dpp: 'https://assets.tcgdex.net/en/dp/dpp/logo.webp'
+};
+SETS.forEach(x => { if (!x.logo && LOGO_FIX[x.id]) x.logo = LOGO_FIX[x.id]; });
 const SB = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
 const localFile = path.join(ROOT, 'data/local-db.json');
@@ -67,6 +77,8 @@ const readToken = t => {
 /* ---------- Règles du jeu (V3) ---------- */
 const TYPES = ['Feu', 'Eau', 'Plante', 'Électrique', 'Psy', 'Combat', 'Obscurité', 'Métal', 'Dragon', 'Fée', 'Incolore'];
 const SELL = [5, 12, 30, 80, 250, 600, 1500, 4000];
+const RARITY_LABELS = ['Commune', 'Peu commune', 'Rare', 'Holo', 'ex / Double rare', 'Ultra / Illustration', 'Spéciale / Chromatique', 'Hyper / Or'];
+const RARITY_ICONS = ['⚪', '🟢', '🔵', '🟣', '🔥', '💎', '🌈', '👑'];
 const SEASON_PTS = [1, 2, 5, 12, 30, 70, 150, 300];
 const PITY_AT = 25;
 const PRICE = 400, PRICE_TYPED = 500;
@@ -76,15 +88,15 @@ const GRADES = [[0, 'Débutant'], [500, 'Collectionneur'], [2000, 'Chasseur de r
    cercle propre sans bouts de carte ni texte. Vérifiées visuellement. */
 const AVATARS = [
   { id: 'bulbizarre', name: 'Bulbizarre', image: 'https://assets.tcgdex.net/fr/sv/sv03.5/001', pos: [0.5, 0.3], zoom: 1.9 },
-  { id: 'dracaufeu', name: 'Dracaufeu', image: 'https://assets.tcgdex.net/fr/bw/bw8/136', pos: [0.48, 0.27], zoom: 1.8 },
-  { id: 'tortank', name: 'Tortank', image: 'https://assets.tcgdex.net/fr/bw/bw8/137', pos: [0.55, 0.26], zoom: 1.8 },
+  { id: 'dracaufeu', name: 'Dracaufeu', image: 'https://assets.tcgdex.net/fr/bw/bw8/136', pos: [0.46, 0.27], zoom: 2.15 },
+  { id: 'tortank', name: 'Tortank', image: 'https://assets.tcgdex.net/fr/bw/bw8/137', pos: [0.6, 0.26], zoom: 2.2 },
   { id: 'pikachu', name: 'Pikachu', image: 'https://assets.tcgdex.net/fr/swsh/swsh7/49', pos: [0.55, 0.29], zoom: 1.9 },
   { id: 'evoli', name: 'Évoli', image: 'https://assets.tcgdex.net/fr/me/me06/114', pos: [0.62, 0.3], zoom: 2 },
   { id: 'ectoplasma', name: 'Ectoplasma', image: 'https://assets.tcgdex.net/fr/swsh/swsh11/066', pos: [0.58, 0.28], zoom: 1.9 },
-  { id: 'ronflex', name: 'Ronflex', image: 'https://assets.tcgdex.net/fr/swsh/swsh6/224', pos: [0.5, 0.34], zoom: 1.9 },
-  { id: 'mewtwo', name: 'Mewtwo', image: 'https://assets.tcgdex.net/fr/swsh/swsh12.5/059', pos: [0.52, 0.3], zoom: 1.8 },
-  { id: 'mew', name: 'Mew', image: 'https://assets.tcgdex.net/fr/swsh/cel25/11', pos: [0.52, 0.32], zoom: 1.9 },
-  { id: 'dracolosse', name: 'Dracolosse', image: 'https://assets.tcgdex.net/fr/swsh/swsh12/131', pos: [0.55, 0.25], zoom: 1.9 }
+  { id: 'ronflex', name: 'Ronflex', image: 'https://assets.tcgdex.net/fr/swsh/swsh6/224', pos: [0.55, 0.285], zoom: 2.05 },
+  { id: 'mewtwo', name: 'Mewtwo', image: 'https://assets.tcgdex.net/fr/swsh/swsh12.5/059', pos: [0.47, 0.29], zoom: 2.1 },
+  { id: 'mew', name: 'Mew', image: 'https://assets.tcgdex.net/fr/swsh/cel25/11', pos: [0.48, 0.28], zoom: 2.1 },
+  { id: 'dracolosse', name: 'Dracolosse', image: 'https://assets.tcgdex.net/fr/swsh/swsh12/131', pos: [0.56, 0.29], zoom: 2.15 }
 ];
 
 function rank(r = '') {
@@ -97,6 +109,18 @@ function rank(r = '') {
   if (r.includes('rare')) return 2;
   if (r.includes('peu')) return 1;
   return 0;
+}
+/* Doublons par rareté : aperçu et vente sélective (garde 1 exemplaire) */
+function sellPreview(s) {
+  const byRank = RARITY_LABELS.map((label, r) => ({ rank: r, label, icon: RARITY_ICONS[r], value: SELL[r], count: 0, gain: 0, distinct: 0 }));
+  let count = 0, gain = 0;
+  for (const [id, n] of Object.entries(s.collection || {})) {
+    if (!(n > 1)) continue;
+    const r = rank(byId.get(id)?.rarity);
+    byRank[r].count += n - 1; byRank[r].gain += SELL[r] * (n - 1); byRank[r].distinct++;
+    count += n - 1; gain += SELL[r] * (n - 1);
+  }
+  return { count, gain, byRank: byRank.filter(x => x.count > 0) };
 }
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const isWeekend = (d = new Date()) => [0, 6].includes(d.getDay());
@@ -305,17 +329,34 @@ async function meta(p) {
   const seasonBoard = leaderboard.slice().sort((a, b) => b.season - a.season);
   const guildMap = {};
   for (const x of players) if (x.state.guild) {
-    if (!guildMap[x.state.guild]) guildMap[x.state.guild] = { name: x.state.guild, members: 0, membersOnline: 0, leader: null, avatar: 'pikachu', online: false, lastSeen: 0 };
+    if (!guildMap[x.state.guild]) guildMap[x.state.guild] = { name: x.state.guild, members: 0, membersOnline: 0, leader: null, leaderName: null, avatar: 'pikachu', online: false, lastSeen: 0, season: 0, score: 0, cards: 0, duelsWon: 0 };
     const g = guildMap[x.state.guild];
     g.members++;
+    g.season += x.state.season || 0;
+    g.score += score(x.state);
+    g.cards += distinct(x.state);
+    g.duelsWon += x.state.duelsWon || 0;
     if (isOnline(x)) g.membersOnline++;
     if (x.state.guildLeader === x.username || !g.leader) {
-      if (x.state.guildLeader === x.username) g.leader = x.username;
+      if (x.state.guildLeader === x.username) { g.leader = x.username; g.leaderName = x.state.displayName || x.username; }
       g.avatar = x.state.avatar || 'pikachu'; g.online = isOnline(x); g.lastSeen = x.state.lastSeen || 0;
       if (x.state.guildLeader === x.username) g._leaderSeen = true;
     }
   }
-  for (const g of Object.values(guildMap)) delete g._leaderSeen;
+  /* Classement des guildes : points de saison des membres, niveau et badges */
+  const guildBoard = Object.values(guildMap).map(g => {
+    delete g._leaderSeen;
+    g.level = 1 + [500, 1500, 3500, 7000, 12000, 20000, 32000, 50000, 75000].filter(t => g.season >= t).length;
+    g.badges = [
+      ...(g.members >= 5 ? ['👥 Guilde active'] : []),
+      ...(g.season >= 5000 ? ['🏆 Saison en feu'] : []),
+      ...(g.duelsWon >= 25 ? ['⚔️ Combattante'] : []),
+      ...(g.cards >= 1000 ? ['📚 Grande collection'] : [])
+    ];
+    g.mine = g.name === (s.guild || null);
+    return g;
+  }).sort((a, b) => (b.season - a.season) || (b.score - a.score) || (b.members - a.members));
+  guildBoard.forEach((g, i) => { g.rank = i + 1; });
   const topPulls = players.filter(x => x.state.bestPull)
     .map(x => ({ username: x.username, displayName: x.state.displayName || x.username, avatar: x.state.avatar || 'pikachu', online: isOnline(x), lastSeen: x.state.lastSeen || 0, card: x.state.bestPull.card, score: x.state.bestPull.score, at: x.state.bestPull.at }))
     .sort((a, b) => b.score - a.score).slice(0, 10);
@@ -329,7 +370,7 @@ async function meta(p) {
     discountPct: (isWeekend() ? 20 : 0) + (s.discount || 0),
     priceNormal: priceFor(s, false), priceTyped: priceFor(s, true),
     counts: { distinct: distinct(s), total: totalCards(s), packs: Object.values(s.packs).reduce((a, n) => a + n, 0) },
-    albumRewards: s.albumRewards, topPulls, leaderboard, guilds: Object.values(guildMap), avatars: AVATARS,
+    albumRewards: s.albumRewards, topPulls, leaderboard, guilds: guildBoard, guildLeaderboard: guildBoard, avatars: AVATARS,
     team: s.team || [], guildTeam: s.guildTeam || []
   };
 }
@@ -814,9 +855,7 @@ const server = http.createServer(async (req, res) => {
       });
     }
     if (url.pathname === '/api/sell-preview') {
-      let gain = 0, count = 0;
-      for (const [id, n] of Object.entries(s.collection)) if (n > 1) { gain += SELL[rank(byId.get(id)?.rarity)] * (n - 1); count += n - 1; }
-      return send(res, 200, { count, gain });
+      return send(res, 200, sellPreview(s));
     }
     if (url.pathname === '/api/daily') {
       const now = Date.now();
@@ -874,12 +913,58 @@ const server = http.createServer(async (req, res) => {
       return done({ cards: five.map(publicCard), chosen: added[0], message: `🔮 Tu as gagné ${chosen.name} !` });
     }
     if (url.pathname === '/api/sell') {
+      /* {ranks:[0,1,2]} = vendre seulement ces raretés ; sans ranks = tout (compat) */
+      let ranks = null;
+      if (b.ranks !== undefined) {
+        if (!Array.isArray(b.ranks) || !b.ranks.length)
+          return send(res, 400, { error: 'Choisis au moins une rareté à vendre' });
+        ranks = new Set();
+        for (const r of b.ranks) {
+          const n = Number(r);
+          if (!Number.isInteger(n) || n < 0 || n > 7)
+            return send(res, 400, { error: 'Rareté invalide' });
+          ranks.add(n);
+        }
+      }
       let gain = 0, count = 0;
-      for (const [id, n] of Object.entries(s.collection)) if (n > 1) { gain += SELL[rank(byId.get(id)?.rarity)] * (n - 1); count += n - 1; s.collection[id] = 1; }
-      if (!count) return send(res, 400, { error: 'Aucun doublon à vendre' });
+      for (const [id, n] of Object.entries(s.collection)) {
+        if (!(n > 1)) continue;
+        const r = rank(byId.get(id)?.rarity);
+        if (ranks && !ranks.has(r)) continue;
+        gain += SELL[r] * (n - 1); count += n - 1; s.collection[id] = 1;
+      }
+      if (!count) return send(res, 400, { error: ranks ? 'Aucun doublon de ces raretés à vendre' : 'Aucun doublon à vendre' });
       s.coins += gain;
       progress(p, 'sell', count, events); checkAchievements(p, events);
-      return done({ message: `${count} doublon(s) vendu(s) : +${gain.toLocaleString('fr')} pièces` });
+      return done({ message: `${count} doublon(s) vendu(s) : +${gain.toLocaleString('fr')} pièces`, sold: { count, gain, ranks: ranks ? [...ranks] : null } });
+    }
+    if (url.pathname === '/api/sell-card') {
+      /* Vente carte par carte : mode one (1 exemplaire, garde ≥1),
+         dupes (tous les doublons, garde 1), all (tout, choix explicite) */
+      const id = String(b.cardId || '');
+      const mode = String(b.mode || 'one');
+      if (!['one', 'dupes', 'all'].includes(mode))
+        return send(res, 400, { error: 'Mode de vente inconnu' });
+      const owned = s.collection[id] || 0;
+      if (!owned || !byId.has(id)) return send(res, 400, { error: 'Tu ne possèdes pas cette carte' });
+      let qty = mode === 'all' ? owned : mode === 'dupes' ? owned - 1 : 1;
+      if (mode !== 'all' && owned < 2)
+        return send(res, 400, { error: 'Tu n’as qu’un exemplaire : choisis « tout vendre » pour le vendre aussi' });
+      if (qty < 1) return send(res, 400, { error: 'Aucun exemplaire à vendre de cette façon' });
+      const card = byId.get(id);
+      const gain = SELL[rank(card.rarity)] * qty;
+      s.collection[id] = owned - qty;
+      if (s.collection[id] <= 0) {
+        delete s.collection[id];
+        s.team = (s.team || []).filter(x => x !== id);
+        s.guildTeam = (s.guildTeam || []).filter(x => !(x.cardId === id && x.owner === p.username));
+      }
+      s.coins += gain;
+      progress(p, 'sell', qty, events); checkAchievements(p, events);
+      return done({
+        message: `${qty} × ${card.name} vendu(s) : +${gain.toLocaleString('fr')} pièces`,
+        sold: { cardId: id, qty, gain, remaining: s.collection[id] || 0 }
+      });
     }
     if (url.pathname === '/api/wishlist') {
       const id = String(b.cardId || '');
