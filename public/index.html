@@ -1188,17 +1188,18 @@ main,footer,#authWrap{position:relative;z-index:1}
   gap:14px;align-items:start;margin:14px 0}
 .home-best-news>.panel{margin:0;min-width:0}
 .home-best-news .best-panel{order:1}
-.home-best-news .news-panel{order:2}
-.news-list{display:flex;flex-direction:column;gap:9px;max-height:430px;overflow-y:auto;
+.home-best-news .news-panel{order:2;padding-top:16px;scroll-margin-top:150px}
+.news-panel h2{line-height:1.35;padding-top:2px}
+.news-list{display:flex;flex-direction:column;gap:9px;max-height:246px;overflow-y:auto;
   overscroll-behavior:contain;scrollbar-gutter:stable;padding-right:3px}
 .news-item{background:rgba(0,0,0,.24);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .news-item.open{border-color:rgba(255,203,5,.55)}
-.news-head{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;
-  color:var(--ink);font:inherit;padding:12px;cursor:pointer;min-width:0}
+.news-head{display:flex;align-items:center;gap:10px;width:100%;height:76px;text-align:left;background:none;border:0;
+  color:var(--ink);font:inherit;padding:10px 12px;cursor:pointer;min-width:0}
 .news-head .nic{font-size:1.35rem;flex:none}
 .news-head .ngrow{flex:1;min-width:0}
-.news-head .nt{display:block;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
-.news-head .ns{display:block;color:var(--muted);font-size:.84rem;line-height:1.35;margin-top:2px;overflow-wrap:anywhere}
+.news-head .nt{display:block;font-weight:900;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.news-head .ns{display:block;color:var(--muted);font-size:.84rem;line-height:1.35;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .news-head .nd{flex:none;color:var(--yellow);font-size:.74rem;font-weight:900;white-space:nowrap}
 .news-head .nchev{flex:none;color:var(--muted);font-weight:900;transition:transform .2s ease}
 .news-item.open .nchev{transform:rotate(180deg)}
@@ -1210,7 +1211,7 @@ main,footer,#authWrap{position:relative;z-index:1}
   .home-best-news{grid-template-columns:minmax(0,1fr)}
   .home-best-news .news-panel{order:1}
   .home-best-news .best-panel{order:2}
-  .news-list{max-height:360px}
+  .news-list{max-height:246px}
 }
 body.view-mobile .home-best-news{grid-template-columns:minmax(0,1fr)}
 body.view-mobile .home-best-news .news-panel{order:1}
