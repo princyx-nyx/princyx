@@ -11,6 +11,13 @@ let SETS = catalog.sets.slice();
 const CARDS = catalog.cards;
 const byId = new Map(), bySet = new Map();
 for (const c of CARDS) { byId.set(c.id, c); if (!bySet.has(c.setId)) bySet.set(c.setId, []); bySet.get(c.setId).push(c); }
+/* Extensions complètes : toutes les cartes ont une image affichable (FR ou EN
+   déjà résolue dans le catalogue). Seules celles-ci sont vendues en boutique,
+   tirées à la pioche et données en récompense. Les autres (promos/kits sans
+   scans) restent connues pour la collection/album des joueurs qui les ont. */
+const COMPLETE_SETS = SETS.filter(x => { const a = bySet.get(x.id) || []; return a.length > 0 && a.every(c => c.image); });
+const COMPLETE_IDS = new Set(COMPLETE_SETS.map(x => x.id));
+SETS.forEach(x => { x.complete = COMPLETE_IDS.has(x.id); x.count = (bySet.get(x.id) || []).length || x.count; });
 const SB = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
 const localFile = path.join(ROOT, 'data/local-db.json');
@@ -64,19 +71,20 @@ const SEASON_PTS = [1, 2, 5, 12, 30, 70, 150, 300];
 const PITY_AT = 25;
 const PRICE = 400, PRICE_TYPED = 500;
 const GRADES = [[0, 'Débutant'], [500, 'Collectionneur'], [2000, 'Chasseur de rares'], [6000, 'Expert TCG'], [15000, 'Maître collectionneur'], [40000, 'Légende Princyx']];
-/* Avatars : images de base TCGdex FR de vraies cartes portant exactement
-   ces noms dans data/catalog.json (vérifiées, image non nulle). */
+/* Avatars : vraies cartes TCGdex FR où le Pokémon est bien centré, recadrées
+   sur l'illustration (pos = centre du Pokémon dans la carte, zoom) pour un
+   cercle propre sans bouts de carte ni texte. Vérifiées visuellement. */
 const AVATARS = [
-  { id: 'bulbizarre', name: 'Bulbizarre', image: 'https://assets.tcgdex.net/fr/sv/sv03.5/166' },
-  { id: 'dracaufeu', name: 'Dracaufeu', image: 'https://assets.tcgdex.net/fr/bw/bw8/136' },
-  { id: 'tortank', name: 'Tortank', image: 'https://assets.tcgdex.net/fr/bw/bw8/137' },
-  { id: 'pikachu', name: 'Pikachu', image: 'https://assets.tcgdex.net/fr/swsh/swsh12.5/160' },
-  { id: 'evoli', name: 'Évoli', image: 'https://assets.tcgdex.net/fr/me/me06/114' },
-  { id: 'ectoplasma', name: 'Ectoplasma', image: 'https://assets.tcgdex.net/fr/swsh/swsh11/066' },
-  { id: 'ronflex', name: 'Ronflex', image: 'https://assets.tcgdex.net/fr/swsh/swsh6/224' },
-  { id: 'mewtwo', name: 'Mewtwo', image: 'https://assets.tcgdex.net/fr/swsh/swsh12.5/059' },
-  { id: 'mew', name: 'Mew', image: 'https://assets.tcgdex.net/fr/swsh/cel25/11' },
-  { id: 'dracolosse', name: 'Dracolosse', image: 'https://assets.tcgdex.net/fr/swsh/swsh12/131' }
+  { id: 'bulbizarre', name: 'Bulbizarre', image: 'https://assets.tcgdex.net/fr/sv/sv03.5/001', pos: [0.5, 0.3], zoom: 1.9 },
+  { id: 'dracaufeu', name: 'Dracaufeu', image: 'https://assets.tcgdex.net/fr/bw/bw8/136', pos: [0.48, 0.27], zoom: 1.8 },
+  { id: 'tortank', name: 'Tortank', image: 'https://assets.tcgdex.net/fr/bw/bw8/137', pos: [0.55, 0.26], zoom: 1.8 },
+  { id: 'pikachu', name: 'Pikachu', image: 'https://assets.tcgdex.net/fr/swsh/swsh7/49', pos: [0.55, 0.29], zoom: 1.9 },
+  { id: 'evoli', name: 'Évoli', image: 'https://assets.tcgdex.net/fr/me/me06/114', pos: [0.62, 0.3], zoom: 2 },
+  { id: 'ectoplasma', name: 'Ectoplasma', image: 'https://assets.tcgdex.net/fr/swsh/swsh11/066', pos: [0.58, 0.28], zoom: 1.9 },
+  { id: 'ronflex', name: 'Ronflex', image: 'https://assets.tcgdex.net/fr/swsh/swsh6/224', pos: [0.5, 0.34], zoom: 1.9 },
+  { id: 'mewtwo', name: 'Mewtwo', image: 'https://assets.tcgdex.net/fr/swsh/swsh12.5/059', pos: [0.52, 0.3], zoom: 1.8 },
+  { id: 'mew', name: 'Mew', image: 'https://assets.tcgdex.net/fr/swsh/cel25/11', pos: [0.52, 0.32], zoom: 1.9 },
+  { id: 'dracolosse', name: 'Dracolosse', image: 'https://assets.tcgdex.net/fr/swsh/swsh12/131', pos: [0.55, 0.25], zoom: 1.9 }
 ];
 
 function rank(r = '') {
@@ -328,7 +336,7 @@ async function meta(p) {
 async function publicState(p, extra = {}) { return { username: p.username, state: p.state, score: score(p.state), meta: await meta(p), ...extra }; }
 
 /* ---------- Progression : quêtes, succès, album ---------- */
-function grantPacks(s, n) { if (!n) return; const set = pick(SETS).id; s.packs[set] = (s.packs[set] || 0) + n; }
+function grantPacks(s, n) { if (!n) return; const set = pick(COMPLETE_SETS).id; s.packs[set] = (s.packs[set] || 0) + n; }
 function progress(p, metric, amount, events) {
   const s = p.state; if (!amount) return;
   s.quests.progress[metric] = (s.quests.progress[metric] || 0) + amount;
@@ -625,7 +633,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { cards: a.slice(0, 300).map(publicCard) });
     }
     if (url.pathname === '/api/showcase') {
-      const setId = url.searchParams.get('set') || SETS[0].id;
+      const setId = url.searchParams.get('set') || COMPLETE_SETS[0].id;
       const cards = (await ensureSet(setId)).slice().sort((a, b) => rank(b.rarity) - rank(a.rarity)).slice(0, 6);
       return send(res, 200, { set: SETS.find(x => x.id === setId) || { id: setId, name: setId }, cards: cards.map(publicCard) });
     }
@@ -794,7 +802,7 @@ const server = http.createServer(async (req, res) => {
       return done({ message, battle: { mode, opponent, win, log, myTeam: myTeam.map(publicCard), oppTeam: oppTeam.map(publicCard), reward } });
     }
     if (url.pathname === '/api/album') {
-      const setId = url.searchParams.get('set') || SETS[0].id;
+      const setId = url.searchParams.get('set') || COMPLETE_SETS[0].id;
       const cards = await ensureSet(setId);
       const ownedDistinct = cards.filter(c => s.collection[c.id] > 0).length;
       return send(res, 200, {
@@ -817,7 +825,7 @@ const server = http.createServer(async (req, res) => {
       s.lastDaily = now;
       const coins = (s.event && s.event.kind === 'coins') ? 350 : 175;
       s.coins += coins;
-      const set = pick(SETS).id, type = typeOfDay();
+      const set = pick(COMPLETE_SETS).id, type = typeOfDay();
       s.packs[set] = (s.packs[set] || 0) + 2;
       s.packs[set + '|' + type] = (s.packs[set + '|' + type] || 0) + 1;
       if (s.streak % 7 === 0) { s.packs[set]++; events.push('🎁 Bonus de série 7 jours : +1 booster !'); }
@@ -828,7 +836,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/buy') {
       const qty = clampQty(b.qty, 100);
       const setId = String(b.setId || '');
-      if (!SETS.some(x => x.id === setId) && !bySet.has(setId)) return send(res, 400, { error: 'Extension inconnue' });
+      if (!COMPLETE_IDS.has(setId)) return send(res, 400, { error: 'Extension non disponible en boutique' });
       let type = b.type ? String(b.type) : null;
       if (type === 'Électrik') type = 'Électrique';
       if (type && !TYPES.includes(type)) return send(res, 400, { error: 'Type inconnu' });
@@ -855,7 +863,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/draw') {
       const now = Date.now();
       if (now - (s.lastDraw || 0) < 12 * 3600e3) return send(res, 400, { error: 'Pioche mystère déjà utilisée, reviens dans moins de 12 h' });
-      const set = pick(SETS).id;
+      const set = pick(COMPLETE_SETS).id;
       const cards = await ensureSet(set);
       const rares = cards.filter(c => rank(c.rarity) >= 2);
       const five = Array.from({ length: 5 }, () => pick(rares.length ? rares : cards));
@@ -1036,7 +1044,7 @@ const server = http.createServer(async (req, res) => {
       if (!process.env.ADMIN_CODE || String(b.code || '') !== process.env.ADMIN_CODE) return send(res, 403, { error: 'Code ADM incorrect' });
       const amount = Math.floor(+b.amount || 0);
       if (b.action === 'coins') s.coins = Math.max(0, s.coins + amount);
-      else if (b.action === 'packs') { const k = String(b.setId || ''); if (!k) return send(res, 400, { error: 'Extension manquante' }); s.packs[k] = Math.max(0, (s.packs[k] || 0) + amount); if (!s.packs[k]) delete s.packs[k]; }
+      else if (b.action === 'packs') { const k = String(b.setId || ''); if (!COMPLETE_IDS.has(k.split('|')[0])) return send(res, 400, { error: 'Extension non disponible' }); s.packs[k] = Math.max(0, (s.packs[k] || 0) + amount); if (!s.packs[k]) delete s.packs[k]; }
       else if (b.action === 'card') { if (!byId.has(b.cardId)) return send(res, 400, { error: 'Carte inconnue' }); addCards(p, Array.from({ length: Math.max(1, Math.min(100, amount || 1)) }, () => byId.get(b.cardId)), events); }
       else if (b.action === 'discount') s.discount = Math.max(0, Math.min(90, amount));
       else if (b.action === 'event') {
@@ -1058,9 +1066,7 @@ const server = http.createServer(async (req, res) => {
     return send(res, e.status || 500, { error: e.message || 'Erreur serveur' });
   }
 });
-fetch('https://api.tcgdex.net/v2/fr/sets').then(r => r.json()).then(a => {
-  const known = new Set(SETS.map(x => x.id));
-  a.forEach(x => { if (!known.has(x.id)) SETS.push({ id: x.id, name: x.name, logo: x.logo || null, count: x.cardCount?.total || null }); });
-}).catch(() => {});
+/* Pas d'ajout des extensions API hors catalogue : ce sont surtout des promos/kits
+   sans scans, retirés de la boutique à la demande de Nyx. */
 if (require.main === module) server.listen(PORT, () => console.log('Princyx en ligne sur', PORT, 'supabase', !!SB));
 module.exports = server;
