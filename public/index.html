@@ -905,18 +905,39 @@ body.boot-lock{overflow:hidden}
 .boot-logo .ball::after{content:"";position:absolute;left:50%;top:50%;width:13px;height:13px;border-radius:50%;
   background:#fff;border:2px solid #141414;transform:translate(-50%,-50%)}
 .boot-logo em{font-style:normal;color:var(--yellow)}
-.boot-fetes{margin:0 0 20px;font-size:1.08rem;font-weight:900;letter-spacing:.04em;color:#ffe9a8;
+.boot-fetes{margin:0;font-size:1.08rem;font-weight:900;letter-spacing:.04em;color:#ffe9a8;
   text-shadow:0 3px 14px rgba(0,0,0,.6)}
-.boot-bar{height:12px;overflow:hidden;border-radius:999px;background:rgba(255,255,255,.22);
-  border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
-.boot-bar i{display:block;width:100%;height:100%;border-radius:inherit;transform:scaleX(0);transform-origin:left center;
-  background:linear-gradient(90deg,#ff5a5a,var(--yellow),#7ee787,#8ecbff);
-  animation:bootFill 5s linear forwards}
-@keyframes bootFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+/* Barre sucre d'orge (demande Nyx 20/12) : rayures rouges et blanches qui
+   grandissent sur 5 s, sans crochet ; un mini Dracaufeu SVG vole au bout
+   de la barre et avance avec elle (ailes qui battent, flamme de queue). */
+.boot-bar-wrap{position:relative;margin:40px 24px 0}
+.boot-bar{height:18px;overflow:hidden;border-radius:999px;
+  background:repeating-linear-gradient(45deg,rgba(255,255,255,.16) 0 10px,rgba(214,40,40,.16) 10px 20px);
+  border:1px solid rgba(255,255,255,.5);box-shadow:inset 0 2px 5px rgba(0,0,0,.4)}
+.boot-bar i{display:block;width:0;height:100%;border-radius:999px;
+  background:repeating-linear-gradient(45deg,#e3350d 0 12px,#fff7ec 12px 24px);
+  background-size:34px 34px;box-shadow:inset 0 3px 4px rgba(255,255,255,.55),inset 0 -4px 6px rgba(140,10,10,.35);
+  animation:bootFill 5s linear forwards,bootCaneStripes .7s linear infinite}
+@keyframes bootFill{from{width:0}to{width:100%}}
+@keyframes bootCaneStripes{from{background-position:0 0}to{background-position:34px 0}}
+.boot-dracaufeu{position:absolute;bottom:8px;left:0;width:62px;height:48px;margin-left:-31px;
+  pointer-events:none;filter:drop-shadow(0 5px 8px rgba(0,0,0,.5));
+  animation:bootDragonFly 5s linear forwards}
+@keyframes bootDragonFly{from{left:0}to{left:100%}}
+.boot-dracaufeu svg{display:block;width:100%;height:100%;overflow:visible;
+  animation:bootDragonBob .9s ease-in-out infinite alternate}
+@keyframes bootDragonBob{from{transform:translateY(2px) rotate(-2deg)}to{transform:translateY(-4px) rotate(2deg)}}
+.boot-dracaufeu .wing{transform-origin:41px 29px;animation:bootWingFlap .42s ease-in-out infinite alternate}
+.boot-dracaufeu .wing-far{transform-origin:45px 27px;animation:bootWingFlap .42s ease-in-out -.21s infinite alternate}
+@keyframes bootWingFlap{from{transform:rotate(16deg)}to{transform:rotate(-24deg)}}
+.boot-dracaufeu .flame{transform-origin:9px 45px;animation:bootFlame .34s ease-in-out infinite alternate}
+@keyframes bootFlame{from{transform:scale(.86) rotate(-5deg)}to{transform:scale(1.14) rotate(6deg)}}
 .boot-text{margin-top:12px;color:#eef2ff;font-size:.95rem;font-weight:750;letter-spacing:.02em;
   text-shadow:0 2px 10px rgba(0,0,0,.65)}
 @media(min-width:760px){#bootSplash{background-position:center,center 32%,center}}
-@media(prefers-reduced-motion:reduce){#bootSplash{transition:none}.boot-snow i{animation:none}.boot-bar i{animation-duration:.01s}}
+@media(prefers-reduced-motion:reduce){#bootSplash{transition:none}.boot-snow i{animation:none}
+  .boot-bar i{animation-duration:.01s,0s}.boot-dracaufeu{animation-duration:.01s}
+  .boot-dracaufeu svg,.boot-dracaufeu .wing,.boot-dracaufeu .wing-far,.boot-dracaufeu .flame{animation:none}}
 
 /* Infos compactes sous le header (capture Nyx 20/12 : vert -> rouge, en petit) */
 .infobar{max-width:48rem;margin:0 auto;padding:0 14px 8px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
@@ -1047,7 +1068,28 @@ main,footer,#authWrap{position:relative;z-index:1}
   <div class="boot-card">
     <div class="boot-logo"><span class="ball" aria-hidden="true"></span><span>Glypho<em>nyx</em></span></div>
     <p class="boot-fetes">Joyeuses fêtes !</p>
-    <div class="boot-bar" aria-hidden="true"><i></i></div>
+    <div class="boot-bar-wrap" aria-hidden="true">
+      <div class="boot-bar"><i></i></div>
+      <div class="boot-dracaufeu"><svg viewBox="0 0 80 60" aria-hidden="true">
+        <path d="M34 40Q18 48 10 45" fill="none" stroke="#f07818" stroke-width="7" stroke-linecap="round"/>
+        <g class="flame"><path d="M10 52Q1 45 5 35Q8 41 11 38Q15 45 10 52Z" fill="#ff7b1c"/><path d="M10 49Q5 44 8 39Q12 44 10 49Z" fill="#ffd83d"/></g>
+        <g class="wing-far"><path d="M45 27Q38 6 24 3Q31 12 28 20Q37 17 41 27Z" fill="#1f7a6d" stroke="#d95f0e" stroke-width="2" stroke-linejoin="round"/></g>
+        <ellipse cx="42" cy="38" rx="15" ry="12" transform="rotate(-14 42 38)" fill="#f07818"/>
+        <ellipse cx="47" cy="41" rx="8.5" ry="8" transform="rotate(-14 47 41)" fill="#ffe3ae"/>
+        <path d="M38 47q-3 7 3 8l6 1q-4-3-4-8Z" fill="#f07818"/>
+        <path d="M41 55l-2 3M46 56l-1 3" stroke="#fff7ec" stroke-width="2" stroke-linecap="round"/>
+        <g class="wing"><path d="M41 29Q30 3 11 4Q20 13 15 23Q27 19 33 32Z" fill="#2a9d8f" stroke="#d95f0e" stroke-width="2.4" stroke-linejoin="round"/><path d="M41 29Q30 14 18 11" fill="none" stroke="#17705f" stroke-width="1.6"/></g>
+        <path d="M50 34q9 1 11 7" fill="none" stroke="#f07818" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M61 41l3 2M60 43l2 3" stroke="#fff7ec" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M52 16Q50 7 44 4Q50 4 55 10Z" fill="#f07818"/>
+        <path d="M59 14Q60 5 55 1Q62 3 64 10Z" fill="#f07818"/>
+        <circle cx="58" cy="22" r="10.5" fill="#f07818"/>
+        <ellipse cx="67" cy="26" rx="7" ry="5" fill="#f58a2e"/>
+        <circle cx="70" cy="24" r="1.2" fill="#7a3405"/>
+        <path d="M63 30q5 2 9-1l-2 4q-4 1-7-3Z" fill="#fff7ec"/>
+        <circle cx="60" cy="20" r="2.2" fill="#17365d"/><circle cx="60.8" cy="19.2" r=".8" fill="#fff"/>
+      </svg></div>
+    </div>
     <div class="boot-text">Chargement…</div>
   </div>
 </div>
