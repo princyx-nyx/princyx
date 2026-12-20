@@ -190,7 +190,7 @@ function newState() {
   return {
     coins: 300, packs: {}, collection: {}, wishlist: [], lastDaily: 0, streak: 0, lastDraw: 0,
     opened: 0, team: [], guildTeam: [], guild: null, season: 0, seasonKey: monthKey(), discount: 0, event: null,
-    pity: 0, displayName: '', avatar: 'pikachu', friends: [], lastSeen: 0, lastPvp: 0,
+    pity: 0, displayName: '', avatar: 'pikachu', friends: [], lastSeen: 0, lastPvp: 0, tutorialRewardClaimed: false,
     duelsWon: 0, duelsLost: 0, trades: 0, draws: 0, questsDone: 0,
     quests: { date: dayKey(), week: weekKey(), progress: {}, weeklyProgress: 0, claimed: [] },
     achievements: [], albumRewards: {}, bestPull: null, pulls: [],
@@ -217,6 +217,7 @@ function migrate(p) {
   s.friends = [...new Set(s.friends.filter(u => typeof u === 'string' && u && u !== p.username))];
   if (!Number.isFinite(s.lastSeen)) s.lastSeen = 0;
   if (!Number.isFinite(s.lastPvp)) s.lastPvp = 0;
+  s.tutorialRewardClaimed = s.tutorialRewardClaimed === true;
   if (!Array.isArray(s.pulls)) s.pulls = [];
   if (!s.albumRewards || typeof s.albumRewards !== 'object') s.albumRewards = {};
   if (!s.packs || typeof s.packs !== 'object') s.packs = {};
@@ -1108,6 +1109,13 @@ const server = http.createServer(async (req, res) => {
       checkAchievements(p, events);
       return done({ offer: o, message: o.payload.result || (b.accept ? 'Accepté' : 'Refusé') });
     }
+    if (url.pathname === '/api/tutorial/complete') {
+      // Récompense de fin de tutoriel : 1 booster 30e Anniversaire, une seule fois par compte.
+      if (s.tutorialRewardClaimed) return done({ tutorialReward: false, message: 'Tutoriel terminé ! La récompense a déjà été reçue sur ce compte.' });
+      s.tutorialRewardClaimed = true;
+      s.packs['30th'] = (s.packs['30th'] || 0) + 1;
+      return done({ tutorialReward: true, message: '🎉 Tutoriel terminé : +1 booster 30e Anniversaire dans ton sac !' });
+    }
     if (url.pathname === '/api/profile') {
       const name = String(b.displayName || '').trim().slice(0, 24);
       if (name.length < 2) return send(res, 400, { error: 'Nom affiché : 2 caractères minimum' });
@@ -1116,7 +1124,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/reset') {
       if (hash(String(b.password || ''), p.salt) !== p.pass_hash) return send(res, 403, { error: 'Mot de passe incorrect' });
-      const keep = { avatar: s.avatar, friends: s.friends, lastSeen: Date.now() };
+      const keep = { avatar: s.avatar, friends: s.friends, lastSeen: Date.now(), tutorialRewardClaimed: s.tutorialRewardClaimed === true };
       p.state = newState(); p.state.displayName = p.username;
       Object.assign(p.state, keep);
       return done({ message: 'Compte réinitialisé, nouvelle partie !' });
