@@ -1181,6 +1181,44 @@ main,footer,#authWrap{position:relative;z-index:1}
   .holiday-gift-lid,.holiday-gift-bow,.holiday-gift-ribbon-v,.holiday-gift-ribbon-h{transition-duration:.01s}
   .holiday-gift-pack{animation:none}
 }
+
+/* Annonces des mises à jour à l'accueil : à côté du plus beau tirage sur
+   ordinateur, au-dessus sur mobile. */
+.home-best-news{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);
+  gap:14px;align-items:start;margin:14px 0}
+.home-best-news>.panel{margin:0;min-width:0}
+.home-best-news .best-panel{order:1}
+.home-best-news .news-panel{order:2}
+.news-list{display:flex;flex-direction:column;gap:9px;max-height:430px;overflow-y:auto;
+  overscroll-behavior:contain;scrollbar-gutter:stable;padding-right:3px}
+.news-item{background:rgba(0,0,0,.24);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.news-item.open{border-color:rgba(255,203,5,.55)}
+.news-head{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;
+  color:var(--ink);font:inherit;padding:12px;cursor:pointer;min-width:0}
+.news-head .nic{font-size:1.35rem;flex:none}
+.news-head .ngrow{flex:1;min-width:0}
+.news-head .nt{display:block;font-weight:900;line-height:1.25;overflow-wrap:anywhere}
+.news-head .ns{display:block;color:var(--muted);font-size:.84rem;line-height:1.35;margin-top:2px;overflow-wrap:anywhere}
+.news-head .nd{flex:none;color:var(--yellow);font-size:.74rem;font-weight:900;white-space:nowrap}
+.news-head .nchev{flex:none;color:var(--muted);font-weight:900;transition:transform .2s ease}
+.news-item.open .nchev{transform:rotate(180deg)}
+.news-details{padding:0 13px 13px 52px;color:var(--muted);line-height:1.5;font-size:.92rem}
+.news-details ul{margin:0;padding-left:17px}
+.news-details li{margin:4px 0}
+.news-hint{color:var(--muted);font-size:.82rem;margin:-3px 0 10px}
+@media(max-width:820px){
+  .home-best-news{grid-template-columns:minmax(0,1fr)}
+  .home-best-news .news-panel{order:1}
+  .home-best-news .best-panel{order:2}
+  .news-list{max-height:360px}
+}
+body.view-mobile .home-best-news{grid-template-columns:minmax(0,1fr)}
+body.view-mobile .home-best-news .news-panel{order:1}
+body.view-mobile .home-best-news .best-panel{order:2}
+body.view-desktop .home-best-news{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
+body.view-desktop .home-best-news .best-panel{order:1}
+body.view-desktop .home-best-news .news-panel{order:2}
+@media(prefers-reduced-motion:reduce){.news-head .nchev{transition:none}}
 </style>
 <link rel="preload" as="image" href="/noel.webp">
 </head>
@@ -2086,6 +2124,61 @@ function questsBlock(list,title){
   if(!list.length)return "";
   return "<h3>"+title+"</h3>"+list.map(questHTML).join("");
 }
+/* Annonces des dernières mises à jour (accueil).
+   Pour ajouter une annonce : copie un bloc ci-dessous en haut de la liste,
+   change id/date/icon/title/summary/details. La plus récente en premier. */
+const ANNOUNCEMENTS=[
+  {id:"chat-global",date:"20/12",icon:"💬",title:"Chat global du jeu",
+   summary:"Discute avec tous les joueurs, en haut à droite.",
+   details:["Bouton chat en haut à droite : appuie pour déplier, croix pour replier.",
+     "Point rouge quand un nouveau message arrive.",
+     "Règles à cocher à l’inscription, anti-spam et modération ADM.",
+     "Les 30 derniers messages sont visibles, envoi immédiat."]},
+  {id:"cadeau-fetes",date:"20/12",icon:"🎁",title:"Cadeau des fêtes",
+   summary:"Un pack McDonald’s offert chaque jour jusqu’au 3 janvier.",
+   details:["À la première connexion de chaque jour de décembre jusqu’au 3 janvier.",
+     "1 pack McDonald’s au hasard offert, ajouté dans ton sac.",
+     "Animation de cadeau qui se déballe avant de révéler le pack.",
+     "Tu peux l’ouvrir tout de suite ou le garder dans ton sac."]},
+  {id:"sans-recharger",date:"20/12",icon:"✨",title:"Mise à jour sans recharger",
+   summary:"Pièces et collection se mettent à jour toutes seules.",
+   details:["Plus besoin de recharger la page après un achat, une ouverture ou une vente.",
+     "Les pièces, le sac et la collection se rafraîchissent automatiquement.",
+     "La flamme de série, le chat et le bouton recharger sont en haut à droite."]},
+  {id:"prix-speciaux",date:"20/12",icon:"🏷️",title:"Prix spéciaux en boutique",
+   summary:"Coffres Étincelants et galeries ont leur prix spécial.",
+   details:["Coffres Étincelants : 20 000 pièces.",
+     "Galeries : 4 500 pièces.",
+     "Les nouvelles extensions sont de retour en boutique, pass d’origine conservé."]},
+  {id:"noel",date:"20/12",icon:"🎄",title:"Glyphonyx fête Noël",
+   summary:"Décorations de Noël partout dans le jeu.",
+   details:["Page de chargement Noël avec barre sucre d’orge et mini Dracaufeu qui vole.",
+     "Guirlande dessinée, sapin, cadeaux, boules et neige fine.",
+     "Fond Pokémon Noël en arrière-plan, sans gêner le jeu."]},
+  {id:"avatars",date:"20/12",icon:"🖼️",title:"20 avatars de profil",
+   summary:"De nouveaux avatars, dont Goinfrex.",
+   details:["M. Mime, Spinda, Sulfura, Électhor et Artikodin ajoutés.",
+     "Zekrom, Reshiram, Dialga et Palkia aussi.",
+     "Goinfrex conservé : 20 avatars au total, recadrés sur le Pokémon."]}
+];
+const openAnnouncements=new Set();
+function announcementsHTML(){
+  return '<div class="panel news-panel"><h2>📣 Dernières mises à jour</h2>'
+    +'<p class="news-hint">Appuie sur une annonce pour voir tous les détails. Fais défiler pour les suivantes.</p>'
+    +'<div class="news-list" id="newsList">'
+    +ANNOUNCEMENTS.map(a=>{
+      const open=openAnnouncements.has(a.id);
+      return '<div class="news-item'+(open?" open":"")+'">'
+        +'<button class="news-head" data-act="announcement-toggle" data-id="'+esc(a.id)+'" aria-expanded="'+(open?"true":"false")+'">'
+        +'<span class="nic" aria-hidden="true">'+esc(a.icon)+'</span>'
+        +'<span class="ngrow"><span class="nt">'+esc(a.title)+'</span>'
+        +'<span class="ns">'+esc(a.summary)+'</span></span>'
+        +'<span class="nd">'+esc(a.date)+'</span><span class="nchev" aria-hidden="true">⌄</span></button>'
+        +(open?'<div class="news-details"><ul>'+a.details.map(d=>'<li>'+esc(d)+'</li>').join("")+'</ul></div>':"")
+        +'</div>';
+    }).join("")
+    +'</div></div>';
+}
 function renderHome(){
   if(!me)return;
   const s=S(),m=M(),now=Date.now();
@@ -2105,8 +2198,10 @@ function renderHome(){
       :'<p>Prochaine récompense dans <span class="countdown" data-until="'+dailyAt+'">'+fmtCountdown(dailyAt)+'</span></p>'
        +'<button class="btn" disabled>🎁 Déjà récupéré aujourd’hui</button>')
     +'</div>';
-  /* Plus beau tirage */
-  h+='<div class="panel"><h2>🌟 Mon plus beau tirage</h2>';
+  /* Plus beau tirage + annonces : côte à côte sur ordinateur,
+     annonces au-dessus sur mobile (voir .home-best-news). */
+  h+='<div class="home-best-news">'+announcementsHTML()
+    +'<div class="panel best-panel"><h2>🌟 Mon plus beau tirage</h2>';
   if(s.bestPull&&s.bestPull.card){
     const c=typeof s.bestPull.card==="object"?s.bestPull.card:{id:s.bestPull.card,name:s.bestPull.card};
     h+='<div class="detail-flex"><div class="bigimg" style="flex-basis:190px">'
@@ -2122,14 +2217,16 @@ function renderHome(){
   }else{
     h+='<div class="empty"><span class="big">🌟</span>Ouvre ton premier booster dans la Boutique pour révéler ta plus belle carte !</div>';
   }
-  h+='</div>';
+  h+='</div></div>';
   h+='<details class="howto"><summary>📖 Comment jouer ?</summary>'
     +'<p>🎁 Récupère ton quotidien ici, puis ouvre le <b>Menu</b> en haut à gauche : '
     +'la <b>Boutique</b> pour acheter et ouvrir tes boosters (et la pioche mystère), '
     +'la <b>Collection</b> pour ton album, l’<b>Arène</b> pour les duels, échanges et classement, les <b>Guildes</b> pour ta guilde et son chat, '
     +'les <b>Amis</b> pour retrouver les autres joueurs et les <b>Quêtes</b> pour ta progression.</p>'
     +'<div class="btnrow"><button class="btn" data-act="tutorial">🎓 Voir le tutoriel</button></div></details>';
+  const oldNews=$("newsList"),newsScroll=oldNews?oldNews.scrollTop:0;
   $("page-home").innerHTML=h;
+  const newNews=$("newsList");if(newNews&&newsScroll)newNews.scrollTop=newsScroll;
 }
 
 /* ---------------- Boutique ---------------- */
@@ -5305,6 +5402,10 @@ document.addEventListener("click",async e=>{
       toast(el.dataset.view==="mobile"?"📱 Affichage mobile":"🖥️ Affichage ordinateur");
       renderSettings();observeLazy(document);break;
     case "auth-mode":authMode=el.dataset.mode;showAuth();break;
+    case "announcement-toggle":{
+      const id=el.dataset.id;
+      if(openAnnouncements.has(id))openAnnouncements.delete(id);else openAnnouncements.add(id);
+      renderHome();observeLazy($("page-home"));break;}
     case "holiday-gift-show":showHolidayGift();break;
     case "holiday-gift-claim":claimHolidayGift();break;
     case "holiday-gift-later":closeModal();break;
