@@ -371,6 +371,14 @@ img{max-width:100%}
 .admcard .nm{font-weight:900;font-size:.9rem;margin-top:7px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .admcard .sub{color:var(--muted);font-size:.78rem;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .admcard .btn{width:100%;margin-top:8px;padding:10px 6px;font-size:.92rem;line-height:1.2}
+.admtargetrow{display:flex;gap:8px;align-items:stretch}
+.admtargetrow input{flex:1;min-width:0}
+.admtargetrow .btn{flex:none}
+.admplayers{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.admplayer{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:6px 11px 6px 7px;border-radius:999px;border:1.5px solid var(--line);background:rgba(0,0,0,.26);color:var(--ink);font-weight:800;cursor:pointer}
+.admplayer.on{border-color:var(--yellow);box-shadow:0 0 0 2px var(--yellow)}
+.admplayer .who{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admplayer .sub{color:var(--muted);font-size:.78rem;font-weight:700}
 
 /* ---------- Thème V3 WhatsApp ---------- */
 :root{--bg:#141432;--bg2:#1b1b45;--panel:#22224d;--panel2:#2b2b5e;--panel3:#2b2b5e;--ink:#f4f2ff;--muted:#a7a3d6;--faint:#a7a3d6;--yellow:#ffcb05;--yellow2:#ffcb05;--red:#e3350d;--green:#3ddc84;--line:rgba(255,255,255,.11);--radius:22px}
@@ -816,7 +824,7 @@ let arena={offers:null,offersLoading:false,kind:"trade",to:"",give:null,want:nul
   guildTeamDetails:{},guildTeamKey:"",guildTeamLoadingKey:""};
 let social={data:null,loading:false,error:""};
 let publicPlayer=null;
-let adm={unlocked:false,code:"",cardResults:null,card:null,stats:null};
+let adm={unlocked:false,code:"",cardResults:null,card:null,stats:null,target:"",players:null,searchTimer:null};
 let openState=null;          // ouverture animée en cours
 let pickerCb=null;           // callback du sélecteur de carte
 let teamSel=null;            // sélecteur d'équipe global PvP / GDG en cours
@@ -1356,7 +1364,7 @@ function logout(silent){
   coll.cards=null;coll.album=null;coll.wishCards=null;arena.offers=null;arena.teamCards=null;
   arena.battle=null;arena.tradePlayer=null;social.data=null;social.error="";publicPlayer=null;closeMenu();
   arena.guildTeamDetails={};arena.guildTeamKey="";arena.guildTeamLoadingKey="";teamSel=null;
-  adm.unlocked=false;adm.code="";
+  adm.unlocked=false;adm.code="";adm.target="";adm.players=null;
   authMode="login";showAuth();
   if(!silent)toast("Tu es déconnecté. À bientôt ! 👋");
 }
@@ -3323,11 +3331,53 @@ async function verifyAdm(){
     renderAdmPanel();
   }catch(e){toast(e.message,"error");}
 }
+function admTargetLabel(){
+  return adm.target?('🎁 Destinataire : <b>'+esc(adm.target)+'</b> — les dons ci-dessous iront à ce joueur.')
+    :'🎁 Destinataire : <b>moi-même</b> ('+esc(me.username)+') · 🪙 '+fmt(S().coins)+' · 🎒 '+fmt(M().counts.packs)+' boosters';
+}
+function admPlayersHTML(){
+  const list=adm.players||(M().leaderboard||[]);
+  if(!list.length)return '<p class="muted small">Aucun joueur trouvé avec ce pseudo.</p>';
+  return '<div class="admplayers">'+list.slice(0,12).map(pl=>
+    '<button type="button" class="admplayer'+(adm.target===pl.username?" on":"")+'" data-act="adm-target-pick" data-name="'+esc(pl.username)+'">'
+    +avatarHTML(pl,"avatar-xs",pl.displayName||pl.username)
+    +'<span class="who">'+esc(pl.displayName||pl.username)
+    +(pl.displayName&&pl.displayName!==pl.username?' <span class="sub">@'+esc(pl.username)+'</span>':"")
+    +(pl.online?' <span class="sub">🟢</span>':"")+'</span></button>').join("")+'</div>';
+}
+async function searchAdmPlayers(){
+  const q=adm.target||"";
+  try{
+    const d=await api("/api/admin",{code:adm.code,action:"players",q});
+    adm.players=d.players||[];
+  }catch(e){adm.players=null;}
+  const el=$("admTargetResults");
+  if(el)el.innerHTML=admPlayersHTML();
+}
+function bindAdmTarget(){
+  const inp=$("admTarget");
+  if(!inp)return;
+  inp.addEventListener("input",()=>{
+    adm.target=inp.value.trim();
+    const head=document.querySelector(".modal .muted.small");
+    if(head)head.innerHTML=admTargetLabel();
+    clearTimeout(adm.searchTimer);
+    adm.searchTimer=setTimeout(searchAdmPlayers,250);
+  });
+  if(adm.players===null)searchAdmPlayers();
+}
 function renderAdmPanel(){
   openModal('<h2>🛠️ Panneau ADM</h2>'
-    +'<p class="muted small">Actions sur ton compte <b>'+esc(me.username)+'</b> · 🪙 '+fmt(S().coins)
-    +' · 🎒 '+fmt(M().counts.packs)+' boosters</p>'
+    +'<p class="muted small">'+admTargetLabel()+'</p>'
     +'<div class="admgrid">'
+    /* Destinataire du don : vide = moi-même */
+    +'<div class="admbox wide"><h3>🎁 Donner à un joueur</h3>'
+    +'<div class="admtargetrow"><input type="search" id="admTarget" list="admTargetList" autocomplete="off"'
+    +' placeholder="👤 Pseudo du joueur… (vide = moi-même)" value="'+esc(adm.target)+'">'
+    +'<button class="btn alt small" data-act="adm-target-self">🙋 Moi-même</button></div>'
+    +'<datalist id="admTargetList">'+(adm.players||M().leaderboard||[]).map(pl=>'<option value="'+esc(pl.username)+'">'+esc(pl.displayName||pl.username)+'</option>').join("")+'</datalist>'
+    +'<div id="admTargetResults">'+admPlayersHTML()+'</div>'
+    +'<p class="muted small" style="margin:8px 0 0">Choisis un joueur, puis donne-lui pièces, boosters ou une carte ci-dessous. Laisse vide pour te donner à toi-même.</p></div>'
     /* Pièces */
     +'<div class="admbox"><h3>🪙 Pièces</h3>'
     +'<input type="number" id="admCoins" value="1000" step="100">'
@@ -3368,6 +3418,7 @@ function renderAdmPanel(){
     +'<button class="btn" data-act="close-modal">Fermer</button></div>',true);
   const inp=$("admCardSearch");
   if(inp)inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchAdmCard();}});
+  bindAdmTarget();
 }
 function admCardResultsHTML(){
   const r=adm.cardResults;
@@ -3378,7 +3429,7 @@ function admCardResultsHTML(){
         +cardImgHTML(c)
         +'<div class="nm">'+esc(c.name||c.id)+'</div>'
         +'<div class="sub">'+esc(c.setName||c.setId||"")+(c.localId?" · #"+esc(c.localId):"")+'</div>'
-        +'<button class="btn" data-act="adm-card-give" data-id="'+esc(c.id)+'">🃏 Me la donner</button>'
+        +'<button class="btn" data-act="adm-card-give" data-id="'+esc(c.id)+'">🃏 '+(adm.target?("Donner à "+esc(adm.target)):"Me la donner")+'</button>'
         +'</div>').join("")
     +'</div>';
 }
@@ -3403,15 +3454,16 @@ async function searchAdmCard(){
 }
 async function admAction(payload){
   try{
-    const d=await api("/api/admin",Object.assign({code:adm.code},payload));
+    const inp=$("admTarget");
+    if(inp)adm.target=inp.value.trim();
+    const d=await api("/api/admin",Object.assign({code:adm.code,target:adm.target},payload));
     if(d&&d.stats){adm.stats=d.stats;
       const el=$("admStats");if(el)el.innerHTML=admStatsHTML();}
     applyData(d);
     if(d&&d.state&&$("admStats")!==null&&adm.unlocked){
       /* rafraîchir l'en-tête du panneau sans perdre les champs */
       const head=document.querySelector(".modal .muted.small");
-      if(head)head.innerHTML='Actions sur ton compte <b>'+esc(me.username)+'</b> · 🪙 '
-        +fmt(S().coins)+' · 🎒 '+fmt(M().counts.packs)+' boosters';
+      if(head)head.innerHTML=admTargetLabel();
     }
     return d;
   }catch(e){toast(e.message,"error");return null;}
@@ -3657,7 +3709,24 @@ document.addEventListener("click",async e=>{
     case "reset-confirm":confirmReset();break;
     case "adm-open":openAdm();break;
     case "adm-verify":verifyAdm();break;
-    case "adm-lock":adm.unlocked=false;adm.code="";closeModal();toast("Panneau ADM verrouillé 🔒");break;
+    case "adm-lock":adm.unlocked=false;adm.code="";adm.target="";adm.players=null;closeModal();toast("Panneau ADM verrouillé 🔒");break;
+    case "adm-target-pick":{
+      adm.target=el.dataset.name||"";
+      const inp=$("admTarget");if(inp)inp.value=adm.target;
+      const head=document.querySelector(".modal .muted.small");
+      if(head)head.innerHTML=admTargetLabel();
+      const res=$("admTargetResults");if(res)res.innerHTML=admPlayersHTML();
+      const cards=$("admCardResults");if(cards){cards.innerHTML=admCardResultsHTML();observeLazy(cards);}
+      toast("🎁 Destinataire : "+adm.target,"success");
+      break;}
+    case "adm-target-self":{
+      adm.target="";adm.players=null;
+      const inp=$("admTarget");if(inp)inp.value="";
+      const head=document.querySelector(".modal .muted.small");
+      if(head)head.innerHTML=admTargetLabel();
+      searchAdmPlayers();
+      const cards=$("admCardResults");if(cards){cards.innerHTML=admCardResultsHTML();observeLazy(cards);}
+      break;}
     case "adm-coins":{
       const amt=Math.abs(parseInt($("admCoins").value,10)||0)*parseInt(el.dataset.sign,10);
       if(!amt){toast("Entre un nombre de pièces.","error");break;}
@@ -3674,7 +3743,6 @@ document.addEventListener("click",async e=>{
       adm.card=cardCache[el.dataset.id]||{id:el.dataset.id,name:el.dataset.id};
       const qty=parseInt(($("admCardQty")||{}).value,10)||1;
       const d=await admAction({action:"card",cardId:adm.card.id,amount:qty});
-      if(d)toast("🃏 "+(adm.card.name||adm.card.id)+" ajoutée à ta collection !","success");
       const el2=$("admCardResults");if(el2){el2.innerHTML=admCardResultsHTML();observeLazy(el2);}
       break;}
     case "adm-card":{
