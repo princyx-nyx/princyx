@@ -289,7 +289,11 @@ const typeOfDay = () => TYPES[new Date().getDate() % TYPES.length];
    puis 20 nouvelles chaque dimanche à 9 h (Europe/Paris). Premier pass
    temporaire du 20 au 31 décembre 2026, ensuite du 1er à la fin de chaque
    mois. Premium : 50 000 pièces, une fois par saison. Voie gratuite :
-   pièces 100-400 (+ pack Méga-Évolution Énergie tous les 5 niveaux).
+   une récompense tous les deux niveaux (niveaux pairs uniquement) :
+   pièces 100-400 (+ pack Méga-Évolution Énergie aux niveaux 10, 20,
+   30, 40 et 50). Les récompenses gratuites impaires déjà réclamées
+   avant ce changement restent réclamées (legacy), sans nouvelle
+   réclamation possible sur les niveaux impairs.
    Voie premium : Salamèche AR au niveau 1, titres feu, pièces 100-400,
    boosters des extensions rares (<70 cartes, hors Énergie) normalement
    non obtenables, pack Énergie tous les 5 niveaux en plus, et au niveau
@@ -413,6 +417,8 @@ const passLevel = points => Math.min(PASS_LEVELS, Math.floor((points || 0) / PAS
 function passReward(level, track) {
   const energyPack = level % 5 === 0 ? [{ setId: 'mee', qty: 1 }] : [];
   if (track === 'free') {
+    /* Gratuit tous les deux niveaux : niveaux pairs seulement. */
+    if (level % 2 !== 0) return null;
     const coins = level === PASS_LEVELS ? 400 : 100 + ((level - 1) % 7) * 50;
     return { coins, packs: energyPack, cardId: null, titleId: null };
   }
@@ -429,7 +435,14 @@ function passReward(level, track) {
   const idx = 3 + Math.floor((level - 11) / 10);
   return { coins: 0, packs: [{ setId: PASS_RARE_BOOSTERS[idx % PASS_RARE_BOOSTERS.length], qty: 1 }], cardId: null, titleId: null };
 }
+function passLegacyFreeReward(level) {
+  /* Ancienne récompense gratuite (avant le passage aux niveaux pairs),
+     uniquement pour afficher/rester « réclamée » si déjà prise. */
+  const coins = level === PASS_LEVELS ? 400 : 100 + ((level - 1) % 7) * 50;
+  return { coins, packs: level % 5 === 0 ? [{ setId: 'mee', qty: 1 }] : [], cardId: null, titleId: null };
+}
 function passRewardLabel(r) {
+  if (!r) return 'Aucune récompense';
   const bits = [];
   if (r.cardId) { const c = byId.get(r.cardId); bits.push(`🃏 ${c ? c.name : r.cardId}${c ? ` (${c.rarity}, ${c.setName})` : ''}`); }
   if (r.titleId) { const t = titleById(r.titleId); bits.push(`🏷️ Titre ${t ? t.icon + ' ' + t.label : r.titleId}`); }
@@ -439,15 +452,23 @@ function passRewardLabel(r) {
 }
 function passRewardView(s, level, track) {
   const { pass } = ensurePass(s);
-  const r = passReward(level, track);
   const claimed = (track === 'free' ? pass.claimedFree : pass.claimedPremium).includes(level);
+  let r = passReward(level, track);
+  if (!r) {
+    /* Niveau impair gratuit : rien, sauf si déjà réclamé avant le
+       changement — dans ce cas on l'affiche toujours comme réclamé. */
+    if (!claimed) return null;
+    r = passLegacyFreeReward(level);
+  }
   const reached = pass.points >= level * PASS_POINTS_PER_LEVEL;
   const locked = track === 'premium' && !pass.premium;
   return {
     ...r, label: passRewardLabel(r),
     card: r.cardId ? publicCard(byId.get(r.cardId)) : null,
     title: r.titleId ? (() => { const t = titleById(r.titleId); return t ? { id: t.id, label: t.label, icon: t.icon } : null; })() : null,
-    packDetails: (r.packs || []).map(pk => ({ ...pk, setName: SETS.find(x => x.id === pk.setId)?.name || pk.setId })),
+    packDetails: (r.packs || []).map(pk => { const st = SETS.find(x => x.id === pk.setId);
+      return { ...pk, setName: st?.name || pk.setId, logo: st?.logo || null, logoCard: !!st?.logoCard }; }),
+    legacy: track === 'free' && level % 2 !== 0,
     claimed, reached, locked, claimable: reached && !claimed && !locked
   };
 }
@@ -1482,6 +1503,8 @@ const server = http.createServer(async (req, res) => {
         return send(res, 400, { error: `Niveau ${level} pas encore atteint : ${pass.points} / ${level * PASS_POINTS_PER_LEVEL} points` });
       const claimedList = track === 'free' ? pass.claimedFree : pass.claimedPremium;
       if (claimedList.includes(level)) return send(res, 409, { error: 'Récompense déjà réclamée' });
+      if (track === 'free' && level % 2 !== 0)
+        return send(res, 400, { error: 'Pas de récompense gratuite à ce niveau : la voie gratuite donne une récompense tous les deux niveaux (niveaux pairs)' });
       claimedList.push(level);
       const label = grantPassReward(p, level, track, events);
       checkAchievements(p, events);
