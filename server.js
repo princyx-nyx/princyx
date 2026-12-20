@@ -157,6 +157,7 @@ const AVATARS = [
   { id: 'pikachu', name: 'Pikachu', image: 'https://assets.tcgdex.net/fr/swsh/swsh7/49', pos: [0.55, 0.29], zoom: 1.9 },
   { id: 'evoli', name: 'Évoli', image: 'https://assets.tcgdex.net/fr/me/me06/114', pos: [0.62, 0.3], zoom: 2 },
   { id: 'ectoplasma', name: 'Ectoplasma', image: 'https://assets.tcgdex.net/fr/swsh/swsh11/066', pos: [0.58, 0.28], zoom: 1.9 },
+  { id: 'goinfrex', name: 'Goinfrex', image: 'https://assets.tcgdex.net/fr/sm/sm11/173', pos: [0.68, 0.31], zoom: 2.1 },
   { id: 'ronflex', name: 'Ronflex', image: 'https://assets.tcgdex.net/fr/swsh/swsh6/224', pos: [0.55, 0.285], zoom: 2.05 },
   { id: 'mewtwo', name: 'Mewtwo', image: 'https://assets.tcgdex.net/fr/swsh/swsh12.5/059', pos: [0.47, 0.29], zoom: 2.1 },
   { id: 'mew', name: 'Mew', image: 'https://assets.tcgdex.net/fr/swsh/cel25/11', pos: [0.48, 0.28], zoom: 2.1 },
