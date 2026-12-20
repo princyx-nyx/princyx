@@ -66,7 +66,7 @@ body.view-mobile main{max-width:600px}
 body.view-mobile .cols2{grid-template-columns:1fr!important}
 body.view-mobile .cols3{grid-template-columns:1fr!important}
 body.view-mobile .cardgrid{grid-template-columns:repeat(3,1fr)!important;gap:8px!important}
-body.view-mobile .setgrid{grid-template-columns:repeat(2,1fr)!important}
+body.view-mobile .setgrid{grid-template-columns:minmax(0,1fr)!important}
 body.view-mobile .statgrid{grid-template-columns:repeat(2,1fr)!important}
 body.view-mobile .achgrid{grid-template-columns:1fr!important}
 body.view-desktop .cardgrid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}
@@ -167,8 +167,7 @@ label.f{display:block;font-weight:800;margin:12px 0 6px;color:var(--muted);font-
   border:1px solid var(--line);border-radius:15px;padding:11px 13px;margin:9px 0}
 .packrow .grow{flex:1;min-width:150px}
 .packlogo{width:86px;height:44px;object-fit:contain;flex:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))}
-.setgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:13px}
-@media(max-width:700px){.setgrid{grid-template-columns:repeat(2,1fr);gap:9px}}
+.setgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
 .setcard{background:linear-gradient(170deg,#2a3380,#1a2060);border:1.5px solid var(--line);border-radius:15px;
   padding:13px;cursor:pointer;text-align:center;color:var(--ink);width:100%;transition:.15s}
 .setcard:hover{transform:translateY(-3px);border-color:rgba(255,203,5,.75)}
@@ -328,7 +327,7 @@ main{width:100%}.panel,.hero,.admbox,.modal,.poke,.setcard,.stat,.ach,.quest,.pa
 .cols2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cardgrid{grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr))}
-.setgrid{grid-template-columns:repeat(auto-fill,minmax(min(190px,100%),1fr))}
+.setgrid{grid-template-columns:minmax(0,1fr)}
 .statgrid{grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr))}
 .achgrid{grid-template-columns:repeat(auto-fill,minmax(min(255px,100%),1fr))}
 .teamslots{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -337,7 +336,6 @@ main{width:100%}.panel,.hero,.admbox,.modal,.poke,.setcard,.stat,.ach,.quest,.pa
   main{padding:12px 10px 104px}
   .panel{padding:13px 11px}
   .cardgrid,body.view-mobile .cardgrid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
-  .setgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .statgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .achgrid{grid-template-columns:minmax(0,1fr)}
   .poke{padding:6px}
@@ -404,7 +402,6 @@ details.howto{background:linear-gradient(165deg,#2b2b5e,#22224d);border:1px soli
 details.howto summary{font-weight:900;cursor:pointer}
 .poke{background:linear-gradient(170deg,#2b2b5e,#22224d)}
 .setgrid{grid-template-columns:minmax(0,1fr)}
-@media(min-width:820px){.setgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .setcard{display:flex;align-items:center;gap:12px;text-align:left}
 .setcard img{width:80px;height:40px;flex:none}
 .setcard .grow{flex:1;min-width:0}
@@ -623,10 +620,9 @@ footer{padding-bottom:34px}
 
 /* Correctifs capture Nyx 20/12 : boutique 1 colonne, avatars recadrés, header pseudo visible */
 .setgrid{grid-template-columns:minmax(0,1fr)!important;gap:10px}
-@media(min-width:900px){body:not(.view-mobile) .setgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 .setcard{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;min-height:76px}
 .setcard .grow{flex:1 1 auto;min-width:0}
-.setcard .nm{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.25;font-size:1.02rem}
+.setcard .nm{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:normal;word-break:normal;line-height:1.25;font-size:1.02rem}
 .setcard .setmeta{white-space:normal;line-height:1.35}
 .setcard .setprice{flex:none;font-weight:900;color:var(--yellow);white-space:nowrap;font-size:1rem}
 .setlogo{flex:none;width:92px;height:48px;display:flex;align-items:center;justify-content:center}
@@ -697,18 +693,26 @@ footer{padding-bottom:34px}
 /* Boutique : lignes compactes lisibles (réparation liste extensions) */
 .setbadge[hidden]{display:none!important}
 .setgrid{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:9px}
-@media(min-width:900px){body:not(.view-mobile) .setgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 .setcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 14px;min-height:68px}
 .setcard .setlogo{flex:none;width:88px;height:46px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .setcard .setlogo img{width:88px;height:46px;max-width:88px;max-height:46px;object-fit:contain}
 .setcard .setbadge{width:88px;height:46px}
 .setcard .grow{flex:1 1 auto;min-width:0}
-.setcard .nm{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.25}
+.setcard .nm{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:normal;word-break:normal;line-height:1.25}
 .setcard .setmeta{white-space:normal;line-height:1.35}
 .setcard .setprice{flex:none;white-space:nowrap}
 @media(max-width:430px){.setcard{gap:10px;padding:10px 11px}
   .setcard .setlogo{width:72px;height:42px}.setcard .setlogo img{width:72px;height:42px;max-width:72px;max-height:42px}
   .setcard .setbadge{width:72px;height:42px}}
+
+/* Boutique Nyx 20/12 (3e passe) : liste simple 1 colonne, image + nom + prix */
+body .setgrid,body.view-mobile .setgrid,body.view-desktop .setgrid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:9px}
+body .setcard{display:flex!important;flex-direction:row;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 12px;text-align:left}
+body .setcard .setlogo,body .setcard .setbadge{flex:0 0 76px;width:76px;height:44px}
+body .setcard .setlogo img{width:76px;height:44px;max-width:76px;max-height:44px;object-fit:contain}
+body .setcard .grow{flex:1 1 auto;min-width:0}
+body .setcard .nm{white-space:normal;overflow-wrap:normal;word-break:normal;line-height:1.25;font-weight:900}
+body .setcard .setprice{flex:none;white-space:nowrap;font-weight:900;color:var(--yellow)}
 </style>
 </head>
 <body>
@@ -1601,8 +1605,7 @@ function renderSetGrid(){
     const owned=ownedBySet[s.id]||0, pct=s.count?Math.floor(owned/s.count*100):0;
     return '<button class="setcard'+(s.id===shop.setId?" on":"")+'" data-act="select-set" data-id="'+esc(s.id)+'">'
     +logoImgHTML(s,"")
-    +'<div class="grow"><div class="nm">'+esc(s.name)+'</div>'
-    +'<div class="small muted setmeta">'+(s.count?fmt(s.count)+" cartes · album "+fmt(owned)+"/"+fmt(s.count)+" ("+pct+" %)":"album")+'</div></div>'
+    +'<div class="grow"><div class="nm">'+esc(s.name)+'</div></div>'
     +'<span class="setprice">🪙 '+fmt(price)+'</span>'
     +'</button>';}).join("")+'</div>';
 }
