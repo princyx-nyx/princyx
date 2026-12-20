@@ -1716,6 +1716,7 @@ const server = http.createServer(async (req, res) => {
       const fp = path.join(ROOT, 'public', file);
       if (!fp.startsWith(path.join(ROOT, 'public')) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) { res.writeHead(404); return res.end('404'); }
       const contentType = fp.endsWith('.html') ? 'text/html; charset=utf-8'
+        : fp.endsWith('.css') ? 'text/css; charset=utf-8'
         : fp.endsWith('.webp') ? 'image/webp'
         : fp.endsWith('.png') ? 'image/png'
         : /\.jpe?g$/i.test(fp) ? 'image/jpeg'

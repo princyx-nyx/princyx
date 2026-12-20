@@ -1224,12 +1224,12 @@ body.view-desktop .home-best-news .best-panel{order:1}
 body.view-desktop .home-best-news .news-panel{order:2}
 @media(prefers-reduced-motion:reduce){.news-head .nchev{transition:none}}
 
-/* ---------- Fond Noël entier, sans flou, infos transparentes ----------
-   L'illustration portrait (720×1280) est affichée en entier en fond
-   (contain, centrée, aucun rognage : Pikachu et Ronflex entiers).
-   Sur PC, les côtés restent dans le dégradé nuit du site. */
+/* ---------- Fond Noël HD plein écran, sans flou, infos transparentes ----------
+   Version paysage 1920×1080 de l'illustration (scène prolongée sur les
+   côtés), affichée en plein écran : Pikachu, Évoli, Dracaufeu et Ronflex
+   entiers, aucun personnage rogné. Image dans /noel-hd.css. */
 body::before{opacity:1;filter:none;transform:none;animation:none;
-  top:142px;background:url("/noel.webp") center center/contain no-repeat}
+  top:0;background:url("/noel.webp") center center/cover no-repeat}
 body::after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
   background:linear-gradient(180deg,transparent 62%,rgba(8,10,34,.22))}
 #page-home .panel,#page-home .hero,#page-home details.howto{
@@ -1246,12 +1246,12 @@ footer{text-shadow:0 2px 10px rgba(0,0,0,.85)}
   #page-home .panel{padding:20px}
 }
 @media(max-width:820px){
-  body::before{top:132px}
   #page-home .panel,#page-home .hero,#page-home details.howto{
     background:linear-gradient(165deg,rgba(35,42,105,.56),rgba(18,22,66,.62))}
 }
 </style>
 <link rel="preload" as="image" href="/noel.webp">
+<link rel="stylesheet" href="/noel-hd.css">
 </head>
 <body>
 <div id="bootSplash" role="status" aria-label="Chargement de Glyphonyx, joyeuses fêtes">
