@@ -310,6 +310,9 @@ function titleSummary(s) {
   return t.id === 'none' ? null : { id: t.id, label: t.label, icon: t.icon, adminOnly: !!t.adminOnly };
 }
 function titleView(s) {
+  if (!Array.isArray(s.guildNotices)) s.guildNotices = [];
+  s.guildNotices = s.guildNotices.filter(n => n && typeof n === 'object' && typeof n.id === 'string' && typeof n.message === 'string').slice(-10);
+  s.ban = normalizeGameBan(s.ban);
   refreshTitleUnlocks(s);
   return TITLES.map(t => ({
     id: t.id, label: t.label, icon: t.icon, category: t.category,
@@ -561,6 +564,34 @@ function grantPassReward(p, level, track, events) {
   return passRewardLabel(r);
 }
 
+/* ---------- Bannissement du jeu (ADM) ---------- */
+function normalizeGameBan(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const until = raw.until === null || raw.until === undefined ? null : Number(raw.until);
+  if (until !== null && (!Number.isFinite(until) || until <= Date.now())) return null; /* expiré : débanni auto */
+  return {
+    reason: typeof raw.reason === 'string' ? raw.reason.slice(0, 200) : '',
+    until,
+    at: Number.isFinite(+raw.at) ? +raw.at : Date.now(),
+    by: typeof raw.by === 'string' ? raw.by.slice(0, 24) : 'ADM'
+  };
+}
+const activeGameBan = state => normalizeGameBan(state && state.ban);
+function gameBanMessage(ban) {
+  const when = ban.until
+    ? `jusqu’au ${new Date(ban.until).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })} (heure de Paris)`
+    : 'définitivement';
+  return `🚫 Ton compte est banni du jeu ${when}.${ban.reason ? ' Raison : ' + ban.reason : ''} Tu ne peux pas te connecter ni jouer pendant le bannissement.`;
+}
+const gameBanView = (x) => {
+  const ban = activeGameBan(x.state);
+  return ban ? { username: x.username, displayName: x.state.displayName || x.username, avatar: x.state.avatar || 'pikachu', guild: x.state.guild || null, reason: ban.reason, until: ban.until, at: ban.at, by: ban.by } : null;
+};
+async function bannedPlayersView() {
+  return (await getPlayers()).map(gameBanView).filter(Boolean)
+    .sort((a, b) => (a.until === null ? Infinity : a.until) - (b.until === null ? Infinity : b.until) || a.username.localeCompare(b.username, 'fr'));
+}
+
 /* ---------- État joueur + migration douce ---------- */
 function newState() {
   return {
@@ -570,7 +601,7 @@ function newState() {
     duelsWon: 0, duelsLost: 0, trades: 0, draws: 0, questsDone: 0,
     quests: { date: dayKey(), week: weekKey(), progress: {}, weeklyProgress: 0, claimed: [] },
     achievements: [], albumRewards: {}, bestPull: null, pulls: [], pass: null,
-    stats: { bestRank: 0, wishesGranted: 0 }
+    stats: { bestRank: 0, wishesGranted: 0 }, guildNotices: [], ban: null
   };
 }
 function migrate(p) {
@@ -755,13 +786,45 @@ function guildRoleOf(record, username) {
   return 'member';
 }
 const isGuildManager = (record, username) => ['leader', 'deputy'].includes(guildRoleOf(record, username));
+/* Expulsion / bannissement de guilde : le chef peut expulser ou bannir
+   membres et bras droits ; un bras droit seulement les membres simples ;
+   personne ne peut expulser/bannir le chef ni soi-même. */
+function canGuildKick(actorRole, targetRole) {
+  if (targetRole === 'leader') return false;
+  if (actorRole === 'leader') return targetRole === 'deputy' || targetRole === 'member';
+  if (actorRole === 'deputy') return targetRole === 'member';
+  return false;
+}
+function normalizeGuildBanned(raw) {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set(), out = [];
+  for (const x of raw) {
+    const username = x && typeof x.username === 'string' ? x.username.trim() : '';
+    if (!username || seen.has(username.toLowerCase())) continue;
+    seen.add(username.toLowerCase());
+    out.push({
+      username,
+      displayName: typeof x.displayName === 'string' && x.displayName ? x.displayName.slice(0, 24) : username,
+      by: typeof x.by === 'string' ? x.by.slice(0, 24) : '',
+      at: Number.isFinite(+x.at) ? +x.at : null
+    });
+  }
+  return out.slice(0, 200);
+}
+const guildBanOf = (record, username) => normalizeGuildBanned(record && record.payload && record.payload.banned)
+  .find(x => x.username.toLowerCase() === String(username || '').toLowerCase()) || null;
+function pushGuildNotice(state, kind, guild, by, message) {
+  if (!Array.isArray(state.guildNotices)) state.guildNotices = [];
+  state.guildNotices.push({ id: crypto.randomUUID(), kind, guild, by, at: Date.now(), message });
+  state.guildNotices = state.guildNotices.slice(-10);
+}
 function freshGuildPayload(name, leader, motif, joinMode) {
   return {
     name, leader, deputies: [], motif: guildMotifById(motif).id,
     joinMode: guildJoinModeById(joinMode).id,
     warPoints: 0, weeklyWarPoints: 0, weekKey: parisWeekKey(),
     victories: 0, honors: 0, honorWeeks: [], guildTeam: [],
-    lastWarSlot: guildWarSlot().key, warHistory: [],
+    lastWarSlot: guildWarSlot().key, warHistory: [], banned: [],
     statsResetVersion: GUILD_STATS_RESET_VERSION,
     createdAt: new Date().toISOString()
   };
@@ -790,6 +853,7 @@ function normalizeGuildPayload(raw, name, members) {
        la première guerre sera au prochain créneau (pas de rattrapage). */
     lastWarSlot: /^\d{4}-\d{2}-\d{2}T(00|06|12|18)$/.test(pl.lastWarSlot || '') ? pl.lastWarSlot : guildWarSlot().key,
     warHistory: normalizeWarHistory(pl.warHistory),
+    banned: normalizeGuildBanned(pl.banned).filter(x => x.username !== leader),
     /* Conservé tel quel : syncGuilds compare à la version courante
        pour zéro les anciens compteurs une seule fois. */
     statsResetVersion: Number.isFinite(+pl.statsResetVersion) && +pl.statsResetVersion > 0
@@ -985,6 +1049,8 @@ function guildSummary(record, members, viewer, offers) {
     warHistory: normalizeWarHistory(pl.warHistory),
     mine: !!myRole, myRole, isLeader: myRole === 'leader', isDeputy: myRole === 'deputy',
     canManage: myRole === 'leader' || myRole === 'deputy',
+    banned: (myRole === 'leader' || myRole === 'deputy') ? normalizeGuildBanned(pl.banned) : [],
+    viewerBanned: !myRole && !!guildBanOf(record, viewer),
     myRequestPending: !!pendingMine, myRequestId: pendingMine ? pendingMine.id : null,
     season: members.reduce((a, x) => a + (x.state.season || 0), 0),
     score: members.reduce((a, x) => a + score(x.state), 0),
@@ -1548,11 +1614,18 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/login') {
       const p = await getPlayer(String(b.username || '').trim());
       if (!p || hash(String(b.password || ''), p.salt) !== p.pass_hash) return send(res, 401, { error: 'Identifiants incorrects' });
+      const loginBan = activeGameBan(p.state);
+      if (loginBan) return send(res, 403, { error: gameBanMessage(loginBan), banned: true, ban: loginBan });
       await touchPresence(p, true);
       return send(res, 200, { token: mkToken(p.username), ...(await publicState(p)) });
     }
     const p = await auth(req);
     if (!p) return send(res, 401, { error: 'Connecte-toi' });
+    const currentBan = activeGameBan(p.state);
+    /* Banni du jeu : aucune action, sauf le panneau ADM avec le code
+       (pour pouvoir débannir). Le code reste vérifié dans la route ADM. */
+    if (currentBan && url.pathname !== '/api/admin' && url.pathname !== '/api/admin/verify')
+      return send(res, 403, { error: gameBanMessage(currentBan), banned: true, ban: currentBan });
     await touchPresence(p);
     const s = p.state, events = [];
     const done = async (extra = {}) => { await putPlayer(p); return send(res, 200, await publicState(p, { events, ...extra })); };
@@ -1969,6 +2042,8 @@ const server = http.createServer(async (req, res) => {
         const record = records.get(name);
         if (!record) return send(res, 404, { error: 'Guilde introuvable' });
         const mode = record.payload.joinMode;
+        if (guildBanOf(record, p.username))
+          return send(res, 403, { error: `🚫 Tu es banni de la guilde « ${name} » : tu ne peux ni la rejoindre ni demander à la rejoindre.` });
         if (mode === 'closed')
           return send(res, 403, { error: `🔒 La guilde « ${name} » est fermée : impossible de la rejoindre pour le moment` });
         if (s.coins < GUILD_JOIN_COST)
@@ -2014,6 +2089,10 @@ const server = http.createServer(async (req, res) => {
         if (applicant.state.guild) {
           o.status = 'cancelled'; await putOffer(o);
           return send(res, 409, { error: 'Ce joueur est déjà dans une guilde, demande annulée' });
+        }
+        if (guildBanOf(myRecord, applicant.username)) {
+          o.status = 'cancelled'; await putOffer(o);
+          return send(res, 403, { error: '🚫 Ce joueur est banni de ta guilde, demande annulée' });
         }
         if (applicant.state.coins < GUILD_JOIN_COST)
           return send(res, 400, { error: `Ce joueur n’a pas les 2 000 pièces d’entrée (il en a ${(applicant.state.coins || 0).toLocaleString('fr')})` });
@@ -2073,6 +2152,69 @@ const server = http.createServer(async (req, res) => {
         await saveGuildRecord(myRecord);
         await putPlayer(target);
         return done({ message: `${target.state.displayName || target.username} n’est plus bras droit.` });
+      }
+      if (action === 'kickMember' || action === 'kick' || action === 'expelMember' ||
+          action === 'banMember' || action === 'guildBan') {
+        const ban = action === 'banMember' || action === 'guildBan';
+        if (!s.guild || !myRecord) return send(res, 403, { error: 'Tu n’es pas dans une guilde' });
+        if (name && name !== s.guild) return send(res, 403, { error: 'Tu ne peux gérer que ta propre guilde' });
+        const actorRole = guildRoleOf(myRecord, p.username);
+        if (!['leader', 'deputy'].includes(actorRole))
+          return send(res, 403, { error: ban ? 'Seuls le chef et les bras droits peuvent bannir un membre' : 'Seuls le chef et les bras droits peuvent expulser un membre' });
+        const targetName = String(b.username || '').trim();
+        if (!targetName) return send(res, 400, { error: 'Pseudo du membre manquant' });
+        const target = players.find(x => x.username === targetName) ||
+          players.find(x => x.username.toLowerCase() === targetName.toLowerCase());
+        if (!target || target.state.guild !== s.guild)
+          return send(res, 404, { error: 'Ce joueur n’est pas membre de ta guilde' });
+        if (target.username === p.username)
+          return send(res, 400, { error: ban ? 'Tu ne peux pas te bannir toi-même : utilise Quitter pour partir de la guilde' : 'Tu ne peux pas t’expulser toi-même : utilise Quitter pour partir de la guilde' });
+        const targetRole = guildRoleOf(myRecord, target.username);
+        if (targetRole === 'leader')
+          return send(res, 403, { error: ban ? 'Personne ne peut bannir le chef de la guilde' : 'Personne ne peut expulser le chef de la guilde' });
+        if (!canGuildKick(actorRole, targetRole))
+          return send(res, 403, { error: ban ? 'Un bras droit ne peut bannir qu’un membre simple (pas un autre bras droit)' : 'Un bras droit ne peut expulser qu’un membre simple (pas un autre bras droit)' });
+        const guildName = s.guild;
+        const targetDisplay = target.state.displayName || target.username;
+        const actorDisplay = s.displayName || p.username;
+        /* Retrait complet : guilde, rôle, équipe GDG (ses cartes), chat
+           (plus d’accès sans guilde), demandes en attente. */
+        target.state.guild = null; target.state.guildLeader = null;
+        target.state.guildRole = null; target.state.guildTeam = [];
+        pushGuildNotice(target.state, ban ? 'guild-ban' : 'guild-kick', guildName, p.username,
+          ban ? `🚫 Tu as été banni de la guilde « ${guildName} » par ${actorDisplay}. Tu ne peux plus la rejoindre ni demander à la rejoindre.`
+              : `🚪 Tu as été expulsé de la guilde « ${guildName} » par ${actorDisplay}.`);
+        myRecord.payload.deputies = (myRecord.payload.deputies || []).filter(u => u !== target.username);
+        myRecord.payload.guildTeam = normalizeGuildTeam(myRecord.payload.guildTeam)
+          .filter(pick => pick.owner !== target.username);
+        if (ban) {
+          myRecord.payload.banned = [
+            ...normalizeGuildBanned(myRecord.payload.banned)
+              .filter(x => x.username.toLowerCase() !== target.username.toLowerCase()),
+            { username: target.username, displayName: targetDisplay, by: p.username, at: Date.now() }
+          ];
+        }
+        s.guildTeam = myRecord.payload.guildTeam;
+        await putPlayer(target);
+        await saveGuildRecord(myRecord);
+        await cancelGuildJoinRequests(offers, o => o.from_user === target.username && o.to_user === guildName);
+        return done({
+          message: ban ? `🚫 ${targetDisplay} a été banni de « ${guildName} » : il ne pourra plus la rejoindre ni demander à la rejoindre.`
+                       : `🚪 ${targetDisplay} a été expulsé de « ${guildName} ».`,
+          kicked: target.username, bannedFromGuild: ban ? target.username : null
+        });
+      }
+      if (action === 'unbanMember' || action === 'guildUnban') {
+        const err = requireManager();
+        if (err) return send(res, 403, { error: err });
+        const targetName = String(b.username || '').trim();
+        if (!targetName) return send(res, 400, { error: 'Pseudo du joueur à débannir manquant' });
+        const banned = normalizeGuildBanned(myRecord.payload.banned);
+        const entry = banned.find(x => x.username.toLowerCase() === targetName.toLowerCase());
+        if (!entry) return send(res, 404, { error: 'Ce joueur n’est pas banni de ta guilde' });
+        myRecord.payload.banned = banned.filter(x => x !== entry);
+        await saveGuildRecord(myRecord);
+        return done({ message: `✅ ${entry.displayName || entry.username} n’est plus banni de « ${s.guild} » : il peut de nouveau la rejoindre.`, unbannedFromGuild: entry.username });
       }
       if (action === 'leave') {
         if (!s.guild) return send(res, 400, { error: 'Tu n’es pas dans une guilde' });
@@ -2202,7 +2344,7 @@ const server = http.createServer(async (req, res) => {
         const { offers, records } = await syncGuilds(players);
         await leaveGuildInternal(p, players, offers, records);
       }
-      const keep = { avatar: s.avatar, friends: s.friends, lastSeen: Date.now(), tutorialRewardClaimed: s.tutorialRewardClaimed === true, pass: s.pass,
+      const keep = { avatar: s.avatar, friends: s.friends, lastSeen: Date.now(), tutorialRewardClaimed: s.tutorialRewardClaimed === true, pass: s.pass, ban: s.ban || null, guildNotices: s.guildNotices || [],
         ...(s.title === 'admin' ? { title: 'admin', unlockedTitles: ['none', 'debutant'] } : {}) };
       p.state = newState(); p.state.displayName = p.username;
       Object.assign(p.state, keep);
@@ -2226,12 +2368,72 @@ const server = http.createServer(async (req, res) => {
             return (rankOf(a) - rankOf(c)) || ((isOnline(c) ? 1 : 0) - (isOnline(a) ? 1 : 0)) || a.username.localeCompare(c.username, 'fr');
           })
           .slice(0, 20)
-          .map(x => ({ username: x.username, displayName: x.state.displayName || x.username, avatar: x.state.avatar || 'pikachu', title: titleSummary(x.state), online: isOnline(x), guild: x.state.guild || null }));
+          .map(x => ({ username: x.username, displayName: x.state.displayName || x.username, avatar: x.state.avatar || 'pikachu', title: titleSummary(x.state), online: isOnline(x), guild: x.state.guild || null, ban: gameBanView(x) }));
         return send(res, 200, { players: found });
       }
       if (b.action === 'stats') {
         const players = await getPlayers();
-        return send(res, 200, { stats: { players: players.length, coins: players.reduce((a, x) => a + (x.state.coins || 0), 0), opened: players.reduce((a, x) => a + (x.state.opened || 0), 0), packs: players.reduce((a, x) => a + Object.values(x.state.packs || {}).reduce((u, n) => u + n, 0), 0) } });
+        return send(res, 200, { stats: { banned: players.filter(x => activeGameBan(x.state)).length, players: players.length, coins: players.reduce((a, x) => a + (x.state.coins || 0), 0), opened: players.reduce((a, x) => a + (x.state.opened || 0), 0), packs: players.reduce((a, x) => a + Object.values(x.state.packs || {}).reduce((u, n) => u + n, 0), 0) } });
+      }
+      /* Bannissement du JEU : liste, bannir (raison + durée ou définitif),
+         débannir. Le banni ne peut ni se connecter ni jouer (vérifié à la
+         connexion et sur toutes les routes authentifiées). */
+      if (b.action === 'bannedPlayers' || b.action === 'banList') {
+        return send(res, 200, { bannedPlayers: await bannedPlayersView() });
+      }
+      if (b.action === 'banPlayer' || b.action === 'unbanPlayer') {
+        const banName = String(b.username || b.target || '').trim().slice(0, 24);
+        if (!banName) return send(res, 400, { error: 'Entre le pseudo du joueur' });
+        let banTarget = await getPlayer(banName);
+        if (!banTarget) {
+          const players = await getPlayers();
+          banTarget = players.find(x => x.username.toLowerCase() === banName.toLowerCase()) || null;
+        }
+        if (!banTarget) return send(res, 404, { error: `Joueur introuvable : ${banName}` });
+        const banDisplay = banTarget.state.displayName || banTarget.username;
+        if (b.action === 'unbanPlayer') {
+          if (!activeGameBan(banTarget.state))
+            return send(res, 400, { error: `${banDisplay} n’est pas banni du jeu` });
+          banTarget.state.ban = null;
+          await putPlayer(banTarget);
+          return done({ message: `✅ ${banDisplay} (@${banTarget.username}) n’est plus banni du jeu : il peut se reconnecter.`, bannedPlayers: await bannedPlayersView() });
+        }
+        if (banTarget.username === p.username)
+          return send(res, 400, { error: 'Tu ne peux pas te bannir toi-même du jeu' });
+        const reason = String(b.reason || '').trim().slice(0, 200);
+        let until = null;
+        if (b.permanent === true || b.duration === 'permanent' || b.durationHours === 'permanent') until = null;
+        else if (Number.isFinite(+b.until) && +b.until > Date.now()) until = Math.floor(+b.until);
+        else {
+          const hours = Number(b.durationHours ?? b.hours ?? (Number.isFinite(+b.days) ? +b.days * 24 : NaN));
+          if (!Number.isFinite(hours) || hours <= 0)
+            return send(res, 400, { error: 'Choisis une durée de bannissement (en heures) ou définitif' });
+          if (hours > 24 * 366) return send(res, 400, { error: 'Durée maximale : 1 an (ou définitif)' });
+          until = Date.now() + Math.round(hours * 3600e3);
+        }
+        const wasBanned = !!activeGameBan(banTarget.state);
+        banTarget.state.ban = { reason, until, at: Date.now(), by: p.username };
+        /* Ses cartes sortent de l'équipe GDG de sa guilde : un banni ne joue
+           plus, même indirectement. Il garde sa guilde et sa collection. */
+        if (banTarget.state.guild) {
+          const players = (await getPlayers()).map(x => x.username === banTarget.username ? banTarget : x.username === p.username ? p : x);
+          const { records } = await syncGuilds(players);
+          const record = records.get(banTarget.state.guild);
+          if (record && normalizeGuildTeam(record.payload.guildTeam).some(pick => pick.owner === banTarget.username)) {
+            record.payload.guildTeam = normalizeGuildTeam(record.payload.guildTeam)
+              .filter(pick => pick.owner !== banTarget.username);
+            await saveGuildRecord(record);
+          }
+          banTarget.state.guildTeam = record ? normalizeGuildTeam(record.payload.guildTeam) : [];
+        }
+        await putPlayer(banTarget);
+        const untilLabel = until
+          ? `jusqu’au ${new Date(until).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`
+          : 'définitivement';
+        return done({
+          message: `🚫 ${banDisplay} (@${banTarget.username}) ${wasBanned ? 'reste banni' : 'est banni'} du jeu ${untilLabel}.${reason ? ' Raison : ' + reason : ''}`,
+          bannedPlayers: await bannedPlayersView()
+        });
       }
       /* Destinataire : vide (ou son propre pseudo) = moi-même, par défaut.
          Sinon, le don est appliqué à l'état sauvegardé de ce joueur. */
