@@ -640,6 +640,59 @@ footer{padding-bottom:34px}
 .chatmsg .when{font-size:.72rem;color:var(--faint);font-weight:700}
 .chatbar{display:flex;gap:9px;margin-top:11px}
 .chatbar input{flex:1;min-width:0}
+
+/* Chat global : bouton haut droite + panneau dépliable (croix pour replier) */
+#globalChatBtn{position:relative;flex:none}
+#globalChatBtn .icn{width:20px;height:20px}
+#globalChatBadge{position:absolute;top:-7px;right:-7px;background:#e83a52;color:#fff;font-size:.7rem;
+  font-weight:900;min-width:20px;height:20px;border-radius:999px;display:flex;align-items:center;
+  justify-content:center;padding:0 5px;box-shadow:0 3px 8px rgba(0,0,0,.5)}
+#globalChatPanel{position:fixed;z-index:105;right:10px;
+  top:calc(var(--xmas-garland-h,0px) + 62px);
+  width:min(384px,calc(100vw - 20px));
+  height:min(580px,calc(100dvh - var(--xmas-garland-h,0px) - 76px));
+  display:flex;flex-direction:column;overflow:hidden;
+  background:linear-gradient(175deg,rgba(43,43,94,.98),rgba(20,20,52,.98));
+  border:1.5px solid rgba(255,203,5,.55);border-radius:20px;
+  box-shadow:0 24px 60px rgba(0,0,0,.65);animation:globalChatIn .22s ease}
+#globalChatPanel.hidden{display:none}
+@keyframes globalChatIn{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}
+.globalchat-head{display:flex;align-items:center;gap:9px;padding:12px 13px;
+  border-bottom:1px solid var(--line);flex:none;min-width:0}
+.globalchat-head .grow{flex:1;min-width:0}
+.globalchat-head b{font-size:1.05rem}
+.globalchat-head .sub{font-size:.76rem;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.globalchat-close{width:36px;height:36px;border-radius:50%;flex:none;background:rgba(0,0,0,.35);
+  color:#fff;border:1px solid var(--line);font-weight:900;font-size:1rem;cursor:pointer}
+.globalchat-close:hover{background:rgba(255,255,255,.16)}
+#globalChatBox{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;
+  gap:10px;padding:12px;background:rgba(0,0,0,.24);overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch}
+#globalChatBox .chatmsg .bubble{max-width:calc(100% - 44px)}
+.globalchat-del{background:none;border:0;color:#ff8a9a;font-size:.72rem;font-weight:900;
+  padding:2px 0 0;cursor:pointer}
+.globalchat-del:hover{text-decoration:underline}
+.globalchat-foot{flex:none;padding:10px 11px calc(10px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--line)}
+.globalchat-foot .chatbar{margin-top:0}
+.globalchat-err{font-size:.8rem;color:#ff8a9a;font-weight:800;margin:0 0 8px}
+.globalchat-rules{margin:12px;padding:14px;border:1.5px solid rgba(255,203,5,.55);border-radius:16px;
+  background:rgba(255,203,5,.08);line-height:1.45}
+.globalchat-rules h3{margin:0 0 8px}
+.globalchat-rules ul{margin:8px 0 12px;padding-left:20px}
+.globalchat-rules li{margin:5px 0;font-weight:700}
+.globalchat-accept{display:flex;gap:10px;align-items:flex-start;font-weight:900;cursor:pointer;
+  background:rgba(0,0,0,.24);border:1px solid var(--line);border-radius:13px;padding:11px}
+.globalchat-accept input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:#ffcb05}
+.globalchat-rulesbtn{background:rgba(255,255,255,.09);color:var(--ink);border:1px solid var(--line);
+  border-radius:999px;padding:7px 11px;font-weight:900;cursor:pointer;flex:none}
+.globalchat-rulesbtn:hover{background:rgba(255,255,255,.18)}
+@media(max-width:430px){
+  #globalChatPanel{right:6px;width:calc(100vw - 12px);
+    top:calc(var(--xmas-garland-h,0px) + 58px);
+    height:min(620px,calc(100dvh - var(--xmas-garland-h,0px) - 68px))}
+}
+@media(prefers-reduced-motion:reduce){#globalChatPanel{animation:none}}
 .pickcard{position:relative;background:linear-gradient(170deg,#2b2b5e,#22224d);border:2px solid var(--line);
   border-radius:15px;padding:7px;cursor:pointer;text-align:left;color:var(--ink);width:100%;min-width:0}
 .pickcard .nm{font-weight:900;font-size:.86rem;margin-top:6px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1169,11 +1222,13 @@ main,footer,#authWrap{position:relative;z-index:1}
   <div class="topbar-in">
     <button class="menubtn" id="menuBtn" data-act="menu-open" aria-label="Ouvrir le menu"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button><button class="hprofile" data-act="go" data-page="profile"><span class="avatar-ring avatar-sm" id="hAvatar"></span><span><span class="hn" id="hWho">…</span><br><span class="hg" id="hGrade">Grade</span></span></button>
     <span class="spacer"></span>
+    <button class="iconbtn" id="globalChatBtn" data-act="global-chat-toggle" title="Chat du jeu" aria-label="Ouvrir le chat du jeu" aria-expanded="false"></button>
     <button class="iconbtn" id="refreshBtn" data-act="refresh" title="Recharger la page" aria-label="Recharger la page"><span class="spin"></span></button>
   </div>
   <div class="infobar" id="infoBar" aria-label="Tes infos : pièces et événements"></div>
 </header>
 <div id="menuOverlay" class="hidden" role="dialog" aria-label="Menu principal"><aside id="menuPanel"></aside></div>
+<section id="globalChatPanel" class="hidden" role="dialog" aria-label="Chat du jeu"></section>
 
 <div id="authWrap" class="hidden"></div>
 
@@ -1264,6 +1319,9 @@ let teamSel=null;            // sélecteur d'équipe global PvP / GDG en cours
 let confirmCb=null;
 let holidayGiftShownKey="";
 let holidayGiftClaiming=false;
+let globalChat={open:false,messages:[],online:0,loading:false,sending:false,error:"",
+  unread:0,lastSeenId:"",loaded:false,timer:null,rulesAccepted:false,rules:null,showRules:false,accepting:false};
+const GLOBAL_CHAT_RULES_FALLBACK=["Langage respectueux avec tous les joueurs","Pas d’insultes ni de harcèlement","Pas de spam ni de messages répétés","Pas de pub ni de liens","Pas d’infos personnelles (nom, adresse, école, téléphone…)"];
 let passQuestsOpen=localStorage.getItem("princyx-pass-quests-open")!=="0"; // accordéon quêtes du pass, ouvert par défaut
 
 /* ---------------- API ---------------- */
@@ -1314,6 +1372,7 @@ function applyData(d,opts){
   if(d&&d.message&&!opts.silent)toast(d.message,"success");
   if(d&&Array.isArray(d.events))d.events.forEach(ev=>toast(String(ev),"gold"));
   if(d&&Array.isArray(d.guildChat)&&social.data)social.data.guildChat=d.guildChat;
+  if(d&&Array.isArray(d.globalChat))setGlobalChatMessages(d.globalChat,d.online,d);
   if(d&&d.state)renderAll();
   return d;
 }
@@ -1467,7 +1526,7 @@ async function loadSocial(force){
       requestsIn:Array.isArray(d.requestsIn)?d.requestsIn:[],
       requestsOut:Array.isArray(d.requestsOut)?d.requestsOut:[],
       players:Array.isArray(d.players)?d.players:[],
-      guildChat:Array.isArray(d.guildChat)?d.guildChat:[],
+      guildChat:Array.isArray(d.guildChat)?d.guildChat:[],globalChat:Array.isArray(d.globalChat)?d.globalChat:[],
       guildMembers:Array.isArray(d.guildMembers)?d.guildMembers:[],
       guild:d.myGuild||d.guild||null,myGuild:d.myGuild||d.guild||null,
       guildRequestsIn:Array.isArray(d.guildRequestsIn)?d.guildRequestsIn:[],
@@ -1481,6 +1540,7 @@ async function loadSocial(force){
     if(!social.data)social.data={friends:[],requestsIn:[],requestsOut:[],players:[],guildChat:[],guildMembers:[],guild:null,myGuild:null,guildRequestsIn:[],guildRequestsOut:[]};
   }
   social.loading=false;
+  if(social.data&&Array.isArray(social.data.globalChat))setGlobalChatMessages(social.data.globalChat,undefined,{rulesAccepted:social.data.globalChatRulesAccepted===true});
   renderMenu();
   if(currentPage==="friends"){renderFriends();observeLazy($("page-friends"));}
   if(currentPage==="arena"){renderArena();observeLazy($("page-arena"));}
@@ -1808,6 +1868,7 @@ function renderHeader(){
     ib.innerHTML=h;
   }
   const rb=$("refreshBtn");if(rb&&!rb.querySelector("svg"))rb.querySelector(".spin").innerHTML=IC.refresh;
+  renderGlobalChatBtn();
 }
 function goPage(page){
   if(!PAGES.some(p=>p.id===page))page="home";
@@ -1836,6 +1897,7 @@ function renderAll(){
 
 /* ---------------- Authentification ---------------- */
 function showAuth(){
+  closeGlobalChat();
   $("topbar").classList.add("hidden");$("app").classList.add("hidden");
   closeMenu();$("foot").classList.add("hidden");
   const w=$("authWrap");w.classList.remove("hidden");
@@ -1891,12 +1953,12 @@ function enterApp(){
   applyView();
   if(!shop.setId&&sets.length)shop.setId=((shopSets().find(s=>s.id==="30th"))||shopSets()[0]||sets[0]).id;
   renderAll();goPage(currentPage||"home");showGuildNotices();
-  loadShowcase();loadSocial(true);loadOffers(true);
+  loadShowcase();loadSocial(true);loadOffers(true);loadGlobalChat();
   startLiveRefresh();
   setTimeout(()=>maybeShowHolidayGift(),450);
 }
 function logout(silent){
-  stopLiveRefresh();
+  stopLiveRefresh();closeGlobalChat();globalChat.messages=[];globalChat.unread=0;globalChat.lastSeenId="";globalChat.loaded=false;globalChat.rulesAccepted=false;globalChat.showRules=false;
   token="";me=null;localStorage.removeItem("token");
   coll.cards=null;coll.album=null;coll.wishCards=null;arena.offers=null;arena.teamCards=null;
   arena.battle=null;arena.tradePlayer=null;social.data=null;social.error="";publicPlayer=null;closeMenu();
@@ -3880,6 +3942,218 @@ async function respondOffer(id,accept){
   const d=await act("/api/offer/respond",{id,accept:!!accept});
   if(d)loadOffers(true);
 }
+
+/* ---------------- Chat global du jeu ----------------
+   Bouton en haut à droite : clic = panneau déplié, croix = replié.
+   Mise à jour continue : sondage léger toutes les 5 s panneau ouvert,
+   plus le rafraîchissement discret du jeu (social) quand il est replié
+   pour le badge de messages non lus. Replié, il ne bloque rien. */
+function renderGlobalChatBtn(){
+  const btn=$("globalChatBtn");if(!btn)return;
+  if(!btn.querySelector("svg"))btn.innerHTML=IC.chat;
+  btn.setAttribute("aria-expanded",globalChat.open?"true":"false");
+  btn.setAttribute("aria-label",globalChat.open?"Replier le chat du jeu":"Ouvrir le chat du jeu");
+  let badge=$("globalChatBadge");
+  if(globalChat.unread>0&&!globalChat.open){
+    if(!badge){badge=document.createElement("span");badge.id="globalChatBadge";btn.appendChild(badge);}
+    badge.textContent=globalChat.unread>99?"99":String(globalChat.unread);
+  }else if(badge)badge.remove();
+}
+function setGlobalChatMessages(messages,online,extra){
+  if(extra&&typeof extra==="object"){
+    if(Array.isArray(extra.rules)&&extra.rules.length)globalChat.rules=extra.rules;
+    if(typeof extra.rulesAccepted==="boolean")globalChat.rulesAccepted=extra.rulesAccepted;
+    if(Number.isFinite(extra.online))online=extra.online;
+  }
+  if(!Array.isArray(messages))return;
+  if(Number.isFinite(online))globalChat.online=online;
+  const prevIds=new Set(globalChat.messages.map(m=>m.id));
+  const fresh=messages.filter(m=>m&&m.id&&!prevIds.has(m.id)&&me&&m.from_user!==me.username);
+  globalChat.messages=messages;
+  globalChat.loaded=true;
+  if(globalChat.open){
+    globalChat.unread=0;
+    if(messages.length)globalChat.lastSeenId=messages[messages.length-1].id;
+    renderGlobalChatPanel(true);
+  }else if(fresh.length&&prevIds.size){
+    globalChat.unread=Math.min(99,globalChat.unread+fresh.length);
+  }
+  renderGlobalChatBtn();
+}
+function globalChatNearBottom(){
+  const box=$("globalChatBox");
+  return !box||box.scrollHeight-box.scrollTop-box.clientHeight<=120;
+}
+function scrollGlobalChatBottom(){
+  const box=$("globalChatBox");
+  if(box)box.scrollTop=box.scrollHeight;
+}
+function globalChatMsgHTML(msg){
+  const fromUser=msg.from_user||"";
+  const isMe=me&&fromUser===me.username;
+  const name=msg.displayName||fromUser||"?";
+  const summary={username:fromUser,displayName:name,avatar:msg.avatar,title:msg.title||null};
+  const when=parseTime(msg.created_at)
+    ?new Date(parseTime(msg.created_at)).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})
+    :"";
+  const guild=msg.guild?' <span class="when">· '+esc((msg.guildMotif&&msg.guildMotif.icon)||"🛡️")+" "+esc(msg.guild)+'</span>':"";
+  const del=(adm.unlocked&&msg.id)
+    ?'<div><button class="globalchat-del" data-act="global-chat-delete" data-id="'+esc(msg.id)+'">🗑️ Supprimer (ADM)</button></div>':"";
+  return '<div class="chatmsg'+(isMe?" me":"")+'">'
+    +avatarHTML(summary,"avatar-xs")
+    +'<div class="bubble"><div class="who">'
+    +(isMe?esc(name)+titleBadgeHTML(myTitle()):playerNameBtn(summary))
+    +(when?' <span class="when">'+esc(when)+'</span>':"")+guild
+    +'</div>'+esc(msg.text||msg.message||"")+del+'</div></div>';
+}
+function renderGlobalChatPanel(keepScroll){
+  const panel=$("globalChatPanel");if(!panel)return;
+  const nearBottom=globalChatNearBottom();
+  const oldInput=$("globalChatInput");
+  const draft=oldInput?oldInput.value:"";
+  const hadFocus=oldInput&&document.activeElement===oldInput;
+  const selStart=hadFocus?oldInput.selectionStart:null;
+  let h='<div class="globalchat-head"><span aria-hidden="true" style="font-size:1.35rem">💬</span>'
+    +'<div class="grow"><b>Chat du jeu</b>'
+    +'<div class="sub">'+(globalChat.online?fmt(globalChat.online)+" joueur"+(globalChat.online>1?"s":"")+" en ligne · ":"")
+    +'tous les joueurs connectés</div></div>'
+    +'<button class="globalchat-rulesbtn" data-act="global-chat-rules" aria-expanded="'+(globalChat.showRules||!globalChat.rulesAccepted?"true":"false")+'">Règles</button>'
+    +'<button class="globalchat-close" data-act="global-chat-close" aria-label="Replier le chat">✕</button></div>'
+    +((globalChat.showRules||!globalChat.rulesAccepted)?globalChatRulesHTML():"")
+    +'<div id="globalChatBox">';
+  if(globalChat.loading&&!globalChat.messages.length)
+    h+='<p class="muted" style="text-align:center;margin:8px 0">Chargement du chat…</p>';
+  else if(!globalChat.messages.length)
+    h+='<p class="muted" style="text-align:center;margin:8px 0">Aucun message pour le moment. Écris le premier !</p>';
+  else h+=globalChat.messages.map(globalChatMsgHTML).join("");
+  h+='</div><div class="globalchat-foot">'
+    +(globalChat.error?'<p class="globalchat-err">'+esc(globalChat.error)+'</p>':"")
+    +(globalChat.rulesAccepted
+      ?'<div class="chatbar"><input type="text" id="globalChatInput" maxlength="300" '
+        +'placeholder="Écris à tous les joueurs…" autocomplete="off" value="'+esc(draft)+'">'
+        +'<button class="btn" data-act="global-chat-send"'+(globalChat.sending?" disabled":"")+'>Envoyer</button></div>'
+        +'<p class="small faint" style="margin:7px 2px 0">Reste sympa : pas de spam, pas de liens, 300 caractères max.</p>'
+      :'<p class="small" style="margin:2px 2px 8px;font-weight:800">Lis les règles ci-dessus et accepte-les pour pouvoir écrire.</p>'
+        +'<button class="btn" data-act="global-chat-accept" style="width:100%"'+(globalChat.accepting?" disabled":"")+'>J’accepte les règles</button>')
+    +'</div>';
+  panel.innerHTML=h;
+  const inp=$("globalChatInput");
+  if(inp&&hadFocus){inp.focus();try{inp.setSelectionRange(selStart,selStart);}catch(e){}}
+  if(!keepScroll||nearBottom)scrollGlobalChatBottom();
+}
+function globalChatRulesHTML(){
+  const rules=(globalChat.rules&&globalChat.rules.length)?globalChat.rules:GLOBAL_CHAT_RULES_FALLBACK;
+  let h='<div class="globalchat-rules"><h3>📜 Règles du chat</h3>'
+    +'<p class="small muted" style="margin:0">À respecter pour que le chat reste sympa pour tout le monde :</p><ul>'
+    +rules.map(r=>'<li>'+esc(r)+'</li>').join("")+'</ul>';
+  if(!globalChat.rulesAccepted){
+    h+='<label class="globalchat-accept"><input type="checkbox" id="globalChatAcceptCheck">'
+      +'<span>J’accepte les règles du chat et je m’engage à les respecter.</span></label>'
+      +'<p class="small faint" style="margin:9px 2px 0">Ton acceptation est mémorisée sur ton compte, tu n’auras pas à la refaire.</p>';
+  }else{
+    h+='<p class="small" style="margin:0;font-weight:800">✅ Tu as déjà accepté ces règles.</p>';
+  }
+  return h+'</div>';
+}
+async function acceptGlobalChatRules(){
+  if(globalChat.accepting)return;
+  const check=$("globalChatAcceptCheck");
+  if(check&&!check.checked){toast("Coche « J’accepte les règles » pour pouvoir écrire.","error");return;}
+  globalChat.accepting=true;globalChat.error="";
+  renderGlobalChatPanel(true);
+  try{
+    const d=await api("/api/chat/rules",{accept:true});
+    globalChat.rulesAccepted=true;globalChat.showRules=false;
+    if(Array.isArray(d.globalChat))setGlobalChatMessages(d.globalChat,d.online,d);
+    if(d.message)toast(d.message,"success");
+  }catch(e){
+    globalChat.error=e.message||"Acceptation impossible";
+    toast(globalChat.error,"error");
+  }
+  globalChat.accepting=false;
+  if(globalChat.open)renderGlobalChatPanel(false);
+  const inp=$("globalChatInput");if(inp)inp.focus();
+}
+async function loadGlobalChat(){
+  if(!me||!token||globalChat.loading)return;
+  globalChat.loading=true;
+  if(globalChat.open)renderGlobalChatPanel(true);
+  try{
+    const d=await api("/api/chat");
+    globalChat.error="";
+    setGlobalChatMessages(Array.isArray(d.globalChat)?d.globalChat:[],d.online,d);
+  }catch(e){
+    globalChat.error=e.message||"Chat indisponible";
+    if(globalChat.open)renderGlobalChatPanel(true);
+  }
+  globalChat.loading=false;
+}
+function scheduleGlobalChatPoll(){
+  if(globalChat.timer)clearTimeout(globalChat.timer);
+  globalChat.timer=null;
+  if(!globalChat.open||!me||!token)return;
+  globalChat.timer=setTimeout(async()=>{
+    if(!globalChat.open)return;
+    if(!document.hidden)await loadGlobalChat();
+    scheduleGlobalChatPoll();
+  },5000);
+}
+function openGlobalChat(){
+  if(!me)return;
+  globalChat.open=true;globalChat.unread=0;
+  if(globalChat.messages.length)globalChat.lastSeenId=globalChat.messages[globalChat.messages.length-1].id;
+  const panel=$("globalChatPanel");
+  if(panel)panel.classList.remove("hidden");
+  renderGlobalChatBtn();
+  renderGlobalChatPanel(false);
+  loadGlobalChat();
+  scheduleGlobalChatPoll();
+  const inp=$("globalChatInput");
+  if(inp&&globalChat.rulesAccepted&&window.matchMedia&&window.matchMedia("(pointer:fine)").matches)inp.focus();
+}
+function closeGlobalChat(){
+  globalChat.open=false;
+  if(globalChat.timer)clearTimeout(globalChat.timer);
+  globalChat.timer=null;
+  const panel=$("globalChatPanel");
+  if(panel)panel.classList.add("hidden");
+  renderGlobalChatBtn();
+}
+function toggleGlobalChat(){
+  if(globalChat.open)closeGlobalChat();else openGlobalChat();
+}
+async function sendGlobalChat(){
+  const inp=$("globalChatInput");if(!inp||globalChat.sending)return;
+  const message=inp.value.trim();
+  if(!message)return;
+  if(!globalChat.rulesAccepted){globalChat.showRules=true;renderGlobalChatPanel(true);toast("Accepte d’abord les règles du chat.","error");return;}
+  globalChat.sending=true;globalChat.error="";
+  inp.value="";
+  try{
+    const d=await api("/api/chat",{message});
+    if(Array.isArray(d.globalChat))setGlobalChatMessages(d.globalChat,d.online,d);
+    else await loadGlobalChat();
+  }catch(e){
+    globalChat.error=e.message||"Message non envoyé";
+    toast(globalChat.error,"error");
+    const again=$("globalChatInput");
+    if(again&&!again.value)again.value=message;
+  }
+  globalChat.sending=false;
+  if(globalChat.open)renderGlobalChatPanel(false);
+}
+async function deleteGlobalChatMessage(id){
+  if(!adm.unlocked){toast("Déverrouille le panneau ADM pour modérer le chat.","error");return;}
+  const ok=await confirmModal("🗑️ Supprimer ce message ?",
+    "Le message disparaîtra du chat global pour tous les joueurs.","🗑️ Oui, supprimer");
+  if(!ok)return;
+  try{
+    const d=await api("/api/admin",{code:adm.code,action:"deleteGlobalChat",id});
+    if(d&&d.message)toast(d.message,"success");
+    if(Array.isArray(d.globalChat))setGlobalChatMessages(d.globalChat,d.online,d);
+    else await loadGlobalChat();
+  }catch(e){toast(e.message,"error");}
+}
 async function sendGuildChat(){
   const inp=$("guildChatInput");if(!inp)return;
   const message=inp.value.trim();
@@ -4463,7 +4737,7 @@ async function verifyAdm(){
   try{
     const d=await api("/api/admin/verify",{code});
     if(d&&d.ok===false)throw new Error("Code ADM incorrect.");
-    adm.code=code;adm.unlocked=true;
+    adm.code=code;adm.unlocked=true;if(globalChat.open)renderGlobalChatPanel(true);
     toast("Panneau ADM déverrouillé 🔓","success");
     renderAdmPanel();
   }catch(e){toast(e.message,"error");}
@@ -4831,6 +5105,12 @@ document.addEventListener("click",async e=>{
       pvpFight("online",un,summary);
       break;}
     case "guild-chat-send":sendGuildChat();break;
+    case "global-chat-toggle":toggleGlobalChat();break;
+    case "global-chat-close":closeGlobalChat();break;
+    case "global-chat-send":sendGlobalChat();break;
+    case "global-chat-delete":deleteGlobalChatMessage(el.dataset.id);break;
+    case "global-chat-rules":globalChat.showRules=!globalChat.showRules;renderGlobalChatPanel(true);break;
+    case "global-chat-accept":acceptGlobalChatRules();break;
     case "guild-chat-refresh":await loadSocial(true);scrollChatBottom();break;
     case "refresh":location.reload();break;
     case "toggle-view":toggleView();if(!me)showAuth();else{renderSettings();observeLazy(document);}break;
@@ -4954,7 +5234,7 @@ document.addEventListener("click",async e=>{
     case "reset-confirm":confirmReset();break;
     case "adm-open":openAdm();break;
     case "adm-verify":verifyAdm();break;
-    case "adm-lock":adm.unlocked=false;adm.code="";adm.target="";adm.players=null;adm.bannedPlayers=null;closeModal();toast("Panneau ADM verrouillé 🔒");break;
+    case "adm-lock":adm.unlocked=false;adm.code="";adm.target="";adm.players=null;adm.bannedPlayers=null;closeModal();if(globalChat.open)renderGlobalChatPanel(true);toast("Panneau ADM verrouillé 🔒");break;
     case "adm-target-pick":{
       adm.target=el.dataset.name||"";
       const inp=$("admTarget");if(inp)inp.value=adm.target;
@@ -5062,8 +5342,10 @@ document.addEventListener("change",e=>{
 document.addEventListener("keydown",e=>{
   if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("playerrow")&&e.target.dataset.act==="player-profile"){e.preventDefault();openPlayerProfile(e.target.dataset.username);return;}
   if(e.key==="Enter"&&e.target.id==="guildChatInput"){e.preventDefault();sendGuildChat();return;}
+  if(e.key==="Enter"&&e.target.id==="globalChatInput"){e.preventDefault();sendGlobalChat();return;}
   if(e.key==="Escape"){
-    if(!$("menuOverlay").classList.contains("hidden"))closeMenu();
+    if(globalChat.open&&!(e.target&&e.target.closest&&e.target.closest(".overlay")))closeGlobalChat();
+    else if(!$("menuOverlay").classList.contains("hidden"))closeMenu();
     else if(openState&&openState.stage!=="pack")closeOpening();
     else if($("tutoGuide"))closeTutorial();
     else closeModal();
@@ -5215,7 +5497,7 @@ async function liveRefresh(reason){
         requestsIn:Array.isArray(dSocial.requestsIn)?dSocial.requestsIn:[],
         requestsOut:Array.isArray(dSocial.requestsOut)?dSocial.requestsOut:[],
         players:Array.isArray(dSocial.players)?dSocial.players:[],
-        guildChat:Array.isArray(dSocial.guildChat)?dSocial.guildChat:[],
+        guildChat:Array.isArray(dSocial.guildChat)?dSocial.guildChat:[],globalChat:Array.isArray(dSocial.globalChat)?dSocial.globalChat:[],
         guildMembers:Array.isArray(dSocial.guildMembers)?dSocial.guildMembers:[],
         guild:dSocial.myGuild||dSocial.guild||null,myGuild:dSocial.myGuild||dSocial.guild||null,
         guildRequestsIn:Array.isArray(dSocial.guildRequestsIn)?dSocial.guildRequestsIn:[],
@@ -5230,6 +5512,7 @@ async function liveRefresh(reason){
         else if(v&&v.id)ids.push(v.id);});});
       if(ids.length)fetchCardsByIds(ids).catch(()=>{});
     }
+    if(dSocial&&Array.isArray(dSocial.globalChat))setGlobalChatMessages(dSocial.globalChat,undefined,{rulesAccepted:dSocial.globalChatRulesAccepted===true});
     applyLiveRender();
     maybeShowHolidayGift();
   }catch(e){
