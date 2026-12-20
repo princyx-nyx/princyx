@@ -1311,10 +1311,34 @@ async function openPacks(p, packKey, qty, events) {
   if ((s.packs[packKey] || 0) < qty) throw Object.assign(new Error('Pas assez de boosters dans ton sac'), { status: 400 });
   const [setId, type] = String(packKey).split('|');
   let got = [];
-  for (let i = 0; i < qty; i++) got.push(...await drawPack(p, setId, type));
+  const packSizes = [];
+  for (let i = 0; i < qty; i++) {
+    const pack = await drawPack(p, setId, type);
+    packSizes.push(pack.length);
+    got.push(...pack);
+  }
   s.packs[packKey] -= qty; if (!s.packs[packKey]) delete s.packs[packKey];
   s.opened += qty;
   const cards = addCards(p, got, events);
+  /* Origine de chaque carte, pour que le client puisse regrouper et
+     étiqueter la révélation et le bilan booster par booster. */
+  const packSetName = SETS.find(x => x.id === setId)?.name || cards[0]?.setName || setId;
+  let offset = 0;
+  packSizes.forEach((size, packIndex) => {
+    for (let packCardIndex = 0; packCardIndex < size; packCardIndex++) {
+      Object.assign(cards[offset + packCardIndex], {
+        packIndex,
+        packCount: qty,
+        packCardIndex,
+        packCardCount: size,
+        packKey,
+        packSetId: setId,
+        packSetName,
+        packType: type || null,
+      });
+    }
+    offset += size;
+  });
   progress(p, 'open', qty, events);
   checkAchievements(p, events);
   return cards;
