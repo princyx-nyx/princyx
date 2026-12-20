@@ -1463,8 +1463,38 @@ function checkAlbum(p, setId, events) {
     }
   }
 }
+/* Annonce Discord des plus beaux tirages (salon best-pull) via webhook.
+   L'URL du webhook se met dans la variable d'environnement Vercel
+   DISCORD_BEST_PULL_WEBHOOK, jamais dans le code. Sans elle, rien ne part.
+   Seuil : rang 6+ (Spéciale/Chromatique, Hyper/Or) ou raretés RGB /
+   Futuristic, hors coffres étincelants où tout est Shiny (anti-spam).
+   Une seule annonce par ouverture : la meilleure carte. */
+const DISCORD_BEST_PULL_WEBHOOK = process.env.DISCORD_BEST_PULL_WEBHOOK || '';
+function isBestPull(c) {
+  if (['sma', 'swsh4.5sv'].includes(c.setId)) return false;
+  const rar = String(c.rarity || '').toLowerCase();
+  return rank(c.rarity) >= 6 || rar.includes('rgb') || rar.includes('futuristic');
+}
+function announceBestPull(p, c) {
+  if (!DISCORD_BEST_PULL_WEBHOOK || !c) return;
+  let img = c.image || '';
+  if (img.includes('assets.tcgdex.net') && !/\.(webp|png|jpe?g)$/i.test(img)) img += '/high.webp';
+  const setName = c.setName || SETS.find(x => x.id === c.setId)?.name || c.setId;
+  const body = {
+    username: 'Glyphonyx',
+    embeds: [{
+      title: `🌟 ${c.name} — ${c.rarity || ''}`,
+      description: `**${p.username}** vient de tirer cette carte sur Glyphonyx !\nExtension : **${setName}**`,
+      color: 0xffcb05,
+      image: img ? { url: img } : undefined,
+      footer: { text: 'Glyphonyx — plus beaux tirages' },
+      timestamp: new Date().toISOString()
+    }]
+  };
+  fetch(DISCORD_BEST_PULL_WEBHOOK, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
+}
 function addCards(p, cards, events) {
-  const s = p.state; let newCount = 0, holo = 0, ex = 0, typeCount = 0;
+  const s = p.state; let newCount = 0, holo = 0, ex = 0, typeCount = 0, bestCandidate = null;
   const out = cards.map(c => {
     const isNew = !(s.collection[c.id] > 0);
     s.collection[c.id] = (s.collection[c.id] || 0) + 1;
@@ -1482,8 +1512,10 @@ function addCards(p, cards, events) {
       s.pulls = s.pulls.slice(0, 20);
       if (!s.bestPull || pullScore > s.bestPull.score) s.bestPull = { card: publicCard(c), score: pullScore, at: Date.now() };
     }
+    if (isBestPull(c) && (!bestCandidate || rank(c.rarity) > rank(bestCandidate.rarity))) bestCandidate = c;
     return { ...publicCard(c), isNew };
   });
+  if (bestCandidate) announceBestPull(p, bestCandidate);
   progress(p, 'new', newCount, events);
   progress(p, 'holo', holo, events);
   progress(p, 'ex', ex, events);
