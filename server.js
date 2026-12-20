@@ -1,5 +1,5 @@
 'use strict';
-/* Princyx — jeu TCG en ligne (fangame non officiel et gratuit).
+/* Glyphonyx — jeu TCG en ligne (fangame non officiel et gratuit).
    Comptes pseudo+mot de passe, état joueur dans Supabase (players/offers),
    économie et tirages côté serveur. Aucun secret dans ce fichier :
    SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (ou SUPABASE_SECRET_KEY) et
@@ -136,7 +136,7 @@ const RARITY_ICONS = ['⚪', '🟢', '🔵', '🟣', '🔥', '💎', '🌈', '�
 const SEASON_PTS = [1, 2, 5, 12, 30, 70, 150, 300];
 const PITY_AT = 25;
 const PRICE = 400, PRICE_TYPED = 500;
-const GRADES = [[0, 'Débutant'], [500, 'Collectionneur'], [2000, 'Chasseur de rares'], [6000, 'Expert TCG'], [15000, 'Maître collectionneur'], [40000, 'Légende Princyx']];
+const GRADES = [[0, 'Débutant'], [500, 'Collectionneur'], [2000, 'Chasseur de rares'], [6000, 'Expert TCG'], [15000, 'Maître collectionneur'], [40000, 'Légende Glyphonyx']];
 /* Avatars : vraies cartes TCGdex FR où le Pokémon est bien centré, recadrées
    sur l'illustration (pos = centre du Pokémon dans la carte, zoom) pour un
    cercle propre sans bouts de carte ni texte. Vérifiées visuellement. */
@@ -251,7 +251,7 @@ const TITLES = [
   { id: 'chasseur-rares', label: 'Chasseur de rares', icon: '🔎', category: 'Grade', target: 2000, unit: 'score', condition: 'Atteindre 2 000 de score (grade Chasseur de rares)', metric: s => score(s) },
   { id: 'expert-tcg', label: 'Expert TCG', icon: '🧠', category: 'Grade', target: 6000, unit: 'score', condition: 'Atteindre 6 000 de score (grade Expert TCG)', metric: s => score(s) },
   { id: 'maitre-collectionneur', label: 'Maître collectionneur', icon: '🏛️', category: 'Grade', target: 15000, unit: 'score', condition: 'Atteindre 15 000 de score (grade Maître collectionneur)', metric: s => score(s) },
-  { id: 'legende-princyx', label: 'Légende Princyx', icon: '👑', category: 'Grade', target: 40000, unit: 'score', condition: 'Atteindre 40 000 de score (grade Légende Princyx)', metric: s => score(s) },
+  { id: 'legende-princyx', label: 'Légende Glyphonyx', icon: '👑', category: 'Grade', target: 40000, unit: 'score', condition: 'Atteindre 40 000 de score (grade Légende Glyphonyx)', metric: s => score(s) },
   { id: 'explorateur-cartes', label: 'Explorateur de cartes', icon: '🧭', category: 'Cartes', target: 50, unit: 'cartes différentes', condition: 'Posséder 50 cartes différentes', metric: s => distinct(s) },
   { id: 'archiviste', label: 'Archiviste', icon: '🗄️', category: 'Cartes', target: 200, unit: 'cartes différentes', condition: 'Posséder 200 cartes différentes', metric: s => distinct(s) },
   { id: 'musee-vivant', label: 'Musée vivant', icon: '🖼️', category: 'Cartes', target: 500, unit: 'cartes différentes', condition: 'Posséder 500 cartes différentes', metric: s => distinct(s) },
@@ -2260,5 +2260,5 @@ const server = http.createServer(async (req, res) => {
 });
 /* Pas d'ajout des extensions API hors catalogue : ce sont surtout des promos/kits
    sans scans, retirés de la boutique à la demande de Nyx. */
-if (require.main === module) server.listen(PORT, () => console.log('Princyx en ligne sur', PORT, 'supabase', !!SB));
+if (require.main === module) server.listen(PORT, () => console.log('Glyphonyx en ligne sur', PORT, 'supabase', !!SB));
 module.exports = server;
