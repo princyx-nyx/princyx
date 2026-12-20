@@ -880,34 +880,43 @@ body .setlogo img.setcardimg,body .setcard .setlogo img.setcardimg{object-fit:co
 .showcase-head .setlogo img.setcardimg{width:110px;height:64px;max-width:110px;object-fit:cover;object-position:50% 16%;border-radius:12px}
 .packlogo.setcardimg{object-fit:cover;object-position:50% 16%;border-radius:10px}
 
-/* ---------- Écran de chargement Glyphonyx ---------- */
+/* ---------- Écran de chargement Glyphonyx — Noël ---------- */
 body.boot-lock{overflow:hidden}
-#bootSplash{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;
-  padding:24px;color:var(--ink);opacity:1;transition:opacity .45s ease;
+#bootSplash{position:fixed;inset:0;z-index:1000;display:flex;align-items:flex-end;justify-content:center;
+  padding:24px 24px max(9vh,48px);color:#fff;opacity:1;transition:opacity .45s ease;overflow:hidden;
   background:
-    radial-gradient(900px 520px at 85% -10%,rgba(123,92,255,.42),transparent 60%),
-    radial-gradient(760px 480px at -10% 12%,rgba(42,117,187,.38),transparent 60%),
-    radial-gradient(620px 420px at 50% 115%,rgba(255,92,168,.18),transparent 60%),
-    linear-gradient(180deg,#0d1233,var(--bg) 340px)}
+    linear-gradient(180deg,rgba(10,16,48,.18) 0%,rgba(10,16,48,.05) 42%,rgba(8,12,38,.78) 100%),
+    url("/noel.webp") center center/cover no-repeat,
+    linear-gradient(180deg,#0d1233,#141432)}
 #bootSplash.boot-done{opacity:0;pointer-events:none}
-.boot-card{width:min(340px,86vw);text-align:center}
-.boot-logo{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 26px;
+.boot-snow{position:absolute;inset:-12% 0 0;pointer-events:none;overflow:hidden}
+.boot-snow i{position:absolute;top:-4%;border-radius:50%;background:#fff;opacity:.85;
+  box-shadow:0 0 8px rgba(255,255,255,.9);animation:bootSnow linear infinite}
+@keyframes bootSnow{to{transform:translate3d(var(--drift,18px),112vh,0)}}
+.boot-card{position:relative;width:min(380px,88vw);text-align:center;padding:20px 20px 18px;border-radius:24px;
+  background:rgba(10,16,48,.52);border:1px solid rgba(255,255,255,.28);
+  box-shadow:0 18px 50px rgba(0,0,0,.45);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.boot-logo{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 8px;
   font-size:clamp(2.35rem,11vw,3.4rem);line-height:1;font-weight:950;letter-spacing:.2px;color:#fff;
-  text-shadow:0 8px 28px rgba(0,0,0,.45)}
+  text-shadow:0 8px 28px rgba(0,0,0,.55)}
 .boot-logo .ball{width:44px;height:44px;border-radius:50%;flex:none;position:relative;
   background:linear-gradient(180deg,#ee1515 0 46%,#222 46% 54%,#fff 54% 100%);
   border:2px solid #141414;box-shadow:0 5px 16px rgba(0,0,0,.5)}
 .boot-logo .ball::after{content:"";position:absolute;left:50%;top:50%;width:13px;height:13px;border-radius:50%;
   background:#fff;border:2px solid #141414;transform:translate(-50%,-50%)}
 .boot-logo em{font-style:normal;color:var(--yellow)}
-.boot-bar{height:10px;overflow:hidden;border-radius:999px;background:rgba(255,255,255,.13);
-  border:1px solid rgba(160,175,255,.28);box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
+.boot-fetes{margin:0 0 20px;font-size:1.08rem;font-weight:900;letter-spacing:.04em;color:#ffe9a8;
+  text-shadow:0 3px 14px rgba(0,0,0,.6)}
+.boot-bar{height:12px;overflow:hidden;border-radius:999px;background:rgba(255,255,255,.22);
+  border:1px solid rgba(255,255,255,.45);box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
 .boot-bar i{display:block;width:100%;height:100%;border-radius:inherit;transform:scaleX(0);transform-origin:left center;
-  background:linear-gradient(90deg,var(--yellow),var(--orange),var(--pink),var(--violet));
+  background:linear-gradient(90deg,#ff5a5a,var(--yellow),#7ee787,#8ecbff);
   animation:bootFill 5s linear forwards}
 @keyframes bootFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.boot-text{margin-top:14px;color:var(--muted);font-size:.95rem;font-weight:750;letter-spacing:.02em}
-@media(prefers-reduced-motion:reduce){#bootSplash{transition:none}}
+.boot-text{margin-top:12px;color:#eef2ff;font-size:.95rem;font-weight:750;letter-spacing:.02em;
+  text-shadow:0 2px 10px rgba(0,0,0,.65)}
+@media(min-width:760px){#bootSplash{background-position:center,center 32%,center}}
+@media(prefers-reduced-motion:reduce){#bootSplash{transition:none}.boot-snow i{animation:none}.boot-bar i{animation-duration:.01s}}
 
 /* Infos compactes sous le header (capture Nyx 20/12 : vert -> rouge, en petit) */
 .infobar{max-width:48rem;margin:0 auto;padding:0 14px 8px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
@@ -935,11 +944,14 @@ main{padding-top:10px}
 #toasts{top:116px}
 @media(max-width:430px){#toasts{top:108px}}
 </style>
+<link rel="preload" as="image" href="/noel.webp">
 </head>
 <body>
-<div id="bootSplash" role="status" aria-label="Chargement de Glyphonyx">
+<div id="bootSplash" role="status" aria-label="Chargement de Glyphonyx, joyeuses fêtes">
+  <div class="boot-snow" aria-hidden="true"><i style="left:4%;width:5px;height:5px;animation-duration:7s;animation-delay:-1s;--drift:24px"></i><i style="left:12%;width:3px;height:3px;animation-duration:9s;animation-delay:-3s;--drift:-18px"></i><i style="left:21%;width:6px;height:6px;animation-duration:8s;animation-delay:-0s;--drift:30px"></i><i style="left:30%;width:4px;height:4px;animation-duration:10s;animation-delay:-5s;--drift:-24px"></i><i style="left:39%;width:3px;height:3px;animation-duration:7s;animation-delay:-2s;--drift:16px"></i><i style="left:48%;width:6px;height:6px;animation-duration:9s;animation-delay:-4s;--drift:-30px"></i><i style="left:57%;width:4px;height:4px;animation-duration:8s;animation-delay:-1s;--drift:22px"></i><i style="left:66%;width:3px;height:3px;animation-duration:10s;animation-delay:-6s;--drift:-16px"></i><i style="left:74%;width:5px;height:5px;animation-duration:7s;animation-delay:-3s;--drift:28px"></i><i style="left:83%;width:4px;height:4px;animation-duration:9s;animation-delay:-0s;--drift:-22px"></i><i style="left:91%;width:6px;height:6px;animation-duration:8s;animation-delay:-5s;--drift:18px"></i><i style="left:97%;width:3px;height:3px;animation-duration:10s;animation-delay:-2s;--drift:-14px"></i></div>
   <div class="boot-card">
     <div class="boot-logo"><span class="ball" aria-hidden="true"></span><span>Glypho<em>nyx</em></span></div>
+    <p class="boot-fetes">🎄 Joyeuses fêtes ! 🎁</p>
     <div class="boot-bar" aria-hidden="true"><i></i></div>
     <div class="boot-text">Chargement…</div>
   </div>
