@@ -1147,23 +1147,83 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/admin') {
       if (!process.env.ADMIN_CODE || String(b.code || '') !== process.env.ADMIN_CODE) return send(res, 403, { error: 'Code ADM incorrect' });
       const amount = Math.floor(+b.amount || 0);
-      if (b.action === 'coins') s.coins = Math.max(0, s.coins + amount);
-      else if (b.action === 'packs') { const k = String(b.setId || ''); if (!COMPLETE_IDS.has(k.split('|')[0])) return send(res, 400, { error: 'Extension non disponible' }); s.packs[k] = Math.max(0, (s.packs[k] || 0) + amount); if (!s.packs[k]) delete s.packs[k]; }
-      else if (b.action === 'card') { if (!byId.has(b.cardId)) return send(res, 400, { error: 'Carte inconnue' }); addCards(p, Array.from({ length: Math.max(1, Math.min(100, amount || 1)) }, () => byId.get(b.cardId)), events); }
-      else if (b.action === 'discount') s.discount = Math.max(0, Math.min(90, amount));
-      else if (b.action === 'event') {
-        const kinds = { shiny: ['🌟 Pluie de Chromatiques', 'Chances Chromatique ×2'], coins: ['💰 Ruée vers l’or', 'Pièces du quotidien ×2'], packs: ['🎁 Boosters offerts', '+1 booster par quotidien'] };
-        if (!kinds[b.kind]) s.event = null;
-        else s.event = { kind: b.kind, label: kinds[b.kind][0], desc: kinds[b.kind][1], until: Date.now() + Math.max(1, Math.min(168, +b.hours || 24)) * 3600e3 };
+      /* Recherche de joueurs pour l'autocomplétion du destinataire ADM. */
+      if (b.action === 'players') {
+        const q = String(b.q || '').trim().toLowerCase();
+        const players = await getPlayers();
+        const found = players
+          .filter(x => !q || x.username.toLowerCase().includes(q) || String(x.state.displayName || '').toLowerCase().includes(q))
+          .sort((a, c) => {
+            const rankOf = x => x.username.toLowerCase() === q ? 0 : x.username.toLowerCase().startsWith(q) ? 1 : 2;
+            return (rankOf(a) - rankOf(c)) || ((isOnline(c) ? 1 : 0) - (isOnline(a) ? 1 : 0)) || a.username.localeCompare(c.username, 'fr');
+          })
+          .slice(0, 20)
+          .map(x => ({ username: x.username, displayName: x.state.displayName || x.username, avatar: x.state.avatar || 'pikachu', online: isOnline(x), guild: x.state.guild || null }));
+        return send(res, 200, { players: found });
       }
-      else if (b.action === 'resetTimers') { s.lastDaily = 0; s.lastDraw = 0; }
-      else if (b.action === 'stats') {
+      if (b.action === 'stats') {
         const players = await getPlayers();
         return send(res, 200, { stats: { players: players.length, coins: players.reduce((a, x) => a + (x.state.coins || 0), 0), opened: players.reduce((a, x) => a + (x.state.opened || 0), 0), packs: players.reduce((a, x) => a + Object.values(x.state.packs || {}).reduce((u, n) => u + n, 0), 0) } });
       }
+      /* Destinataire : vide (ou son propre pseudo) = moi-même, par défaut.
+         Sinon, le don est appliqué à l'état sauvegardé de ce joueur. */
+      const targetName = String(b.target || b.targetUsername || b.recipient || '').trim().slice(0, 24);
+      let target = p;
+      if (targetName && targetName !== p.username) {
+        target = await getPlayer(targetName);
+        if (!target) {
+          const players = await getPlayers();
+          target = players.find(x => x.username.toLowerCase() === targetName.toLowerCase()) || null;
+        }
+        if (!target) return send(res, 404, { error: `Joueur introuvable : ${targetName}` });
+      }
+      const ts = target.state, self = target.username === p.username;
+      const who = self ? 'toi-même' : (ts.displayName || target.username);
+      const targetEvents = self ? events : [];
+      let gift = '';
+      if (b.action === 'coins') {
+        if (!amount) return send(res, 400, { error: 'Entre un nombre de pièces' });
+        ts.coins = Math.max(0, ts.coins + amount);
+        gift = `${amount > 0 ? '+' : ''}${amount.toLocaleString('fr')} pièces`;
+      }
+      else if (b.action === 'packs') {
+        const k = String(b.setId || '');
+        if (!COMPLETE_IDS.has(k.split('|')[0])) return send(res, 400, { error: 'Extension non disponible' });
+        if (!amount) return send(res, 400, { error: 'Entre une quantité de boosters' });
+        ts.packs[k] = Math.max(0, (ts.packs[k] || 0) + amount);
+        if (!ts.packs[k]) delete ts.packs[k];
+        const setName = SETS.find(x => x.id === k.split('|')[0])?.name || k;
+        gift = `${amount > 0 ? '+' : ''}${amount} booster${Math.abs(amount) > 1 ? 's' : ''} ${setName}${k.includes('|') ? ' (' + k.split('|')[1] + ')' : ''}`;
+      }
+      else if (b.action === 'card') {
+        if (!byId.has(b.cardId)) return send(res, 400, { error: 'Carte inconnue' });
+        const qty = Math.max(1, Math.min(100, amount || 1));
+        const card = byId.get(b.cardId);
+        addCards(target, Array.from({ length: qty }, () => card), targetEvents);
+        gift = `${qty} × ${card.name}${card.setName ? ' (' + card.setName + ')' : ''}`;
+      }
+      else if (b.action === 'discount') {
+        ts.discount = Math.max(0, Math.min(90, amount));
+        gift = `remise boutique de ${ts.discount} %`;
+      }
+      else if (b.action === 'event') {
+        const kinds = { shiny: ['🌟 Pluie de Chromatiques', 'Chances Chromatique ×2'], coins: ['💰 Ruée vers l’or', 'Pièces du quotidien ×2'], packs: ['🎁 Boosters offerts', '+1 booster par quotidien'] };
+        if (!kinds[b.kind]) { ts.event = null; gift = 'événement retiré'; }
+        else {
+          const hours = Math.max(1, Math.min(168, +b.hours || 24));
+          ts.event = { kind: b.kind, label: kinds[b.kind][0], desc: kinds[b.kind][1], until: Date.now() + hours * 3600e3 };
+          gift = `événement ${kinds[b.kind][0]} (${hours} h)`;
+        }
+      }
+      else if (b.action === 'resetTimers') { ts.lastDaily = 0; ts.lastDraw = 0; gift = 'délais quotidien et pioche réinitialisés'; }
       else return send(res, 400, { error: 'Commande ADM inconnue' });
-      checkAchievements(p, events);
-      return done({ message: '🛠️ Commande ADM exécutée' });
+      checkAchievements(target, targetEvents);
+      if (!self) await putPlayer(target);
+      return done({
+        message: self ? `🛠️ ADM pour toi-même : ${gift}` : `🎁 Don ADM à ${who} (@${target.username}) : ${gift}`,
+        adminTarget: { username: target.username, displayName: ts.displayName || target.username, self },
+        ...(self ? {} : { targetEvents })
+      });
     }
     return send(res, 404, { error: 'Route inconnue' });
   } catch (e) {
