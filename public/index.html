@@ -185,23 +185,6 @@ label.f{display:block;font-weight:800;margin:12px 0 6px;color:var(--muted);font-
 .price{font-size:1.5rem;font-weight:900;color:var(--yellow)}
 .strike{text-decoration:line-through;color:var(--faint);font-weight:700}
 .offbadge{background:#e83a52;color:#fff;font-weight:900;border-radius:999px;padding:3px 10px;font-size:.85rem}
-
-/* ---------- Nav basse ---------- */
-nav#bottomnav{position:fixed;left:0;right:0;bottom:0;z-index:50;
-  background:linear-gradient(180deg,rgba(26,32,96,.97),rgba(13,17,51,.99));
-  border-top:2px solid rgba(255,203,5,.55);box-shadow:0 -8px 24px rgba(0,0,0,.4);
-  padding-bottom:env(safe-area-inset-bottom)}
-.nav-in{max-width:760px;margin:auto;display:flex}
-body.view-mobile .nav-in{max-width:600px}
-.navbtn{flex:1;background:none;border:0;color:var(--muted);padding:9px 2px 8px;font-weight:800;font-size:.78rem;
-  position:relative;display:flex;flex-direction:column;align-items:center;gap:1px}
-.navbtn .ic{font-size:1.38rem;line-height:1.1}
-.navbtn.on{color:var(--yellow)}
-.navbtn.on::before{content:"";position:absolute;top:-2px;left:22%;right:22%;height:3px;border-radius:3px;background:var(--yellow)}
-.navbadge{position:absolute;top:3px;right:calc(50% - 26px);background:#e83a52;color:#fff;font-size:.7rem;font-weight:900;
-  min-width:20px;height:20px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0 5px;
-  box-shadow:0 3px 8px rgba(0,0,0,.5)}
-
 /* ---------- Toasts ---------- */
 #toasts{position:fixed;top:70px;right:12px;z-index:200;display:flex;flex-direction:column;gap:9px;
   width:min(350px,calc(100vw - 24px));pointer-events:none}
@@ -340,10 +323,8 @@ body.view-mobile footer{max-width:600px}
 /* ---------- Anti-débordement mobile ---------- */
 html,body{width:100%;max-width:100%;overflow-x:clip}
 body{position:relative}
-main,header#topbar,nav#bottomnav,footer,#authWrap{max-width:100%}
-main{width:100%}
-.topbar-in,.nav-in{width:100%}
-.panel,.hero,.admbox,.modal,.poke,.setcard,.stat,.ach,.quest,.packrow,.guildrow,.offerrow{min-width:0;max-width:100%}
+main,header#topbar,footer,#authWrap{max-width:100%}
+main{width:100%}.panel,.hero,.admbox,.modal,.poke,.setcard,.stat,.ach,.quest,.packrow,.guildrow,.offerrow{min-width:0;max-width:100%}
 .cols2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .cardgrid{grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr))}
@@ -377,10 +358,7 @@ main{width:100%}
   .modal{padding:16px 12px;max-width:calc(100vw - 16px)}
   .featrow{max-width:100%}
   .featrow .poke{flex-basis:min(138px,42vw)}
-}
-.navbtn{min-width:0}
-.navbtn span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-input,select,textarea{max-width:100%;min-width:0}
+}input,select,textarea{max-width:100%;min-width:0}
 img{max-width:100%}
 .admbox.wide{grid-column:1/-1}
 .admcardgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
@@ -411,13 +389,7 @@ header#topbar{background:rgba(20,20,50,.86);backdrop-filter:blur(14px);border-bo
 .hprofile .ge{font-size:1.5rem}
 .hprofile .hn{font-weight:900;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.1}
 .hprofile .hg{font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
-@media(max-width:430px){.hprofile .ge{display:none}.hstreak{display:none!important}}
-nav#bottomnav{background:none;border:0;box-shadow:none;padding:0 10px calc(10px + env(safe-area-inset-bottom));pointer-events:none}
-.nav-in{max-width:560px;background:rgba(23,23,56,.92);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);border-radius:26px;padding:6px;pointer-events:auto;box-shadow:0 14px 34px rgba(0,0,0,.5)}
-.navbtn{border-radius:20px;color:var(--muted)}
-.navbtn.on{color:var(--yellow);background:rgba(255,203,5,.16)}
-.navbtn.on::before{display:none}
-#toasts{top:66px;left:50%;right:auto;transform:translateX(-50%);width:min(430px,calc(100vw - 24px));align-items:stretch}
+@media(max-width:430px){.hprofile .ge{display:none}.hstreak{display:none!important}}#toasts{top:66px;left:50%;right:auto;transform:translateX(-50%);width:min(430px,calc(100vw - 24px));align-items:stretch}
 .toast{background:#23234f;color:var(--ink);border:1.5px solid var(--yellow);border-left:6px solid var(--yellow);backdrop-filter:blur(10px)}
 .toast.error{background:#4a1f2b;border-color:#e3350d;color:#ffe3e7}
 .toast .hint{display:block;font-size:.72rem;color:var(--muted);margin-top:3px}
@@ -469,9 +441,7 @@ details.howto summary{font-weight:900;cursor:pointer}
 }
 
 /* Icônes SVG inline (aucun glyphe emoji fragile sur les contrôles) */
-.icn{width:1.15em;height:1.15em;flex:none;vertical-align:-.22em;display:inline-block}
-.navbtn .ic .icn{width:24px;height:24px;vertical-align:0}
-.iconbtn .icn{width:19px;height:19px;vertical-align:0}
+.icn{width:1.15em;height:1.15em;flex:none;vertical-align:-.22em;display:inline-block}.iconbtn .icn{width:19px;height:19px;vertical-align:0}
 .pill .icn{width:17px;height:17px}
 .statpanel .v .icn{width:1.05em;height:1.05em}
 .chip .icn{width:16px;height:16px}
@@ -509,20 +479,161 @@ details.howto summary{font-weight:900;cursor:pointer}
   .modal .btnrow .btn{max-width:100%;overflow-wrap:anywhere}
   .modal .searchbar{flex-wrap:wrap}
 }
+
+/* ---------- Menu dépliable, avatars, social ---------- */
+main{padding-bottom:34px}
+footer{padding-bottom:34px}
+.menubtn{display:inline-flex;align-items:center;gap:7px;background:linear-gradient(180deg,#ffd83d,#ffcb05);color:#2a2100;
+  border:0;border-radius:12px;padding:9px 13px;font-weight:900;flex:none;position:relative;box-shadow:0 4px 0 #b98f00}
+.menubtn:active{transform:translateY(2px);box-shadow:0 2px 0 #b98f00}
+.menubtn .mbadge{position:absolute;top:-7px;right:-7px;background:#e83a52;color:#fff;font-size:.7rem;font-weight:900;
+  min-width:20px;height:20px;border-radius:999px;display:flex;align-items:center;justify-content:center;padding:0 5px;
+  box-shadow:0 3px 8px rgba(0,0,0,.5)}
+#menuOverlay{position:fixed;inset:0;z-index:110;background:rgba(5,7,26,.66);backdrop-filter:blur(3px)}
+#menuPanel{position:absolute;top:0;left:0;bottom:0;width:min(326px,88vw);overflow-y:auto;
+  background:linear-gradient(175deg,#2b2b5e,#17173c);border-right:2px solid rgba(255,203,5,.55);
+  box-shadow:18px 0 44px rgba(0,0,0,.55);padding:16px 14px calc(18px + env(safe-area-inset-bottom));
+  animation:menuin .24s ease}
+@keyframes menuin{from{transform:translateX(-102%)}to{transform:none}}
+.menu-head{display:flex;align-items:center;gap:11px;padding:4px 2px 14px;border-bottom:1px solid var(--line);margin-bottom:12px;min-width:0}
+.menu-head .grow{flex:1;min-width:0}
+.menu-head .mn{font-weight:900;font-size:1.08rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:rgba(255,255,255,.06);
+  border:1px solid transparent;color:var(--ink);border-radius:15px;padding:13px 13px;margin:6px 0;font-weight:900;font-size:1rem}
+.menu-item .icn{width:22px;height:22px;color:var(--muted)}
+.menu-item.on{background:rgba(255,203,5,.17);border-color:rgba(255,203,5,.6);color:var(--yellow)}
+.menu-item.on .icn{color:var(--yellow)}
+.menu-item .grow{flex:1;min-width:0}
+.menu-badge{background:#e83a52;color:#fff;font-size:.74rem;font-weight:900;min-width:22px;height:22px;border-radius:999px;
+  display:inline-flex;align-items:center;justify-content:center;padding:0 6px;flex:none}
+.menu-badge.gold{background:var(--yellow);color:#231a00}
+.avatar-ring{position:relative;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;
+  overflow:hidden;background:linear-gradient(145deg,#ffd83d,#ff9d05);color:#231a00;font-weight:900;
+  border:2.5px solid rgba(255,255,255,.9);box-shadow:0 5px 14px rgba(0,0,0,.45);vertical-align:middle}
+.avatar-ring img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 16%;transform:scale(1.45)}
+.avatar-xs{width:34px;height:34px;font-size:.95rem}
+.avatar-sm{width:42px;height:42px;font-size:1.1rem}
+.avatar-md{width:56px;height:56px;font-size:1.4rem}
+.avatar-lg{width:92px;height:92px;font-size:2.3rem;border-width:3.5px}
+.hprofile .avatar-ring{width:40px;height:40px}
+.avatargrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:11px;margin-top:10px}
+@media(max-width:430px){.avatargrid{gap:8px}}
+.avatarpick{background:rgba(0,0,0,.22);border:2px solid var(--line);border-radius:16px;padding:9px 3px 7px;
+  color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.avatarpick .avatar-ring{width:min(58px,100%);height:auto;aspect-ratio:1}
+.avatarpick .an{font-size:.72rem;font-weight:800;line-height:1.15;text-align:center;overflow-wrap:anywhere}
+.avatarpick.on{border-color:var(--yellow);background:rgba(255,203,5,.16);box-shadow:0 0 0 2px var(--yellow)}
+.playerrow{display:flex;gap:11px;align-items:center;flex-wrap:wrap;background:rgba(0,0,0,.22);
+  border:1px solid var(--line);border-radius:15px;padding:10px 12px;margin:8px 0;min-width:0}
+.playerrow .grow{flex:1;min-width:130px}
+.playerrow .pname{font-weight:900;overflow-wrap:anywhere}
+.playerrow .btnrow{margin-top:0;gap:7px}
+.namebtn{background:none;border:0;color:inherit;font:inherit;font-weight:900;padding:0;text-align:left;overflow-wrap:anywhere}
+.namebtn:hover{color:var(--yellow);text-decoration:underline}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:.84rem;font-weight:800;color:var(--muted)}
+.status i{width:10px;height:10px;border-radius:50%;background:#8a90b8;flex:none;display:inline-block}
+.status.on{color:var(--green)} .status.on i{background:var(--green);box-shadow:0 0 8px rgba(61,220,132,.9)}
+.lbrow{display:flex;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid rgba(160,175,255,.18);min-width:0}
+.lbrow.me{background:rgba(255,203,5,.14);border-radius:12px}
+.lbrow .rank{width:34px;flex:none;text-align:center;font-weight:900}
+.lbrow .grow{flex:1;min-width:0}
+.lbrow .val{text-align:right;flex:none}
+.lbrow .val b{font-size:1.05rem}
+.tabs.arenatabs{flex-wrap:wrap}
+.tabs.arenatabs .tab{flex:1 1 40%}
+@media(min-width:700px){.tabs.arenatabs .tab{flex:1 1 0}}
+.chatbox{max-height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:12px;
+  background:rgba(0,0,0,.26);border:1px solid var(--line);border-radius:16px}
+.chatmsg{display:flex;gap:9px;align-items:flex-start;min-width:0}
+.chatmsg .bubble{background:rgba(255,255,255,.09);border:1px solid var(--line);border-radius:4px 15px 15px 15px;
+  padding:8px 11px;max-width:calc(100% - 48px);min-width:0;overflow-wrap:anywhere;line-height:1.4}
+.chatmsg.me{flex-direction:row-reverse}
+.chatmsg.me .bubble{background:rgba(255,203,5,.2);border-color:rgba(255,203,5,.5);border-radius:15px 4px 15px 15px}
+.chatmsg .who{font-size:.78rem;font-weight:900;color:var(--yellow)}
+.chatmsg .when{font-size:.72rem;color:var(--faint);font-weight:700}
+.chatbar{display:flex;gap:9px;margin-top:11px}
+.chatbar input{flex:1;min-width:0}
+.pickcard{position:relative;background:linear-gradient(170deg,#2b2b5e,#22224d);border:2px solid var(--line);
+  border-radius:15px;padding:7px;cursor:pointer;text-align:left;color:var(--ink);width:100%;min-width:0}
+.pickcard .nm{font-weight:900;font-size:.86rem;margin-top:6px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pickcard .sub{color:var(--muted);font-size:.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pickcard.sel{border-color:var(--yellow);box-shadow:0 0 0 2.5px var(--yellow),0 0 18px rgba(255,203,5,.55)}
+.pickcard.sel::after{content:"✓";position:absolute;top:6px;left:6px;z-index:4;background:var(--yellow);color:#231a00;
+  width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;
+  box-shadow:0 3px 8px rgba(0,0,0,.5)}
+/* Sélecteur d'équipe global PvP / guerre de guildes */
+.teamsel{display:flex;flex-direction:column;gap:10px;min-height:0;max-width:100%;
+  max-height:calc(100vh - 68px);max-height:calc(100dvh - 68px)}
+.teamsel h2{margin-bottom:2px}
+.teamsel-intro{margin:0;line-height:1.45}
+.teamsel-tools{display:flex;gap:9px;align-items:stretch;flex-wrap:wrap}
+.teamsel-tools input[type=search]{flex:1 1 190px;min-width:0}
+.teamsel-tools select{flex:0 1 230px;min-width:0}
+.teamsel-scroll{overflow-y:auto;overflow-x:hidden;min-height:110px;padding:3px 2px 5px;
+  -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.teamsel-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:11px}
+.teamselcard .sub{white-space:normal;overflow:visible;text-overflow:clip}
+.teamselcard .powerline{font-size:.76rem;margin-top:2px}
+.teamselcard.sel::after{display:none}
+.selorder{position:absolute;top:6px;left:6px;z-index:5;background:var(--yellow);color:#231a00;
+  width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-weight:900;box-shadow:0 3px 9px rgba(0,0,0,.55);border:2px solid #fff3b0}
+.ownerbadge{display:flex;align-items:center;gap:6px;min-width:0;margin-top:7px;background:rgba(0,0,0,.3);
+  border:1px solid var(--line);border-radius:999px;padding:3px 8px 3px 3px;font-weight:900;font-size:.78rem}
+.ownerbadge .avatar-ring{width:23px;height:23px;font-size:.72rem;border-width:1.5px;flex:none}
+.ownerbadge .ownername{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.teamsel-footer{border-top:1px solid var(--line);padding-top:11px}
+.teamsel-count{font-weight:900;color:var(--yellow);white-space:nowrap}
+.teamsel-actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.teamsel-actions .spacer{flex:1;min-width:0}
+.teamslot .ownerbadge{justify-content:flex-start}
+.teamslot .poke{width:100%}
+@media(max-width:700px){
+  .teamsel{max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px)}
+  .teamsel-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .teamsel-tools{flex-direction:column;flex-wrap:nowrap}
+  .teamsel-tools input[type=search],.teamsel-tools select{flex:none;width:100%}
+  .teamselcard{padding:6px}
+  .teamselcard .nm{font-size:.82rem}
+  .teamselcard .sub{font-size:.72rem}
+  .teamselcard .powerline{font-size:.7rem;letter-spacing:-.03em}
+  .ownerbadge{gap:4px;padding-right:6px;font-size:.72rem}
+  .ownerbadge .avatar-ring{width:20px;height:20px}
+  .teamsel-actions .btn{flex:1 1 calc(50% - 5px);padding:11px 7px}
+  .teamsel-actions .spacer{display:none}
+  .teamsel-count{flex:1 1 100%}
+}
+.battlelog{background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:15px;padding:12px 14px;
+  max-height:320px;overflow-y:auto;line-height:1.55}
+.battlelog div{padding:3px 0;border-bottom:1px dashed rgba(160,175,255,.16)}
+.battlelog div:last-child{border-bottom:0}
+.vshead{display:flex;align-items:center;justify-content:center;gap:14px;text-align:center;flex-wrap:wrap;margin:8px 0}
+.vshead .side{min-width:0;max-width:42%}
+.vshead .vs{font-size:1.5rem;font-weight:900;color:var(--yellow)}
+.socialerr{background:rgba(255,138,61,.16);border:1px solid rgba(255,138,61,.65);border-radius:14px;
+  padding:12px 14px;font-weight:700;margin:10px 0;line-height:1.45}
+.sectiontitle{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.sectiontitle .spacer{flex:1}
+@media(max-width:430px){
+  .menubtn{padding:8px 10px}
+  .hprofile .avatar-ring{width:36px;height:36px}
+  .playerrow .btnrow{width:100%}
+  .playerrow .btnrow .btn{flex:1 1 auto}
+}
 </style>
 </head>
 <body>
 <header id="topbar" class="hidden">
   <div class="topbar-in">
-    <button class="hprofile" data-act="go" data-page="profile"><span class="ge" id="hGradeEmoji">🌱</span><span><span class="hn" id="hWho">…</span><br><span class="hg" id="hGrade">Grade</span></span></button>
+    <button class="menubtn" id="menuBtn" data-act="menu-open" aria-label="Ouvrir le menu"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button><button class="hprofile" data-act="go" data-page="profile"><span class="avatar-ring avatar-sm" id="hAvatar"></span><span><span class="hn" id="hWho">…</span><br><span class="hg" id="hGrade">Grade</span></span></button>
     <span class="spacer"></span>
     <span class="pill hstreak" id="hStreak" title="Série quotidienne">0</span>
     <button class="pill" id="hPacks" data-act="go" data-page="shop" title="Boosters dans ton sac">0</button>
     <span class="pill coins" id="hCoins">0</span>
-    <button class="iconbtn" id="viewBtn" data-act="toggle-view" title="Basculer affichage mobile / ordinateur" aria-label="Basculer affichage mobile / ordinateur"></button>
     <button class="iconbtn" id="refreshBtn" data-act="refresh" title="Rafraîchir" aria-label="Rafraîchir"><span class="spin"></span></button>
   </div>
 </header>
+<div id="menuOverlay" class="hidden" role="dialog" aria-label="Menu principal"><aside id="menuPanel"></aside></div>
 
 <div id="authWrap" class="hidden"></div>
 
@@ -531,12 +642,14 @@ details.howto summary{font-weight:900;cursor:pointer}
   <section data-page="shop" id="page-shop" class="hidden"></section>
   <section data-page="collection" id="page-collection" class="hidden"></section>
   <section data-page="arena" id="page-arena" class="hidden"></section>
+  <section data-page="friends" id="page-friends" class="hidden"></section>
+  <section data-page="quests" id="page-quests" class="hidden"></section>
   <section data-page="profile" id="page-profile" class="hidden"></section>
+  <section data-page="settings" id="page-settings" class="hidden"></section>
 </main>
 <footer id="foot" class="hidden">Princyx — fangame non officiel et gratuit, sans affiliation avec Nintendo, Game Freak ou The Pokémon Company.<br>
 Données et images des cartes françaises via TCGdex. Tes cartes et ta progression sont sauvegardées en ligne sur ton compte.</footer>
 
-<nav id="bottomnav" class="hidden"><div class="nav-in" id="navIn"></div></nav>
 <div id="toasts" aria-live="polite"></div>
 <div id="modalRoot"></div>
 <div id="overlayRoot"></div>
@@ -571,7 +684,11 @@ const IC={
  cards:_svg('<rect x="7" y="3" width="13" height="18" rx="2" transform="rotate(8 13 12)"/><rect x="3" y="5" width="13" height="18" rx="2" transform="rotate(-8 9 14)" fill="rgba(255,203,5,.25)"/>'),
  trophy:_svg('<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v3M8 21h8M10 17h4l.5 4h-5z"/>'),
  swap:_svg('<path d="M4 8h13M13 4l4 4-4 4"/><path d="M20 16H7M11 12l-4 4 4 4"/>'),
- bell:_svg('<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>')
+ bell:_svg('<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>'),
+ users:_svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1.2-3.4 3.8-5 6.5-5s5.3 1.6 6.5 5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9M18.5 15.4c1.5.8 2.6 2.3 3.2 4.6"/>'),
+ target:_svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>'),
+ gear:_svg('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>'),
+ chat:_svg('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/>')
 };
 const statStyle=n=>{const l=fmt(n).length;return l>9?"font-size:.82rem":l>7?"font-size:.98rem":l>5?"font-size:1.12rem":""};
 const TYPES=["Plante","Feu","Eau","Électrique","Psy","Combat","Obscurité","Métal","Dragon","Fée","Incolore"];
@@ -590,10 +707,15 @@ let coll={tab:"collection",search:"",sort:"rarity",cards:null,loading:false,
           albumSet:null,album:null,albumLoading:false,
           wishCards:null,wishSearch:"",wishResults:null,sellPreview:null};
 let cardCache={};            // cardId -> carte (métadonnées)
-let arena={offers:null,offersLoading:false,kind:"trade",to:"",give:null,want:null,teamCards:null};
+let arena={offers:null,offersLoading:false,kind:"trade",to:"",give:null,want:null,teamCards:null,
+  tab:"pvp",battle:null,tradePlayer:null,tradeLoading:false,tradeError:"",
+  guildTeamDetails:{},guildTeamKey:"",guildTeamLoadingKey:""};
+let social={data:null,loading:false,error:""};
+let publicPlayer=null;
 let adm={unlocked:false,code:"",cardResults:null,card:null,stats:null};
 let openState=null;          // ouverture animée en cours
 let pickerCb=null;           // callback du sélecteur de carte
+let teamSel=null;            // sélecteur d'équipe global PvP / GDG en cours
 let confirmCb=null;
 
 /* ---------------- API ---------------- */
@@ -617,6 +739,7 @@ function applyData(d,opts){
   if(d&&d.state){me={username:d.username||(me&&me.username),state:d.state,score:d.score,meta:d.meta||(me&&me.meta)};normalizeState();}
   if(d&&d.message&&!opts.silent)toast(d.message,"success");
   if(d&&Array.isArray(d.events))d.events.forEach(ev=>toast(String(ev),"gold"));
+  if(d&&Array.isArray(d.guildChat)&&social.data)social.data.guildChat=d.guildChat;
   if(d&&d.state)renderAll();
   return d;
 }
@@ -628,7 +751,12 @@ function normalizeState(){
   const s=me.state;
   s.coins=s.coins||0;s.packs=s.packs||{};s.collection=s.collection||{};
   s.wishlist=Array.isArray(s.wishlist)?s.wishlist:[];
-  s.team=Array.isArray(s.team)?s.team:[];s.streak=s.streak||0;s.opened=s.opened||0;
+  s.team=Array.isArray(s.team)?s.team:[];
+  s.guildTeam=(Array.isArray(s.guildTeam)?s.guildTeam:[])
+    .filter(p=>p&&p.cardId)
+    .map(p=>({cardId:String(p.cardId),owner:String(p.owner??"")}))
+    .slice(0,3);
+  s.streak=s.streak||0;s.opened=s.opened||0;
   s.season=s.season||0;s.duelsWon=s.duelsWon||0;s.duelsLost=s.duelsLost||0;
   s.trades=s.trades||0;s.draws=s.draws||0;s.questsDone=s.questsDone||0;
   me.meta=me.meta||{};
@@ -640,9 +768,132 @@ function normalizeState(){
   m.season=m.season||{points:s.season,rank:null};
   m.leaderboard=m.leaderboard||[];m.guilds=m.guilds||[];m.topPulls=m.topPulls||[];
   m.albumRewards=m.albumRewards||{};
+  m.avatars=Array.isArray(m.avatars)?m.avatars:[];
+  s.avatar=s.avatar||"";
 }
 const S=()=>me.state, M=()=>me.meta;
 const displayName=()=> (S().displayName||me.username||"Dresseur");
+
+
+/* ---------------- Avatars & joueurs ---------------- */
+const AVATAR_FALLBACK=[
+  {id:"bulbizarre",name:"Bulbizarre"},{id:"dracaufeu",name:"Dracaufeu"},
+  {id:"tortank",name:"Tortank"},{id:"pikachu",name:"Pikachu"},
+  {id:"evoli",name:"Évoli"},{id:"ectoplasma",name:"Ectoplasma"},
+  {id:"ronflex",name:"Ronflex"},{id:"mewtwo",name:"Mewtwo"},
+  {id:"mew",name:"Mew"},{id:"dracolosse",name:"Dracolosse"}];
+function avatarList(){const a=me&&M().avatars;return (a&&a.length)?a:AVATAR_FALLBACK;}
+function avatarDef(id){return avatarList().find(a=>a.id===id)||null;}
+function avatarImgURL(image){
+  if(!image)return "";
+  return /\.(webp|png|jpe?g|gif|svg)(\?.*)?$/i.test(image)?image:image+"/low.webp";
+}
+/* avatar : id, ou résumé joueur {avatar,displayName,username} */
+function avatarHTML(avatar,sizeCls,label){
+  let id=avatar,name=label||"";
+  if(avatar&&typeof avatar==="object"){id=avatar.avatar;name=name||avatar.displayName||avatar.username||"";}
+  const def=id?avatarDef(id):null;
+  const shown=(def&&def.name)||name||"?";
+  const initial=String(shown).trim().charAt(0).toUpperCase()||"?";
+  const url=def?avatarImgURL(def.image):"";
+  return '<span class="avatar-ring '+(sizeCls||"avatar-sm")+'" title="'+esc(shown)+'">'
+    +esc(initial)
+    +(url?'<img src="'+esc(url)+'" alt="'+esc(shown)+'" loading="lazy" onerror="this.remove()">':"")
+    +'</span>';
+}
+function summaryName(p){return (p&&(p.displayName||p.username))||"?";}
+function parseTime(v){
+  if(v===null||v===undefined||v==="")return 0;
+  if(typeof v==="number")return v<1e12?v*1000:v;
+  const t=Date.parse(v);return isNaN(t)?0:t;
+}
+function timeAgo(v){
+  const t=parseTime(v);if(!t)return "";
+  const sec=Math.max(0,Math.floor((Date.now()-t)/1000));
+  if(sec<90)return "à l’instant";
+  const min=Math.floor(sec/60);
+  if(min<60)return "il y a "+min+" min";
+  const h=Math.floor(min/60);
+  if(h<24)return "il y a "+h+" h";
+  const d=Math.floor(h/24);
+  if(d<30)return "il y a "+d+" j";
+  return "le "+fmtDate(t);
+}
+function statusHTML(p){
+  if(p&&p.online)return '<span class="status on"><i></i>Connecté</span>';
+  const ago=p?timeAgo(p.lastSeen):"";
+  return '<span class="status"><i></i>Hors ligne'+(ago?" · "+esc(ago):"")+'</span>';
+}
+function playerNameBtn(p){
+  const un=(p&&p.username)||"";
+  if(!un||un===me.username)return '<b>'+esc(summaryName(p))+(un===me.username?" (toi)":"")+'</b>';
+  return '<button class="namebtn" data-act="player-profile" data-username="'+esc(un)+'">'+esc(summaryName(p))+'</button>';
+}
+function playerRowHTML(p,actions,sub){
+  const un=(p&&p.username)||"";
+  return '<div class="playerrow" data-search="'+esc((summaryName(p)+" "+un).toLowerCase())+'">'
+    +avatarHTML(p,"avatar-md")
+    +'<div class="grow"><div class="pname">'+playerNameBtn(p)
+    +(un&&summaryName(p)!==un?' <span class="faint small">@'+esc(un)+'</span>':"")+'</div>'
+    +'<div>'+statusHTML(p)
+    +(p&&p.guild?' <span class="small muted">· '+esc(typeof p.guild==="object"?(p.guild.name||""):p.guild)+'</span>':"")
+    +(p&&p.grade?' <span class="small muted">· '+esc(p.grade)+'</span>':"")
+    +(p&&p.cards!==undefined?' <span class="small muted">· '+fmt(p.cards)+' cartes</span>':"")
+    +'</div>'+(sub||"")+'</div>'
+    +(actions?'<div class="btnrow">'+actions+'</div>':"")
+    +'</div>';
+}
+function socialData(){
+  return social.data||{friends:[],requestsIn:[],requestsOut:[],players:[],guildChat:[],guildMembers:[]};
+}
+async function loadSocial(force){
+  if(!me||social.loading)return;
+  if(social.data&&!force)return;
+  social.loading=true;
+  try{
+    const d=await api("/api/social");
+    social.data={
+      friends:Array.isArray(d.friends)?d.friends:[],
+      requestsIn:Array.isArray(d.requestsIn)?d.requestsIn:[],
+      requestsOut:Array.isArray(d.requestsOut)?d.requestsOut:[],
+      players:Array.isArray(d.players)?d.players:[],
+      guildChat:Array.isArray(d.guildChat)?d.guildChat:[],
+      guildMembers:Array.isArray(d.guildMembers)?d.guildMembers:[]};
+    social.error="";
+  }catch(e){
+    /* Ancien serveur sans /api/social : on garde l'app utilisable */
+    social.error=e.message||"Social indisponible";
+    if(!social.data)social.data={friends:[],requestsIn:[],requestsOut:[],players:[],guildChat:[],guildMembers:[]};
+  }
+  social.loading=false;
+  renderMenu();
+  if(currentPage==="friends"){renderFriends();observeLazy($("page-friends"));}
+  if(currentPage==="arena"){renderArena();observeLazy($("page-arena"));scrollChatBottom();}
+}
+function allPlayers(){
+  const map={};
+  const d=socialData();
+  [...(d.players||[]),...(d.friends||[])].forEach(p=>{
+    if(p&&p.username&&p.username!==me.username)map[p.username]=Object.assign({},map[p.username]||{},p);
+  });
+  return Object.values(map).sort((a,b)=>
+    ((b.online?1:0)-(a.online?1:0))||summaryName(a).localeCompare(summaryName(b),"fr"));
+}
+function isFriendUser(un){return socialData().friends.some(f=>f.username===un);}
+function friendPendingUser(un){
+  const d=socialData();
+  return d.requestsOut.some(r=>(r.to_user||(r.to&&r.to.username))===un)
+      || d.requestsIn.some(r=>(r.from_user||(r.from&&r.from.username))===un);
+}
+function pendingOffersCount(){
+  return (arena.offers||[]).filter(o=>offerToUser(o)===me.username&&(!o.status||o.status==="pending")).length;
+}
+function socialErrorHTML(){
+  if(!social.error)return "";
+  return '<div class="socialerr">Le social (amis, chat, joueurs en ligne) n’est pas encore disponible sur le serveur : '
+    +esc(social.error)+'. Le reste du jeu fonctionne normalement.'
+    +'<div class="btnrow"><button class="btn alt small" data-act="social-refresh">Réessayer</button></div></div>';
+}
 
 /* ---------------- Toasts balayables ---------------- */
 function toast(msg,kind){
@@ -834,57 +1085,90 @@ function toggleView(){
   toast(next==="mobile"?"📱 Affichage mobile":"🖥️ Affichage ordinateur");
 }
 
-/* ---------------- Navigation ---------------- */
+/* ---------------- Navigation (menu dépliable) ---------------- */
 const PAGES=[
   {id:"home",icon:"home",label:"Accueil"},
   {id:"shop",icon:"shop",label:"Boutique"},
   {id:"collection",icon:"book",label:"Collection"},
   {id:"arena",icon:"swords",label:"Arène"},
-  {id:"profile",icon:"user",label:"Profil"}
+  {id:"friends",icon:"users",label:"Amis"},
+  {id:"quests",icon:"target",label:"Quêtes"},
+  {id:"profile",icon:"user",label:"Profil"},
+  {id:"settings",icon:"gear",label:"Paramètres"}
 ];
-function renderNav(){
-  const packs=me?M().counts.packs:0;
-  const unseen=unseenDoneQuests();
-  $("navIn").innerHTML=PAGES.map(p=>{
-    let badge="";
-    if(p.id==="shop"&&packs>0)badge='<span class="navbadge" title="Boosters dans ton sac">'+(packs>99?"99":fmt(packs))+'</span>';
-    if(p.id==="home"&&me){const now=Date.now();const n=((!M().dailyAvailableAt||M().dailyAvailableAt<=now)?1:0)+((!M().drawAvailableAt||M().drawAvailableAt<=now)?1:0);if(n)badge='<span class="navbadge">'+n+'</span>';}
-    return '<button class="navbtn'+(currentPage===p.id?" on":"")+'" data-act="go" data-page="'+p.id+'">'
-      +badge+'<span class="ic">'+(IC[p.icon]||p.icon)+'</span>'+p.label+'</button>';
-  }).join("");
+function menuBadge(id){
+  if(!me)return 0;
+  if(id==="friends")return socialData().requestsIn.length;
+  if(id==="arena")return pendingOffersCount();
+  if(id==="home"){const at=M().dailyAvailableAt;return (!at||at<=Date.now())?1:0;}
+  if(id==="quests")return unseenDoneQuests();
+  return 0;
 }
+function renderMenu(){
+  const panel=$("menuPanel");if(!panel||!me)return;
+  const total=PAGES.reduce((a,p)=>a+menuBadge(p.id),0);
+  const mb=$("menuBtn");
+  if(mb){
+    let b=mb.querySelector(".mbadge");
+    if(total>0){if(!b){b=document.createElement("span");b.className="mbadge";mb.appendChild(b);}b.textContent=total>99?"99":total;}
+    else if(b)b.remove();
+  }
+  panel.innerHTML=
+    '<div class="menu-head">'+avatarHTML(S().avatar,"avatar-md",displayName())
+    +'<div class="grow"><div class="mn">'+esc(displayName())+'</div>'
+    +'<div class="small muted">@'+esc(me.username)+' · '+esc(M().grade||"Dresseur")+'</div>'
+    +'<div class="small"><span class="yellow"><b>'+fmt(S().coins)+'</b> pièces</span>'
+    +' · <b>'+fmt(M().counts.packs)+'</b> boosters</div></div>'
+    +'<button class="iconbtn" data-act="menu-close" aria-label="Fermer le menu">✕</button></div>'
+    +PAGES.map(pg=>{
+      const n=menuBadge(pg.id);
+      return '<button class="menu-item'+(currentPage===pg.id?" on":"")+'" data-act="go" data-page="'+pg.id+'">'
+        +(IC[pg.icon]||"")+'<span class="grow">'+pg.label+'</span>'
+        +(n?'<span class="menu-badge'+(pg.id==="home"||pg.id==="quests"?" gold":"")+'">'+(n>99?"99":n)+'</span>':"")
+        +'</button>';
+    }).join("")
+    +'<p class="small faint" style="margin:14px 4px 0;line-height:1.5">Princyx — fangame non officiel et gratuit.</p>';
+}
+function openMenu(){renderMenu();$("menuOverlay").classList.remove("hidden");}
+function closeMenu(){const o=$("menuOverlay");if(o)o.classList.add("hidden");}
 function renderHeader(){
   if(!me)return;
   $("hWho").textContent=displayName();
   const g=String(M().grade||"Débutant");const ge=g.match(/^(\S+)\s+(.*)$/);
-  if($("hGradeEmoji"))$("hGradeEmoji").textContent=ge?ge[1]:"🌱";
+  const ha=$("hAvatar");
+  if(ha)ha.outerHTML=avatarHTML(S().avatar,"avatar-sm",displayName()).replace('class="avatar-ring','id="hAvatar" class="avatar-ring');
   if($("hGrade"))$("hGrade").textContent="Grade "+(ge?ge[2]:g);
   if($("hStreak")){$("hStreak").innerHTML=IC.flame+" "+fmt(S().streak||0);$("hStreak").style.display=S().streak>0?"":"none";}
   $("hCoins").innerHTML=IC.coin+" "+fmt(S().coins);
   $("hPacks").innerHTML=IC.bag+" "+fmt(M().counts.packs);
-  const vb=$("viewBtn");if(vb&&!vb.innerHTML)vb.innerHTML=IC.layout;
   const rb=$("refreshBtn");if(rb&&!rb.querySelector("svg"))rb.querySelector(".spin").innerHTML=IC.refresh;
 }
 function goPage(page){
+  if(!PAGES.some(p=>p.id===page))page="home";
   currentPage=page;
-  PAGES.forEach(p=>$("page-"+p.id).classList.toggle("hidden",p.id!==page));
-  renderNav();
+  closeMenu();
+  PAGES.forEach(p=>{const el=$("page-"+p.id);if(el)el.classList.toggle("hidden",p.id!==page);});
+  renderMenu();
   window.scrollTo({top:0,behavior:"smooth"});
   if(page==="collection")ensureCollection();
-  if(page==="arena"){ensureTeamCards();loadOffers();}
-  if(page==="profile"){setTimeout(()=>{markQuestsSeen();renderNav();},600);}
+  if(page==="arena"){ensureTeamCards();loadOffers();loadSocial();}
+  if(page==="friends"){renderFriends();loadSocial();}
+  if(page==="arena")renderArena();
+  if(page==="quests")setTimeout(()=>{markQuestsSeen();renderMenu();},600);
+  observeLazy($("page-"+page));
 }
 function renderAll(){
   if(!me)return;
-  renderHeader();renderNav();
-  renderHome();renderShop();renderCollectionPage();renderArena();renderProfile();
+  renderHeader();renderMenu();
+  renderHome();renderShop();renderCollectionPage();renderArena();
+  renderFriends();renderQuests();renderProfile();renderSettings();
   observeLazy(document);
 }
 
 /* ---------------- Authentification ---------------- */
 function showAuth(){
   $("topbar").classList.add("hidden");$("app").classList.add("hidden");
-  $("bottomnav").classList.add("hidden");$("foot").classList.add("hidden");
+  closeMenu();$("foot").classList.add("hidden");
   const w=$("authWrap");w.classList.remove("hidden");
   w.innerHTML=
   '<div class="authcard">'
@@ -907,9 +1191,7 @@ function showAuth(){
   +'<p class="small faint" style="margin-top:16px;line-height:1.5">Fangame <b>non officiel et 100 % gratuit</b>, '
   +'sans affiliation avec Nintendo, Game Freak ou The Pokémon Company.<br>'
   +'Ton compte, tes cartes et ta progression sont sauvegardés en ligne.</p>'
-  +'<button class="iconbtn" data-act="toggle-view">📐 <span id="viewLbl2"></span></button>'
   +'</div>';
-  const v2=$("viewLbl2");if(v2)v2.textContent=viewMode()==="mobile"?"Mobile":"Ordi";
   $("authForm").addEventListener("submit",submitAuth);
 }
 async function submitAuth(e){
@@ -936,15 +1218,17 @@ async function submitAuth(e){
 function enterApp(){
   $("authWrap").classList.add("hidden");
   $("topbar").classList.remove("hidden");$("app").classList.remove("hidden");
-  $("bottomnav").classList.remove("hidden");$("foot").classList.remove("hidden");
+  $("foot").classList.remove("hidden");
   applyView();
   if(!shop.setId&&sets.length)shop.setId=(sets.find(s=>s.id==="30th")||sets.find(s=>(s.count||0)>=60)||sets[0]).id;
   renderAll();goPage(currentPage||"home");
-  loadShowcase();
+  loadShowcase();loadSocial(true);loadOffers(true);
 }
 function logout(silent){
   token="";me=null;localStorage.removeItem("token");
   coll.cards=null;coll.album=null;coll.wishCards=null;arena.offers=null;arena.teamCards=null;
+  arena.battle=null;arena.tradePlayer=null;social.data=null;social.error="";publicPlayer=null;closeMenu();
+  arena.guildTeamDetails={};arena.guildTeamKey="";arena.guildTeamLoadingKey="";teamSel=null;
   adm.unlocked=false;adm.code="";
   authMode="login";showAuth();
   if(!silent)toast("Tu es déconnecté. À bientôt ! 👋");
@@ -967,6 +1251,7 @@ async function refreshAll(){
     renderAll();
     if(currentPage==="collection")ensureCollection();
     if(currentPage==="arena"){ensureTeamCards();loadOffers(true);}
+    loadSocial(true);loadOffers(true);
     loadShowcase(true);
     toast("Actualisé 🔄","success");
   }catch(e){toast(e.message,"error");}
@@ -992,13 +1277,10 @@ function questsBlock(list,title){
   return "<h3>"+title+"</h3>"+list.map(questHTML).join("");
 }
 function renderHome(){
+  if(!me)return;
   const s=S(),m=M(),now=Date.now();
-  const dailyAt=m.dailyAvailableAt||0, drawAt=m.drawAvailableAt||0;
+  const dailyAt=m.dailyAvailableAt||0;
   const dailyReady=!dailyAt||dailyAt<=now;
-  const drawReady=!drawAt||drawAt<=now;
-  const dailyQ=m.quests.filter(q=>!q.weekly), weeklyQ=m.quests.filter(q=>q.weekly);
-  const packEntries=Object.entries(s.packs).filter(([,n])=>n>0)
-    .sort((a,b)=>b[1]-a[1]);
   let h="";
   h+='<div class="statpanels">'
     +'<button class="statpanel" data-act="go" data-page="shop"><div class="v" style="'+statStyle(s.coins)+'">'+IC.coin+' '+fmt(s.coins)+'</div><div class="l">PIÈCES</div></button>'
@@ -1014,7 +1296,6 @@ function renderHome(){
     h+='<div class="banner">🎉 <b>'+esc(ev.label||"Événement")+'</b>'
       +(ev.desc?' — '+esc(ev.desc):"")+'</div>';
   });
-  /* Quotidien + pioche */
   h+='<div class="panel"><h2>🎁 Récompense quotidienne</h2>'
     +'<p class="muted">Pièces + 2 boosters + 1 booster du type du jour.</p><p class="muted">🔥 Série : <b>'+fmt(s.streak)+' jour(s)</b> · booster bonus tous les 7 jours</p>'
     +(dailyReady
@@ -1022,65 +1303,6 @@ function renderHome(){
       :'<p>Prochaine récompense dans <span class="countdown" data-until="'+dailyAt+'">'+fmtCountdown(dailyAt)+'</span></p>'
        +'<button class="btn" disabled>🎁 Déjà récupéré aujourd’hui</button>')
     +'</div>';
-  h+='<div class="actions4">'
-    +(packEntries.length?'<button class="btn redbtn" data-act="open-pack" data-key="'+esc(packEntries[0][0])+'">🎴 Ouvrir un booster</button>'
-      :'<button class="btn redbtn" data-act="go" data-page="shop">🏪 Acheter un booster</button>')
-    +'<button class="btn ghost" data-act="go" data-page="arena">' + IC.swords + ' Arène &amp; guilde</button>'
-    +'<button class="btn ghost" data-act="go" data-page="collection">' + IC.book + ' Ma collection</button>'
-    +'<button class="btn ghost" data-act="go" data-page="shop">' + IC.shop + ' Boutique</button></div>';
-  h+='<div class="panel"><h2>🎴 Pioche mystère</h2>'
-    +'<p class="muted">5 cartes rares face cachée, tu en gardes une ! Disponible toutes les 12 heures. '
-    +'Pioches faites : <b>'+fmt(s.draws)+'</b></p>'
-    +(drawReady
-      ?'<button class="btn" data-act="draw-open">✨ Lancer la pioche mystère</button>'
-      :'<p>Prochaine pioche dans <span class="countdown" data-until="'+drawAt+'">'+fmtCountdown(drawAt)+'</span></p>'
-       +'<button class="btn" disabled>🎴 Pioche en recharge</button>')
-    +'</div>';
-  /* Mon sac */
-  h+='<div class="panel"><h2>🎒 Mes boosters <span class="muted small">('+fmt(m.counts.packs)+' booster'
-    +(m.counts.packs>1?"s":"")+' en stock)</span></h2>';
-  if(!packEntries.length){
-    h+='<div class="empty"><span class="big">🎒</span>Ton sac est vide.<br>'
-      +'<button class="btn" style="margin-top:10px" data-act="go" data-page="shop">🛒 Aller à la boutique</button></div>';
-  }else{
-    packEntries.forEach(([key,n])=>{
-      const p=parsePackKey(key),set=setById[p.setId];
-      if(!packQty[key]||packQty[key]>n)packQty[key]=clamp(packQty[key]||1,1,n);
-      const q=packQty[key];
-      h+='<div class="packrow">'+logoImgHTML(set,"packlogo")
-        +'<div class="grow"><b>'+esc(set?set.name:p.setId)+'</b> <span class="countbadge" style="position:static">×'+fmt(n)+'</span>'
-        +(p.type?'<div class="small muted">'+(TYPE_ICON[p.type]||"")+" Booster typé "+esc(p.type)+"</div>"
-                :'<div class="small muted">Booster classique</div>')
-        +'</div>'
-        +'<span class="qty"><button data-act="pack-qty" data-key="'+esc(key)+'" data-d="-1">−</button>'
-        +'<input type="number" min="1" max="'+n+'" value="'+q+'" data-pack-input="'+esc(key)+'">'
-        +'<button data-act="pack-qty" data-key="'+esc(key)+'" data-d="1">+</button></span>'
-        +'<span class="quickrow">'
-        +[1,3,6,10,100].map(v=>'<button class="quick'+(q===Math.min(v,n)?" on":"")
-            +'" data-act="pack-quick" data-key="'+esc(key)+'" data-v="'+v+'">×'+v+'</button>').join("")
-        +'</span>'
-        +'<button class="btn redbtn" data-act="open-pack" data-key="'+esc(key)+'">Ouvrir ×'+q+'</button>'
-        +'</div>';
-    });
-    h+='<p class="small faint">Astuce : choisis le nombre de boosters à ouvrir d’un coup, jusqu’à tout ton stock.</p>';
-  }
-  h+='</div>';
-  /* Quêtes + saison */
-  h+='<div class="panel"><h2>🎯 Quêtes du jour</h2>'
-    +(dailyQ.length||weeklyQ.length
-      ?questsBlock(dailyQ,"☀️ Quêtes du jour")+questsBlock(weeklyQ,"📅 Quêtes de la semaine")
-      :'<p class="muted">Aucune quête pour le moment.</p>')
-    +'</div>';
-  h+='<div class="cols2"><div class="panel" style="margin:0"><h2>🏆 Saison</h2>'
-    +'<div class="statgrid">'
-    +'<div class="stat"><div class="v">'+fmt(m.season.points||0)+'</div><div class="l">Points de saison</div></div>'
-    +'<div class="stat"><div class="v">'+(m.season.rank?"#"+m.season.rank:"—")+'</div><div class="l">Ton rang</div></div>'
-    +'<div class="stat"><div class="v">'+fmt(me.score||0)+'</div><div class="l">Score général</div></div>'
-    +'</div>'
-    +(m.season.endsAt?'<p class="muted">Fin de la saison : <b>'+esc(fmtDate(m.season.endsAt))+'</b> '
-      +'(dans <span class="countdown" data-until="'+m.season.endsAt+'">'+fmtCountdown(m.season.endsAt)+'</span>)</p>':"")
-    +'<div class="btnrow"><button class="btn alt" data-act="go" data-page="arena">⚔️ Voir le classement</button></div>'
-    +'</div></div>';
   /* Plus beau tirage */
   h+='<div class="panel"><h2>🌟 Mon plus beau tirage</h2>';
   if(s.bestPull&&s.bestPull.card){
@@ -1096,11 +1318,14 @@ function renderHome(){
       +(s.bestPull.at?'<div class="kv"><span>Obtenue le</span><b>'+esc(fmtDate(s.bestPull.at))+'</b></div>':"")
       +'</div></div>';
   }else{
-    h+='<div class="empty"><span class="big">🌟</span>Ouvre ton premier booster pour révéler ta plus belle carte !</div>';
+    h+='<div class="empty"><span class="big">🌟</span>Ouvre ton premier booster dans la Boutique pour révéler ta plus belle carte !</div>';
   }
   h+='</div>';
   h+='<details class="howto"><summary>📖 Comment jouer ?</summary>'
-    +'<p>🎁 Récupère ton quotidien, déchire des boosters, complète ton album et prépare ton équipe.</p>'
+    +'<p>🎁 Récupère ton quotidien ici, puis ouvre le <b>Menu</b> en haut à gauche : '
+    +'la <b>Boutique</b> pour acheter et ouvrir tes boosters (et la pioche mystère), '
+    +'la <b>Collection</b> pour ton album, l’<b>Arène</b> pour les duels, échanges, guildes et classement, '
+    +'les <b>Amis</b> pour retrouver les autres joueurs et les <b>Quêtes</b> pour ta progression.</p>'
     +'<div class="btnrow"><button class="btn" data-act="tutorial">🎓 Voir le tutoriel</button></div></details>';
   $("page-home").innerHTML=h;
 }
@@ -1141,7 +1366,7 @@ function stepSet(dir){
 }
 function renderShop(){
   if(!me)return;
-  const m=M(),s=S();
+  const m=M(),s=S(),nowMs=Date.now();
   const set=setById[shop.setId]||sets.find(s=>s.id==="30th")||sets[0];
   if(set&&!shop.setId)shop.setId=set.id;
   const pi=priceInfo();
@@ -1199,13 +1424,43 @@ function renderShop(){
     +(s.coins<pi.total?'<p class="red" style="font-weight:800">Il te manque '+fmt(pi.total-s.coins)
         +' 🪙 — récupère ton quotidien ou vends tes doublons !</p>':"")
     +'</div>';
-  /* Résumé du sac */
-  h+='<div class="panel"><h2>'+IC.bag+' Mon sac</h2>';
-  if(packEntries.length){
-    h+='<div class="chiprow" style="margin-top:0">'
-      +packEntries.map(([k,n])=>'<span class="chip">'+esc(packLabel(k))+' <b class="yellow">×'+fmt(n)+'</b></span>').join("")
-      +'</div><div class="btnrow"><button class="btn alt" data-act="go" data-page="home">✨ Ouvrir mes boosters</button></div>';
-  }else h+='<p class="muted">Ton sac est vide pour le moment.</p>';
+  /* Pioche mystère */
+  const drawAt=m.drawAvailableAt||0, drawReady=!drawAt||drawAt<=nowMs;
+  h+='<div class="panel"><h2>🎴 Pioche mystère</h2>'
+    +'<p class="muted">5 cartes rares face cachée, tu en gardes une ! Disponible toutes les 12 heures. '
+    +'Pioches faites : <b>'+fmt(s.draws)+'</b></p>'
+    +(drawReady
+      ?'<button class="btn" data-act="draw-open">✨ Lancer la pioche mystère</button>'
+      :'<p>Prochaine pioche dans <span class="countdown" data-until="'+drawAt+'">'+fmtCountdown(drawAt)+'</span></p>'
+       +'<button class="btn" disabled>🎴 Pioche en recharge</button>')
+    +'</div>';
+  /* Mon sac : ouverture des boosters */
+  h+='<div class="panel"><h2>'+IC.bag+' Mes boosters <span class="muted small">('+fmt(m.counts.packs)+' booster'
+    +(m.counts.packs>1?"s":"")+' en stock)</span></h2>';
+  if(!packEntries.length){
+    h+='<div class="empty"><span class="big">🎒</span>Ton sac est vide. Achète un booster ci-dessus pour commencer !</div>';
+  }else{
+    packEntries.slice().sort((a,b)=>b[1]-a[1]).forEach(([key,n])=>{
+      const pp=parsePackKey(key),pset=setById[pp.setId];
+      if(!packQty[key]||packQty[key]>n)packQty[key]=clamp(packQty[key]||1,1,n);
+      const q=packQty[key];
+      h+='<div class="packrow">'+logoImgHTML(pset,"packlogo")
+        +'<div class="grow"><b>'+esc(pset?pset.name:pp.setId)+'</b> <span class="countbadge" style="position:static">×'+fmt(n)+'</span>'
+        +(pp.type?'<div class="small muted">'+(TYPE_ICON[pp.type]||"")+" Booster typé "+esc(pp.type)+"</div>"
+                :'<div class="small muted">Booster classique</div>')
+        +'</div>'
+        +'<span class="qty"><button data-act="pack-qty" data-key="'+esc(key)+'" data-d="-1">−</button>'
+        +'<input type="number" min="1" max="'+n+'" value="'+q+'" data-pack-input="'+esc(key)+'">'
+        +'<button data-act="pack-qty" data-key="'+esc(key)+'" data-d="1">+</button></span>'
+        +'<span class="quickrow">'
+        +[1,3,6,10,100].map(v=>'<button class="quick'+(q===Math.min(v,n)?" on":"")
+            +'" data-act="pack-quick" data-key="'+esc(key)+'" data-v="'+v+'">×'+v+'</button>').join("")
+        +'</span>'
+        +'<button class="btn redbtn" data-act="open-pack" data-key="'+esc(key)+'">Ouvrir ×'+q+'</button>'
+        +'</div>';
+    });
+    h+='<p class="small faint">Astuce : choisis le nombre de boosters à ouvrir d’un coup, jusqu’à tout ton stock.</p>';
+  }
   h+='</div>';
   /* Grille des extensions */
   h+='<div class="panel"><h2>'+IC.shop+' Extensions</h2>'
@@ -1253,17 +1508,20 @@ function pokeHTML(card,opts){
   const wished=me&&S().wishlist.includes(card.id);
   const inTeam=me&&S().team.includes(card.id);
   return '<button class="poke '+rarityClass(card)+(opts.missing?" missing":"")+'" '
-    +'data-act="card-detail" data-id="'+esc(card.id)+'">'
+    +'data-act="'+esc(opts.act||"card-detail")+'"'
+    +(opts.mode?' data-mode="'+esc(opts.mode)+'"':"")
+    +' data-id="'+esc(card.id)+'">'
     +(card.isNew?'<span class="newbadge">NOUVELLE</span>':"")
     +(wished?'<span class="heartbadge">❤️</span>':"")
     +(owned>0?'<span class="countbadge">×'+fmt(owned)+'</span>':"")
-    +(inTeam?'<span class="teambadge">⚔️ Équipe</span>':"")
+    +(inTeam&&!opts.hideTeamBadge?'<span class="teambadge">⚔️ Équipe</span>':"")
     +cardImgHTML(card)
     +'<div class="nm">'+esc(card.name||card.id)+'</div>'
     +'<div class="sub">'+esc(rarityLabel(card))
     +(card.setName?"<br>"+esc(card.setName):"")
     +(opts.missing?"<br>Manquante":"")
-    +(opts.showPower?'<br><span class="powerline">⚔️ Puissance '+fmt(cardPower(card))+'</span>':"")
+    +(opts.showPower?'<br><span class="powerline">⚔️ Puissance '
+        +fmt(opts.power!==undefined&&opts.power!==null?opts.power:cardPower(card))+'</span>':"")
     +'</div></button>';
 }
 async function fetchCardsByIds(ids){
@@ -1474,7 +1732,7 @@ function openModal(html,wide){
   });
   observeLazy($("modalRoot"));
 }
-function closeModal(){$("modalRoot").innerHTML="";pickerCb=null;
+function closeModal(){$("modalRoot").innerHTML="";pickerCb=null;teamSel=null;
   if(confirmCb){const cb=confirmCb;confirmCb=null;cb(false);}}
 function confirmModal(title,html,okLabel){
   return new Promise(res=>{
@@ -1725,120 +1983,672 @@ async function loadOffers(force){
     if(ids.length)await fetchCardsByIds(ids);
   }catch(e){arena.offers=arena.offers||[];}
   arena.offersLoading=false;
+  renderMenu();
   if(currentPage==="arena"){renderArena();observeLazy($("page-arena"));}
 }
-function offerFrom(o){return o.from||o.from_user||o.sender||o.username||"?";}
-function offerTo(o){return o.to||o.to_user||o.recipient||"?";}
+function offerFromSummary(o){
+  if(o.from&&typeof o.from==="object")return o.from;
+  return {username:o.from_user||o.from||o.sender||o.username||"?"};
+}
+function offerToSummary(o){
+  if(o.to&&typeof o.to==="object")return o.to;
+  return {username:o.to_user||o.to||o.recipient||"?"};
+}
+function offerFromUser(o){return offerFromSummary(o).username||"?";}
+function offerToUser(o){return offerToSummary(o).username||"?";}
 function offerGive(o){return o.give!==undefined?o.give:(o.payload&&o.payload.give);}
 function offerWant(o){return o.want!==undefined?o.want:(o.payload&&o.payload.want);}
 function offerCardHTML(v){
   if(!v)return '<span class="muted">—</span>';
   const c=typeof v==="string"?(cardCache[v]||{id:v,name:v}):v;
+  if(c.id)cardCache[c.id]=Object.assign({},cardCache[c.id]||{},c);
   return '<span class="mini-card">'+cardImgHTML(c)+esc(c.name||c.id)+'</span>';
 }
 function lbTable(rows,valueKey,valueLabel){
   if(!rows.length)return '<p class="muted">Pas encore de classement.</p>';
   const medals=["🥇","🥈","🥉"];
-  return '<div style="overflow-x:auto"><table class="lb"><thead><tr>'
-    +'<th>#</th><th>Joueur</th><th>Guilde</th><th>Cartes</th><th>'+valueLabel+'</th></tr></thead><tbody>'
-    +rows.slice(0,30).map((r,i)=>
-      '<tr'+(r.username===me.username?' class="me"':"")+'>'
-      +'<td>'+(medals[i]?'<span class="medal">'+medals[i]+"</span>":(i+1))+'</td>'
-      +'<td>'+esc(r.username)+(r.username===me.username?" (toi)":"")+'</td>'
-      +'<td>'+esc(r.guild||"—")+'</td>'
-      +'<td>'+fmt(r.cards||0)+'</td>'
-      +'<td><b>'+fmt(r[valueKey]||0)+'</b></td></tr>').join("")
-    +'</tbody></table></div>';
-}
-function renderArena(){
-  if(!me)return;
-  const s=S(),m=M();
-  const team=s.team;
-  let h='<div class="hero"><h1>⚔️ Arène</h1><p>Duels, échanges, classement et guildes entre vrais joueurs, sans IA. Compose ton équipe, rejoins une guilde, '
-    +'défie et échange avec de vrais joueurs.</p>'
-    +'<div class="chiprow"><span class="chip">🏆 Duels : '+fmt(s.duelsWon)+" V · "+fmt(s.duelsLost)+' D</span>'
-    +'<span class="chip">🔁 Échanges : '+fmt(s.trades)+'</span>'
-    +(s.guild?'<span class="chip gold">🛡️ '+esc(s.guild)+'</span>':"")
+  return rows.slice(0,30).map((r,i)=>
+    '<div class="lbrow'+(r.username===me.username?' me':"")+'">'
+    +'<span class="rank">'+(medals[i]||(i+1))+'</span>'
+    +avatarHTML(r,"avatar-xs")
+    +'<div class="grow"><div>'+playerNameBtn(r)+'</div>'
+    +'<div>'+statusHTML(r)
+    +(r.guild?' <span class="small muted">· '+esc(typeof r.guild==="object"?(r.guild.name||""):r.guild)+'</span>':"")
     +'</div></div>'
-    +'<div class="banner blue">🛡️⚔️ <b>Guerres de guildes à 12 h et 20 h : bientôt</b> (pas encore automatisées). '
-    +'Les guildes, duels, échanges et le classement sont déjà en ligne.</div>';
-  /* Équipe */
-  h+='<div class="panel"><h2>🌐 Jeu en ligne <span class="chip gold">EN LIGNE</span></h2><div class="onlinegrid"><div class="stat"><div class="v">' + IC.swords + ' Duels 3 contre 3</div><div class="l">EN LIGNE</div></div><div class="stat"><div class="v">' + IC.swap + ' Échanges</div><div class="l">EN LIGNE</div></div><div class="stat"><div class="v">' + IC.trophy + ' Classement</div><div class="l">EN LIGNE</div></div><div class="stat"><div class="v">Guerres de guildes</div><div class="l">12 H ET 20 H, BIENTÔT</div></div></div></div>'
-    +'<div class="panel"><h2>🃏 Mon équipe de combat</h2>'
+    +'<div class="val"><b>'+fmt(r[valueKey]||0)+'</b>'
+    +'<div class="small muted">'+esc(valueLabel)+' · '+fmt(r.cards||0)+' cartes</div></div>'
+    +'</div>').join("");
+}
+function teamPanelHTML(){
+  const team=S().team;
+  let h='<div class="panel"><h2>🃏 Mon équipe de combat</h2>'
+    +'<p class="muted" style="margin-top:0">Choisis tes <b>3 meilleures cartes</b> : '
+    +'elles sont triées par puissance décroissante dans le sélecteur.</p>'
+    +'<div class="btnrow" style="margin:0 0 13px">'
+    +'<button class="btn" style="flex:1" data-act="team-open" data-mode="pvp">⚔️ Choisir mon équipe</button>'
+    +'<span class="chip gold">'+fmt(team.length)+' / 3</span></div>'
     +'<div class="teamslots">';
   for(let i=0;i<3;i++){
     const id=team[i];
     const c=id?(cardCache[id]||(arena.teamCards||[]).find(x=>x.id===id)||{id,name:id}):null;
     h+='<div class="teamslot'+(c?" filled":"")+'">'
-      +(c?pokeHTML(c)
+      +(c?pokeHTML(c,{act:"team-open",mode:"pvp",showPower:true})
           +'<button class="btn ghost small" style="width:100%;margin-top:6px" data-act="team-remove" data-i="'+i+'">Retirer</button>'
         :'<div style="padding:26px 6px"><span style="font-size:2.2rem">➕</span>'
           +'<p class="muted small">Emplacement libre</p>'
-          +'<button class="btn alt small" data-act="team-pick" data-i="'+i+'">Choisir une carte</button></div>')
+          +'<button class="btn alt small" data-act="team-open" data-mode="pvp">Choisir une carte</button></div>')
       +'</div>';
   }
-  h+='</div><p class="small faint">Ton équipe sert pour les duels entre joueurs, et servira aussi pour les guerres de guildes.</p></div>';
-  /* Défis / échanges */
+  h+='</div><p class="small faint">Ton équipe de 3 cartes sert pour les combats PvP, contre un bot comme contre un joueur. '
+    +'Touche un emplacement pour rouvrir le sélecteur.</p></div>';
+  return h;
+}
+
+/* ---------- Sélecteur d'équipe global PvP / GDG ---------- */
+const teamPickKey=(cardId,owner)=>String(cardId)+"\u0000"+String(owner??"");
+const teamNorm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+function normalizeTeamCandidate(x){
+  if(!x||!x.card||!x.card.id)return null;
+  const card=x.card;
+  cardCache[card.id]=Object.assign({},cardCache[card.id]||{},card);
+  const owner=String(x.owner??"");
+  const mine=!!x.mine||(!!me&&owner===me.username);
+  const power=Number(x.power);
+  return {card,owner,
+    ownerName:x.ownerName||(mine?displayName():owner),
+    avatar:x.avatar||(mine?S().avatar:""),
+    mine,
+    power:Number.isFinite(power)?power:cardPower(card)};
+}
+function ownerBadgeHTML(o){
+  const name=o.mine?"Toi":(o.ownerName||o.owner||"?");
+  return '<span class="ownerbadge" title="Propriétaire : '+esc(name)+'">'
+    +avatarHTML({avatar:o.avatar,displayName:o.ownerName||o.owner,username:o.owner},"avatar-xs",o.ownerName||o.owner)
+    +'<span class="ownername">'+esc(name)+'</span></span>';
+}
+function teamSelSorted(list){
+  const mode=teamSel?teamSel.sort:"power";
+  return list.slice().sort((a,b)=>{
+    if(mode==="name")
+      return (a.card.name||"").localeCompare(b.card.name||"","fr")
+        ||(b.power-a.power)||String(a.ownerName).localeCompare(String(b.ownerName),"fr");
+    if(mode==="rarity")
+      return ((b.card.rank||0)-(a.card.rank||0))||(b.power-a.power)
+        ||(a.card.name||"").localeCompare(b.card.name||"","fr");
+    return (b.power-a.power)||((b.card.rank||0)-(a.card.rank||0))
+      ||(a.card.name||"").localeCompare(b.card.name||"","fr");
+  });
+}
+function teamSelFiltered(){
+  const q=teamNorm(teamSel.search).trim();
+  const list=!q?teamSel.candidates:teamSel.candidates.filter(c=>{
+    const hay=teamNorm((c.card.name||"")+" "+(c.ownerName||"")+" "+(c.owner||"")
+      +(c.mine?" toi":""));
+    return hay.includes(q);
+  });
+  return teamSelSorted(list);
+}
+function teamSelCardHTML(cand,order){
+  const c=cand.card;
+  return '<button class="pickcard teamselcard'+(order?" sel":"")+'" data-act="team-sel-toggle" '
+    +'data-card-id="'+esc(c.id)+'" data-owner="'+esc(cand.owner)+'" aria-pressed="'+(!!order)+'">'
+    +(order?'<span class="selorder" aria-label="Choix numéro '+order+'">'+order+'</span>':"")
+    +cardImgHTML(c)
+    +'<div class="nm">'+esc(c.name||c.id)+'</div>'
+    +'<div class="sub">'+esc(rarityLabel(c))
+    +'<span class="powerline">⚔️ Puissance '+fmt(cand.power)+'</span></div>'
+    +ownerBadgeHTML(cand)
+    +'</button>';
+}
+function drawTeamSelector(){
+  const sel=teamSel;if(!sel)return;
+  const body=$("teamSelBody"),count=$("teamSelCount"),actions=$("teamSelActions");
+  if(!body||!count||!actions)return;
+  const byKey={};
+  sel.candidates.forEach(c=>{byKey[teamPickKey(c.card.id,c.owner)]=c;});
+  const total=sel.selected.reduce((sum,p)=>{
+    const cand=byKey[teamPickKey(p.cardId,p.owner)];
+    return sum+(cand?cand.power:0);
+  },0);
+  count.textContent=sel.selected.length+" / 3 cartes"
+    +(sel.selected.length?" · ⚔️ "+fmt(total):"");
+  const busy=sel.loading||sel.saving||!!sel.error;
+  actions.innerHTML=
+    '<button class="btn alt" data-act="team-sel-best" '+(busy||!sel.candidates.length?"disabled":"")+'>⭐ Meilleures cartes</button>'
+    +'<button class="btn ghost" data-act="team-sel-clear" '+(busy||!sel.selected.length?"disabled":"")+'>Effacer</button>'
+    +'<span class="spacer"></span>'
+    +'<button class="btn ghost" data-act="close-modal" '+(sel.saving?"disabled":"")+'>Annuler</button>'
+    +'<button class="btn" data-act="team-sel-save" '+(busy?"disabled":"")+'>'
+    +(sel.saving?"⏳ Sauvegarde…":"💾 Sauvegarder l’équipe")+'</button>';
+  const search=$("teamSelSearch"),sort=$("teamSelSort");
+  if(search)search.disabled=sel.loading||sel.saving||!!sel.error;
+  if(sort)sort.disabled=sel.loading||sel.saving||!!sel.error;
+  if(sel.loading){
+    body.innerHTML='<div class="empty"><span class="big spin-slow">⏳</span>'
+      +'Chargement de tes cartes'+(sel.mode==="gdg"?" et de celles de ta guilde":"")+'…</div>';
+    return;
+  }
+  if(sel.error){
+    body.innerHTML='<div class="socialerr">⚠️ '+esc(sel.error)
+      +'<div class="btnrow"><button class="btn alt small" data-act="team-sel-retry">Réessayer</button></div></div>';
+    return;
+  }
+  if(!sel.candidates.length){
+    body.innerHTML='<div class="empty"><span class="big">🃏</span>'
+      +(sel.mode==="gdg"
+        ?"Aucune carte disponible dans ta guilde pour le moment. Ouvre des boosters, toi ou tes membres !"
+        :"Tu n’as pas encore de carte. Ouvre un booster pour composer ton équipe !")
+      +'</div>';
+    return;
+  }
+  const list=teamSelFiltered();
+  if(!list.length){
+    body.innerHTML='<div class="empty"><span class="big">🔎</span>Aucune carte ni propriétaire '
+      +'ne correspond à « '+esc(sel.search.trim())+' ».</div>';
+    return;
+  }
+  const shown=list.slice(0,180);
+  const orderByKey={};
+  sel.selected.forEach((p,i)=>{orderByKey[teamPickKey(p.cardId,p.owner)]=i+1;});
+  body.innerHTML='<div class="teamsel-grid">'
+    +shown.map(cand=>teamSelCardHTML(cand,orderByKey[teamPickKey(cand.card.id,cand.owner)]||0)).join("")
+    +'</div>'
+    +(list.length>shown.length
+      ?'<p class="small faint" style="text-align:center">'+fmt(list.length-shown.length)
+        +' autres cartes : affine ta recherche pour les voir.</p>':"");
+  observeLazy(body);
+}
+async function openTeamSelector(mode,preserve){
+  mode=mode==="gdg"?"gdg":"pvp";
+  const sel={mode,candidates:[],selected:[],
+    search:preserve?preserve.search||"":"",
+    sort:preserve&&["power","rarity","name"].includes(preserve.sort)?preserve.sort:"power",
+    loading:true,error:"",saving:false};
+  teamSel=sel;
+  const isGdg=mode==="gdg";
+  openModal('<div class="teamsel">'
+    +'<div><h2>'+(isGdg?"🛡️ Équipe guerre de guildes":"⚔️ Équipe PvP")+'</h2>'
+    +'<p class="muted teamsel-intro">'
+    +(isGdg
+      ?"Choisis <b>3 cartes</b> parmi les tiennes et celles des <b>membres de ta guilde</b>. "
+       +"Le propriétaire est affiché sur chaque carte, les plus fortes sont en premier."
+      :"Choisis tes <b>3 cartes</b> de combat. Les plus fortes sont en premier, "
+       +"touche une carte pour l’ajouter ou la retirer.")
+    +'</p></div>'
+    +'<div class="teamsel-tools">'
+    +'<input type="search" id="teamSelSearch" autocomplete="off" value="'+esc(sel.search)+'" '
+    +'placeholder="🔎 Rechercher une carte ou un propriétaire…">'
+    +'<select id="teamSelSort" aria-label="Trier les cartes">'
+    +'<option value="power"'+(sel.sort==="power"?" selected":"")+'>⚔️ Puissance décroissante</option>'
+    +'<option value="rarity"'+(sel.sort==="rarity"?" selected":"")+'>Rareté</option>'
+    +'<option value="name"'+(sel.sort==="name"?" selected":"")+'>Nom</option>'
+    +'</select></div>'
+    +'<div class="teamsel-scroll" id="teamSelBody"></div>'
+    +'<div class="teamsel-footer"><div class="teamsel-actions">'
+    +'<span class="teamsel-count" id="teamSelCount">0 / 3 cartes</span>'
+    +'<span id="teamSelActions" style="display:contents"></span>'
+    +'</div></div></div>',true);
+  const search=$("teamSelSearch"),sort=$("teamSelSort");
+  if(search)search.addEventListener("input",()=>{
+    if(teamSel!==sel)return;sel.search=search.value;drawTeamSelector();
+  });
+  if(sort)sort.addEventListener("change",()=>{
+    if(teamSel!==sel)return;sel.sort=sort.value;drawTeamSelector();
+  });
+  drawTeamSelector();
+  try{
+    const d=await api("/api/team-pool?mode="+encodeURIComponent(mode));
+    if(teamSel!==sel)return;
+    const seen=new Set();
+    sel.candidates=(Array.isArray(d.candidates)?d.candidates:[])
+      .map(normalizeTeamCandidate).filter(Boolean)
+      .filter(cand=>{
+        const key=teamPickKey(cand.card.id,cand.owner);
+        if(seen.has(key))return false;seen.add(key);return true;
+      });
+    const rawSelected=Array.isArray(d.selected)?d.selected
+      :(isGdg?S().guildTeam:S().team.map(cardId=>({cardId,owner:me.username})));
+    const picked=new Set();
+    sel.selected=rawSelected
+      .map(p=>p&&p.cardId?{cardId:String(p.cardId),owner:String(p.owner??"")}:null)
+      .filter(p=>{
+        if(!p)return false;
+        const key=teamPickKey(p.cardId,p.owner);
+        if(picked.has(key)||!seen.has(key))return false;
+        picked.add(key);return true;
+      }).slice(0,3);
+    if(isGdg){
+      const details={};
+      sel.candidates.forEach(cand=>{
+        details[teamPickKey(cand.card.id,cand.owner)]=cand;
+      });
+      arena.guildTeamDetails=details;
+    }
+    sel.loading=false;
+  }catch(e){
+    if(teamSel!==sel)return;
+    sel.loading=false;
+    sel.error=(isGdg&&(!S().guild||/guilde/i.test(e.message||"")))
+      ?"Rejoins une guilde d’abord pour composer ton équipe de guerre de guildes."
+      :(e.message||"Impossible de charger les cartes de l’équipe.");
+  }
+  drawTeamSelector();
+}
+function toggleTeamSelectorPick(cardId,owner){
+  const sel=teamSel;if(!sel||sel.loading||sel.saving)return;
+  const key=teamPickKey(cardId,owner);
+  const idx=sel.selected.findIndex(p=>teamPickKey(p.cardId,p.owner)===key);
+  if(idx>=0)sel.selected.splice(idx,1);
+  else{
+    if(sel.selected.length>=3){
+      toast("Équipe pleine : 3 cartes maximum. Retire-en une d’abord.","error");
+      return;
+    }
+    sel.selected.push({cardId:String(cardId),owner:String(owner??"")});
+  }
+  drawTeamSelector();
+}
+function bestTeamSelectorPicks(){
+  const sel=teamSel;if(!sel||sel.loading||sel.saving)return;
+  sel.selected=sel.candidates.slice()
+    .sort((a,b)=>(b.power-a.power)||((b.card.rank||0)-(a.card.rank||0))
+      ||(a.card.name||"").localeCompare(b.card.name||"","fr"))
+    .slice(0,3)
+    .map(cand=>({cardId:String(cand.card.id),owner:String(cand.owner)}));
+  drawTeamSelector();
+}
+async function saveTeamSelector(){
+  const sel=teamSel;if(!sel||sel.loading||sel.saving||sel.error)return;
+  const picks=sel.selected.map(p=>({cardId:String(p.cardId),owner:String(p.owner??"")}));
+  sel.saving=true;drawTeamSelector();
+  const d=await act("/api/team",{mode:sel.mode,picks},{silent:true});
+  if(!d){
+    if(teamSel===sel){sel.saving=false;drawTeamSelector();}
+    return;
+  }
+  const byKey={};
+  sel.candidates.forEach(cand=>{byKey[teamPickKey(cand.card.id,cand.owner)]=cand;});
+  if(sel.mode==="gdg"){
+    S().guildTeam=picks;
+    const details={};
+    picks.forEach(p=>{
+      const cand=byKey[teamPickKey(p.cardId,p.owner)];
+      if(cand)details[teamPickKey(p.cardId,p.owner)]=cand;
+    });
+    arena.guildTeamDetails=Object.assign({},arena.guildTeamDetails,details);
+    arena.guildTeamKey=guildTeamKeyOf(picks);
+    arena.guildTeamLoadingKey="";
+  }else{
+    S().team=picks.map(p=>p.cardId);
+    arena.teamCards=picks.map(p=>{
+      const cand=byKey[teamPickKey(p.cardId,p.owner)];
+      return cand?cand.card:(cardCache[p.cardId]||{id:p.cardId,name:p.cardId});
+    });
+  }
+  const wasGdg=sel.mode==="gdg";
+  closeModal();
+  toast(wasGdg?"🛡️ Équipe GDG sauvegardée !":"⚔️ Équipe PvP sauvegardée !","success");
+  if(currentPage==="arena"){renderArena();observeLazy($("page-arena"));}
+  else renderAll();
+}
+function guildTeamKeyOf(picks){
+  return (picks||[]).map(p=>teamPickKey(p.cardId,p.owner)).join("|");
+}
+async function ensureGuildTeamDetails(){
+  if(!me||!S().guild||!S().guildTeam.length)return;
+  const picks=S().guildTeam.slice();
+  const key=guildTeamKeyOf(picks);
+  if(arena.guildTeamKey===key||arena.guildTeamLoadingKey===key)return;
+  arena.guildTeamLoadingKey=key;
+  try{
+    const d=await api("/api/team-pool?mode=gdg");
+    const details={};
+    (Array.isArray(d.candidates)?d.candidates:[])
+      .map(normalizeTeamCandidate).filter(Boolean)
+      .forEach(cand=>{details[teamPickKey(cand.card.id,cand.owner)]=cand;});
+    arena.guildTeamDetails=details;
+    const missing=picks.filter(p=>!cardCache[p.cardId]).map(p=>p.cardId);
+    if(missing.length)await fetchCardsByIds(missing);
+  }catch(e){
+    /* Repli : cartes par id + noms des membres déjà chargés */
+    const missing=picks.filter(p=>!cardCache[p.cardId]).map(p=>p.cardId);
+    if(missing.length)await fetchCardsByIds(missing);
+  }
+  arena.guildTeamKey=key;
+  if(arena.guildTeamLoadingKey===key)arena.guildTeamLoadingKey="";
+  if(currentPage==="arena"&&arena.tab==="guilds"){
+    renderArena();observeLazy($("page-arena"));
+  }
+}
+function guildPickDetail(pick){
+  const detail=arena.guildTeamDetails[teamPickKey(pick.cardId,pick.owner)]||{};
+  const member=(socialData().guildMembers||[]).find(p=>p.username===pick.owner);
+  const mine=pick.owner===me.username;
+  return {
+    owner:pick.owner,
+    ownerName:detail.ownerName||(member?summaryName(member):"")
+      ||(mine?displayName():pick.owner),
+    avatar:detail.avatar||(member&&member.avatar)||(mine?S().avatar:""),
+    mine:!!detail.mine||mine,
+    power:detail.power,
+    card:detail.card||cardCache[pick.cardId]||{id:pick.cardId,name:pick.cardId}
+  };
+}
+function guildTeamPanelHTML(){
+  const s=S();
+  let h='<div class="panel"><h2>🛡️ Guerre de guildes (GDG)</h2>'
+    +'<p class="muted" style="margin-top:0">Compose une équipe de <b>3 cartes</b> avec tes cartes '
+    +'et celles des membres de ta guilde. Les guerres de guildes à <b>12 h et 20 h</b> arrivent bientôt.</p>';
+  if(!s.guild){
+    h+='<div class="empty"><span class="big">🏰</span>'
+      +'Rejoins une guilde d’abord pour composer ton équipe GDG.</div></div>';
+    return h;
+  }
+  const picks=s.guildTeam||[];
+  if(!picks.length)
+    h+='<div class="banner blue">Aucune équipe GDG pour le moment : choisis tes 3 cartes, '
+      +'les plus fortes de ta guilde sont affichées en premier.</div>';
+  h+='<div class="btnrow" style="margin:0 0 13px">'
+    +'<button class="btn" style="flex:1" data-act="team-open" data-mode="gdg">🛡️ Choisir l’équipe GDG</button>'
+    +'<span class="chip gold">'+fmt(picks.length)+' / 3</span></div>'
+    +'<div class="teamslots">';
+  for(let i=0;i<3;i++){
+    const pick=picks[i];
+    if(pick){
+      const detail=guildPickDetail(pick);
+      h+='<div class="teamslot filled">'
+        +pokeHTML(detail.card,{act:"team-open",mode:"gdg",showPower:true,
+            power:detail.power,hideTeamBadge:true})
+        +ownerBadgeHTML(detail)
+        +'</div>';
+    }else{
+      h+='<div class="teamslot"><div style="padding:26px 6px">'
+        +'<span style="font-size:2.2rem">➕</span>'
+        +'<p class="muted small">Emplacement libre</p>'
+        +'<button class="btn alt small" data-act="team-open" data-mode="gdg">Choisir une carte</button>'
+        +'</div></div>';
+    }
+  }
+  h+='</div><p class="small faint">Le propriétaire de chaque carte est affiché sous la carte. '
+    +'Touche un emplacement pour modifier l’équipe.</p></div>';
+  return h;
+}
+function battleCardHTML(v){
+  const c=(v&&typeof v==="object")?v:(cardCache[v]||{id:v,name:String(v||"Carte")});
+  if(c.id)cardCache[c.id]=Object.assign({},cardCache[c.id]||{},c);
+  return pokeHTML(c);
+}
+function rewardHTML(reward){
+  if(reward===null||reward===undefined||reward==="")return "";
+  if(typeof reward==="number")return reward>0?'Récompense : <b class="yellow">🪙 '+fmt(reward)+'</b>':"";
+  if(typeof reward==="string")return 'Récompense : <b class="yellow">'+esc(reward)+'</b>';
+  const parts=[];
+  if(reward.coins)parts.push("🪙 "+fmt(reward.coins)+" pièces");
+  if(reward.packs)parts.push("🎒 ×"+fmt(reward.packs)+" booster(s)");
+  if(reward.points)parts.push(fmt(reward.points)+" points");
+  if(reward.season)parts.push(fmt(reward.season)+" points de saison");
+  if(reward.message)parts.push(esc(reward.message));
+  return parts.length?'Récompense : <b class="yellow">'+parts.join(" · ")+'</b>':"";
+}
+function battleHTML(){
+  const b=arena.battle;if(!b)return "";
+  const opp=b.opponent||{};
+  const win=!!b.win;
+  const log=Array.isArray(b.log)?b.log:[];
+  let h='<div class="panel" id="battleResult" style="border-color:'+(win?"rgba(61,220,132,.7)":"rgba(255,90,110,.7)")+'">'
+    +'<h2 style="text-align:center;margin-right:0">'+(win?"🏆 Victoire !":"💥 Défaite")+'</h2>'
+    +'<div class="vshead">'
+    +'<div class="side">'+avatarHTML(S().avatar,"avatar-md",displayName())
+    +'<div><b>'+esc(displayName())+'</b></div><div class="small muted">Ton équipe</div></div>'
+    +'<div class="vs">VS</div>'
+    +'<div class="side">'+avatarHTML(opp,"avatar-md")
+    +'<div>'+(opp.username?playerNameBtn(opp):"<b>"+esc(summaryName(opp))+"</b>")+'</div>'
+    +'<div class="small muted">'+(b.mode==="bot"?"Bot d’entraînement"
+        :opp.botSubstitute?"Hors ligne : un bot a joué à sa place, avec son équipe"
+        :"Joueur en ligne")+'</div></div></div>';
+  const rw=rewardHTML(b.reward);
+  if(rw)h+='<p style="text-align:center;font-size:1.05rem">'+rw+'</p>';
+  if(Array.isArray(b.myTeam)&&b.myTeam.length)
+    h+='<h3>Ton équipe</h3><div class="cardgrid">'+b.myTeam.map(battleCardHTML).join("")+'</div>';
+  if(Array.isArray(b.oppTeam)&&b.oppTeam.length)
+    h+='<h3>Équipe adverse</h3><div class="cardgrid">'+b.oppTeam.map(battleCardHTML).join("")+'</div>';
+  if(log.length)
+    h+='<h3>Journal du combat</h3><div class="battlelog">'
+      +log.map(l=>'<div>'+esc(typeof l==="string"?l:(l.text||l.message||JSON.stringify(l)))+'</div>').join("")
+      +'</div>';
+  h+='<div class="btnrow" style="justify-content:center">'
+    +'<button class="btn alt" data-act="battle-close">Fermer le résultat</button></div></div>';
+  return h;
+}
+async function pvpFight(mode,opponent,summary){
+  if(mode==="online"&&summary&&summary.online===false){
+    const ok=await confirmModal("Joueur hors ligne",
+      "<b>"+esc(summaryName(summary))+"</b> est hors ligne. Un <b>bot jouera à sa place</b>, "
+      +"mais avec <b>son équipe</b> de cartes. Tu veux quand même combattre ?",
+      "Combattre quand même");
+    if(!ok)return;
+  }
+  arena.tab="pvp";
+  const d=await act("/api/pvp",mode==="online"?{mode,opponent}:{mode});
+  if(!d)return;
+  if(d.battle){
+    arena.battle=d.battle;
+    const ids=[];
+    [...(d.battle.myTeam||[]),...(d.battle.oppTeam||[])].forEach(c=>{
+      if(typeof c==="string")ids.push(c);else if(c&&c.id)cardCache[c.id]=c;});
+    if(ids.length)await fetchCardsByIds(ids);
+  }else{
+    toast("Combat terminé, mais le serveur n’a pas renvoyé le détail.","error");
+  }
+  if(currentPage!=="arena")goPage("arena");
+  renderArena();observeLazy($("page-arena"));
+  const el=$("battleResult");
+  if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
+}
+function pvpTabHTML(){
+  let h=battleHTML()+teamPanelHTML();
+  h+='<div class="panel"><h2>🤖 Combat contre un bot</h2>'
+    +'<p class="muted">Entraîne ton équipe de 3 cartes contre un bot, quand tu veux.</p>'
+    +'<button class="btn redbtn" data-act="pvp-bot">'+IC.swords+' Combattre un bot</button></div>';
+  const players=allPlayers();
+  h+='<div class="panel"><h2>🌐 Combat en ligne</h2>'+socialErrorHTML()
+    +'<p class="muted">Choisis un joueur et défie-le. S’il est <b>hors ligne</b>, '
+    +'un bot jouera à sa place avec son équipe.</p>';
+  if(!players.length){
+    h+='<div class="empty"><span class="big">👥</span>'
+      +(social.loading?"Chargement des joueurs…":"Aucun autre joueur pour le moment.")+'</div>';
+  }else{
+    h+=players.map(p=>playerRowHTML(p,
+      '<button class="btn alt small" data-act="player-profile" data-username="'+esc(p.username)+'">Profil</button>'
+      +'<button class="btn small" data-act="pvp-online" data-username="'+esc(p.username)+'">Défier</button>'
+    )).join("");
+  }
+  h+='</div>';
+  return h;
+}
+function pickCardHTML(card,count,actName,selected){
+  return '<button class="pickcard'+(selected?" sel":"")+'" data-act="'+actName+'" data-id="'+esc(card.id)+'">'
+    +(count>1?'<span class="countbadge">×'+fmt(count)+'</span>':"")
+    +cardImgHTML(card)
+    +'<div class="nm">'+esc(card.name||card.id)+'</div>'
+    +'<div class="sub">'+esc(rarityLabel(card))+(card.setName?" · "+esc(card.setName):"")+'</div>'
+    +'</button>';
+}
+async function ensureMyCards(){
+  if(coll.cards||arena.myCardsLoading)return;
+  arena.myCardsLoading=true;
+  coll.cards=await fetchCardsByIds(Object.keys(S().collection));
+  arena.myCardsLoading=false;
+  if(currentPage==="arena"&&arena.tab==="trades"){renderArena();observeLazy($("page-arena"));}
+}
+async function selectTradePlayer(username,preset){
+  arena.tab="trades";arena.to=username;arena.give=null;arena.want=null;
+  arena.tradeSearchMine="";arena.tradeSearchTheirs="";
+  ensureMyCards();
+  if(preset&&Array.isArray(preset.collection)){
+    arena.tradePlayer=preset;arena.tradeError="";arena.tradeLoading=false;
+    preset.collection.forEach(c=>{if(c.id)cardCache[c.id]=c;});
+    return;
+  }
+  arena.tradePlayer=null;arena.tradeError="";arena.tradeLoading=true;
+  if(currentPage==="arena"){renderArena();observeLazy($("page-arena"));}
+  try{
+    const d=await api("/api/player?username="+encodeURIComponent(username));
+    arena.tradePlayer=d.player||d;
+    (arena.tradePlayer.collection||[]).forEach(c=>{if(c.id)cardCache[c.id]=c;});
+  }catch(e){arena.tradeError=e.message||"Joueur introuvable";}
+  arena.tradeLoading=false;
+  if(currentPage==="arena"&&arena.tab==="trades"){renderArena();observeLazy($("page-arena"));}
+}
+function tradesTabHTML(){
   const offers=arena.offers||[];
-  const received=offers.filter(o=>offerTo(o)===me.username&&(!o.status||o.status==="pending"));
-  const sent=offers.filter(o=>offerFrom(o)===me.username);
-  const others=offers.filter(o=>offerTo(o)!==me.username&&offerFrom(o)!==me.username);
-  h+='<div class="panel"><h2>🤝 Défis &amp; échanges entre joueurs</h2>';
+  const received=offers.filter(o=>offerToUser(o)===me.username&&(!o.status||o.status==="pending"));
+  const sent=offers.filter(o=>offerFromUser(o)===me.username);
+  let h='<div class="panel"><h2>🤝 Échanges entre joueurs</h2>';
   if(arena.offers===null)h+='<p class="muted">⏳ Chargement des offres…</p>';
   if(received.length){
-    h+='<h3>📥 Offres reçues</h3>'+received.map(o=>
-      '<div class="offerrow"><div class="grow">'
-      +'<b>'+(o.kind==="duel"?"⚔️ Duel":"🔁 Échange")+'</b> de <b>'+esc(offerFrom(o))+'</b><br>'
+    h+='<h3>📥 Demandes reçues</h3>'+received.map(o=>{
+      const from=offerFromSummary(o);
+      return '<div class="offerrow">'+avatarHTML(from,"avatar-md")
+      +'<div class="grow"><b>'+(o.kind==="duel"?"⚔️ Duel":"🔁 Échange")+'</b> de '+playerNameBtn(from)+'<br>'
       +'<span class="small muted">Il te propose</span> '+offerCardHTML(offerGive(o))
       +' <span class="small muted">contre ton</span> '+offerCardHTML(offerWant(o))
       +(o.payload&&o.payload.result?'<div class="small">'+esc(o.payload.result)+'</div>':"")
       +'</div>'
-      +'<button class="btn green small" data-act="offer-respond" data-id="'+esc(o.id)+'" data-accept="1">✅ Accepter</button>'
-      +'<button class="btn danger small" data-act="offer-respond" data-id="'+esc(o.id)+'" data-accept="0">❌ Refuser</button>'
-      +'</div>').join("");
+      +'<button class="btn green small" data-act="offer-respond" data-id="'+esc(o.id)+'" data-accept="1">Accepter</button>'
+      +'<button class="btn danger small" data-act="offer-respond" data-id="'+esc(o.id)+'" data-accept="0">Refuser</button>'
+      +'</div>';}).join("");
   }
   if(sent.length){
-    h+='<h3>📤 Mes propositions</h3>'+sent.slice(0,12).map(o=>
-      '<div class="offerrow"><div class="grow">'
-      +'<b>'+(o.kind==="duel"?"⚔️ Duel":"🔁 Échange")+'</b> → <b>'+esc(offerTo(o))+'</b> '
+    h+='<h3>📤 Mes propositions envoyées</h3>'+sent.slice(0,12).map(o=>{
+      const to=offerToSummary(o);
+      return '<div class="offerrow">'+avatarHTML(to,"avatar-md")
+      +'<div class="grow"><b>'+(o.kind==="duel"?"⚔️ Duel":"🔁 Échange")+'</b> → '+playerNameBtn(to)+' '
       +'<span class="chip" style="padding:2px 9px">'+esc(o.status||"en attente")+'</span><br>'
       +'<span class="small muted">Tu proposes</span> '+offerCardHTML(offerGive(o))
       +' <span class="small muted">contre</span> '+offerCardHTML(offerWant(o))
       +(o.payload&&o.payload.result?'<div class="small">'+esc(o.payload.result)+'</div>':"")
-      +'</div></div>').join("");
+      +'</div></div>';}).join("");
   }
   if(!received.length&&!sent.length&&arena.offers!==null)
-    h+='<p class="muted">Aucune offre pour le moment. Propose un échange ou un duel ci-dessous !</p>';
-  h+='<h3>✉️ Nouvelle proposition</h3>'
-    +'<div class="tabs">'
-    +'<button class="tab'+(arena.kind==="trade"?" on":"")+'" data-act="offer-kind" data-kind="trade">🔁 Échange</button>'
-    +'<button class="tab'+(arena.kind==="duel"?" on":"")+'" data-act="offer-kind" data-kind="duel">⚔️ Duel</button>'
-    +'</div>'
-    +'<label class="f" for="offerTo">Pseudo du joueur</label>'
-    +'<input type="text" id="offerTo" placeholder="👤 Pseudo exact du joueur" value="'+esc(arena.to)+'" style="width:100%;max-width:380px">'
-    +'<div class="cols2" style="margin-top:8px">'
-    +'<div><label class="f">🎴 La carte que tu proposes</label>'
-    +(arena.give?offerCardHTML(arena.give)+" ":"")
-    +'<button class="btn alt small" data-act="offer-pick-give">Choisir dans ma collection</button></div>'
-    +'<div><label class="f">💭 La carte que tu veux en retour</label>'
-    +(arena.want?offerCardHTML(arena.want)+" ":"")
-    +'<button class="btn alt small" data-act="offer-pick-want">Chercher dans le catalogue</button></div>'
-    +'</div>'
-    +'<div class="btnrow"><button class="btn" data-act="offer-send">'
-    +(arena.kind==="duel"?"⚔️ Envoyer le défi":"🔁 Proposer l’échange")+'</button></div>'
-    +'</div>';
-  /* Guildes */
-  h+='<div class="panel"><h2>🏰 Ma guilde</h2>';
+    h+='<p class="muted">Aucune demande d’échange pour le moment.</p>';
+  h+='</div>';
+  /* Nouvelle proposition */
+  h+='<div class="panel"><h2>✉️ Proposer un échange</h2>'+socialErrorHTML();
+  if(!arena.to){
+    const players=allPlayers();
+    h+='<p class="muted">1. Choisis le joueur avec qui échanger :</p>'
+      +'<div class="searchbar"><input type="search" class="grid-filter" data-target="tradePlayers" '
+      +'placeholder="Chercher un joueur…"></div><div id="tradePlayers" style="margin-top:8px">';
+    h+=players.length?players.map(p=>playerRowHTML(p,
+        '<button class="btn alt small" data-act="player-profile" data-username="'+esc(p.username)+'">Profil</button>'
+        +'<button class="btn small" data-act="trade-select" data-username="'+esc(p.username)+'">Choisir</button>'))
+        .join("")
+      :'<div class="empty"><span class="big">👥</span>'
+        +(social.loading?"Chargement des joueurs…":"Aucun autre joueur pour le moment.")+'</div>';
+    h+='</div>';
+  }else{
+    const tp=arena.tradePlayer;
+    const summary=tp||allPlayers().find(p=>p.username===arena.to)||{username:arena.to};
+    h+=playerRowHTML(summary,
+      '<button class="btn ghost small" data-act="trade-clear">Changer de joueur</button>');
+    if(arena.tradeLoading)h+='<p class="muted">⏳ Chargement de ses cartes…</p>';
+    else if(arena.tradeError)
+      h+='<div class="socialerr">Impossible de charger les cartes de ce joueur : '+esc(arena.tradeError)+'</div>';
+    else if(tp){
+      const qMine=(arena.tradeSearchMine||"").toLowerCase();
+      const qTheirs=(arena.tradeSearchTheirs||"").toLowerCase();
+      const mine=(coll.cards||[]).filter(c=>!qMine||(c.name||"").toLowerCase().includes(qMine));
+      const theirs=(tp.collection||[]).filter(c=>!qTheirs||(c.name||"").toLowerCase().includes(qTheirs));
+      h+='<h3>2. La carte que tu proposes (tes cartes)</h3>'
+        +'<div class="searchbar"><input type="search" class="trade-search" data-which="mine" '
+        +'placeholder="Chercher dans tes cartes…" value="'+esc(arena.tradeSearchMine||"")+'"></div>';
+      if(!coll.cards)h+='<p class="muted">⏳ Chargement de tes cartes…</p>';
+      else if(!mine.length)h+='<p class="muted">Aucune carte trouvée.</p>';
+      else h+='<div class="cardgrid" style="margin-top:10px">'
+        +mine.slice(0,120).map(c=>pickCardHTML(c,S().collection[c.id]||0,"trade-pick-give",
+            arena.give&&arena.give.id===c.id)).join("")+'</div>'
+        +(mine.length>120?'<p class="small faint">'+fmt(mine.length-120)+' autres cartes : affine ta recherche.</p>':"");
+      h+='<h3>3. La carte que tu veux (ses cartes)</h3>'
+        +'<div class="searchbar"><input type="search" class="trade-search" data-which="theirs" '
+        +'placeholder="Chercher dans ses cartes…" value="'+esc(arena.tradeSearchTheirs||"")+'"></div>';
+      if(!theirs.length)h+='<p class="muted">Aucune carte trouvée chez ce joueur.</p>';
+      else h+='<div class="cardgrid" style="margin-top:10px">'
+        +theirs.slice(0,120).map(c=>pickCardHTML(c,c.count||0,"trade-pick-want",
+            arena.want&&arena.want.id===c.id)).join("")+'</div>'
+        +(theirs.length>120?'<p class="small faint">'+fmt(theirs.length-120)+' autres cartes : affine ta recherche.</p>':"");
+      h+='<div class="banner blue" style="margin-top:16px">'
+        +(arena.give?'Tu proposes '+offerCardHTML(arena.give):"Choisis la carte que tu proposes")
+        +' <b>contre</b> '
+        +(arena.want?offerCardHTML(arena.want):"la carte que tu veux")
+        +'</div>'
+        +'<div class="btnrow"><button class="btn" data-act="trade-send" '
+        +((arena.give&&arena.want)?"":"disabled")+'>'+IC.swap+' Proposer l’échange</button></div>';
+    }
+  }
+  h+='</div>';
+  return h;
+}
+function scrollChatBottom(){
+  const box=$("guildChatBox");
+  if(box)box.scrollTop=box.scrollHeight;
+}
+function guildChatHTML(){
+  const msgs=socialData().guildChat||[];
+  let h='<h3 class="sectiontitle">'+IC.chat+' Chat de guilde<span class="spacer"></span>'
+    +'<button class="btn ghost small" data-act="guild-chat-refresh">Rafraîchir</button></h3>'
+    +socialErrorHTML()
+    +'<div class="chatbox" id="guildChatBox">';
+  if(!msgs.length)
+    h+='<p class="muted" style="text-align:center;margin:8px 0">'
+      +(social.loading?"Chargement du chat…":"Aucun message pour le moment. Écris le premier !")+'</p>';
+  else h+=msgs.map(msg=>{
+    const payload=msg.payload||{};
+    const fromUser=msg.from_user||payload.username||"";
+    const isMe=fromUser===me.username;
+    const name=payload.displayName||fromUser||"?";
+    const summary={username:fromUser,displayName:name,avatar:payload.avatar};
+    const when=parseTime(msg.created_at)
+      ?new Date(parseTime(msg.created_at)).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})
+      :"";
+    return '<div class="chatmsg'+(isMe?" me":"")+'">'
+      +avatarHTML(summary,"avatar-xs")
+      +'<div class="bubble"><div class="who">'
+      +(isMe?esc(name):playerNameBtn(summary))
+      +(when?' <span class="when">'+esc(when)+'</span>':"")
+      +'</div>'+esc(payload.text||msg.text||msg.message||"")+'</div></div>';
+  }).join("");
+  h+='</div>'
+    +'<div class="chatbar"><input type="text" id="guildChatInput" maxlength="500" '
+    +'placeholder="Écris un message à ta guilde…" autocomplete="off">'
+    +'<button class="btn" data-act="guild-chat-send">Envoyer</button></div>';
+  return h;
+}
+function guildsTabHTML(){
+  const s=S(),m=M(),d=socialData();
+  let h=guildTeamPanelHTML()+'<div class="panel"><h2>🏰 Ma guilde</h2>';
   if(s.guild){
     h+='<div class="banner">Tu fais partie de la guilde <b>'+esc(s.guild)+'</b>. '
       +'<button class="btn danger small" data-act="guild-leave" style="margin-left:8px">Quitter la guilde</button></div>';
+    const members=d.guildMembers||[];
+    h+='<h3>Membres de la guilde</h3>'+socialErrorHTML();
+    h+=members.length?members.map(p=>playerRowHTML(p,
+        p.username===me.username?""
+        :'<button class="btn alt small" data-act="player-profile" data-username="'+esc(p.username)+'">Profil</button>'))
+        .join("")
+      :'<p class="muted">'+(social.loading?"Chargement des membres…":"Liste des membres indisponible pour le moment.")+'</p>';
+    h+=guildChatHTML();
+    h+='<h3>Autres guildes</h3>';
+  }else{
+    h+='<p class="muted">Tu n’as pas encore de guilde. Rejoins-en une ci-dessous ou crée la tienne : '
+      +'tu auras accès à ses membres et à son chat.</p>';
   }
   if(m.guilds.length){
     h+=m.guilds.map(g=>
       '<div class="guildrow"><span style="font-size:1.5rem">🛡️</span>'
       +'<div class="grow"><b>'+esc(g.name)+'</b>'
       +'<div class="small muted">'+fmt(g.members||0)+' membre'+((g.members||0)>1?"s":"")
-      +(g.leader?" · chef : "+esc(g.leader):"")+'</div></div>'
+      +(g.leader?" · chef : "+esc(typeof g.leader==="object"?(g.leader.displayName||g.leader.username||""):g.leader):"")+'</div></div>'
       +(s.guild===g.name?'<span class="chip gold">Ta guilde</span>'
         :'<button class="btn alt small" data-act="guild-join" data-name="'+esc(g.name)+'">Rejoindre · 🪙 2 000</button>')
       +'</div>').join("");
@@ -1846,32 +2656,75 @@ function renderArena(){
   h+='<h3>➕ Créer ta guilde <span class="muted small">(🪙 50 000)</span></h3>'
     +'<div class="searchbar"><input type="text" id="guildName" placeholder="🛡️ Nom de ta guilde" maxlength="30">'
     +'<button class="btn" data-act="guild-create">Créer · 🪙 50 000</button></div></div>';
-  /* Classements */
+  return h;
+}
+function leaderboardTabHTML(){
+  const m=M();
   const bySeason=m.leaderboard.slice().sort((a,b)=>(b.season||0)-(a.season||0));
   const byScore=m.leaderboard.slice().sort((a,b)=>(b.score||0)-(a.score||0));
-  h+='<div class="cols2">'
+  return '<div class="cols2">'
     +'<div class="panel" style="margin:0"><h2>🏆 Classement de la saison</h2>'
     +(m.season.endsAt?'<p class="small muted">Fin : '+esc(fmtDate(m.season.endsAt))+'</p>':"")
-    +lbTable(bySeason,"season","Points saison")+'</div>'
+    +'<p class="small faint">Touche un nom pour voir le profil du joueur.</p>'
+    +lbTable(bySeason,"season","pts saison")+'</div>'
     +'<div class="panel" style="margin:0"><h2>👑 Classement général</h2>'
-    +lbTable(byScore,"score","Score")+'</div></div>';
+    +'<p class="small faint">Touche un nom pour voir le profil du joueur.</p>'
+    +lbTable(byScore,"score","score")+'</div></div>';
+}
+function renderArena(){
+  if(!me)return;
+  const s=S();
+  const tabs=[["pvp","PvP"],["trades","Échanges"],["guilds","Guildes"],["lb","Classement"]];
+  if(!tabs.some(t=>t[0]===arena.tab))arena.tab="pvp";
+  const pending=pendingOffersCount();
+  let h='<div class="hero"><h1>⚔️ Arène</h1><p>Combats PvP, échanges, guildes et classement entre vrais joueurs.</p>'
+    +'<div class="chiprow"><span class="chip">🏆 Duels : '+fmt(s.duelsWon)+" V · "+fmt(s.duelsLost)+' D</span>'
+    +'<span class="chip">🔁 Échanges : '+fmt(s.trades)+'</span>'
+    +(s.guild?'<span class="chip gold">🛡️ '+esc(s.guild)+'</span>':"")
+    +'</div></div>'
+    +'<div class="tabs arenatabs">'
+    +tabs.map(([id,label])=>'<button class="tab'+(arena.tab===id?" on":"")+'" data-act="arena-tab" data-tab="'+id+'">'
+        +label+(id==="trades"&&pending?' ('+pending+')':"")+'</button>').join("")
+    +'</div>';
+  if(arena.tab==="guilds")ensureGuildTeamDetails();
+  if(arena.tab==="pvp")h+=pvpTabHTML();
+  else if(arena.tab==="trades")h+=tradesTabHTML();
+  else if(arena.tab==="guilds")h+=guildsTabHTML();
+  else h+=leaderboardTabHTML();
   $("page-arena").innerHTML=h;
-  const to=$("offerTo");
-  if(to)to.addEventListener("input",()=>{arena.to=to.value;});
+  if(arena.tab==="guilds")scrollChatBottom();
 }
 async function sendOffer(){
-  const to=arena.to.trim();
-  if(!to){toast("Écris le pseudo du joueur.","error");return;}
+  const to=(arena.to||"").trim();
+  if(!to){toast("Choisis d’abord un joueur.","error");return;}
   if(!arena.give){toast("Choisis la carte que tu proposes.","error");return;}
   if(!arena.want){toast("Choisis la carte que tu veux en retour.","error");return;}
-  const d=await act("/api/offer",{kind:arena.kind,to,
+  const d=await act("/api/offer",{kind:"trade",to,
     give:arena.give.id||arena.give,want:arena.want.id||arena.want});
-  if(d){arena.give=null;arena.want=null;loadOffers(true);}
+  if(d){
+    arena.give=null;arena.want=null;
+    if(!d.message)toast("Proposition d’échange envoyée !","success");
+    loadOffers(true);
+    renderArena();observeLazy($("page-arena"));
+  }
 }
 async function respondOffer(id,accept){
   const d=await act("/api/offer/respond",{id,accept:!!accept});
   if(d)loadOffers(true);
 }
+async function sendGuildChat(){
+  const inp=$("guildChatInput");if(!inp)return;
+  const message=inp.value.trim();
+  if(!message)return;
+  inp.value="";
+  const d=await act("/api/guild/chat",{message},{silent:true});
+  if(d){
+    if(Array.isArray(d.guildChat)&&social.data)social.data.guildChat=d.guildChat;
+    renderArena();observeLazy($("page-arena"));scrollChatBottom();
+    loadSocial(true);
+  }else if($("guildChatInput"))$("guildChatInput").value=message;
+}
+
 async function guildAction(action,name){
   if(action==="create"){
     const ok=await confirmModal("🛡️ Créer ta guilde ?",
@@ -1891,75 +2744,109 @@ async function guildAction(action,name){
       "🚪 Oui, quitter");
     if(!ok)return;
   }
-  await act("/api/guild",{action,name:name||""});
+  const d=await act("/api/guild",{action,name:name||""});
+  if(d)loadSocial(true);
 }
 
-/* ---------------- Profil ---------------- */
-function renderProfile(){
+/* ---------------- Amis ---------------- */
+async function friendAction(action,username,id){
+  const payload={action};
+  if(username)payload.username=username;
+  if(id!==undefined&&id!==null&&id!=="")payload.id=isNaN(Number(id))?id:Number(id);
+  const d=await act("/api/friend",payload);
+  if(d){
+    if(!d.message)toast(
+      action==="request"?"Demande d’ami envoyée !":
+      action==="accept"?"Vous êtes maintenant amis !":
+      action==="remove"?"Ami retiré.":"Demande refusée.","success");
+    await loadSocial(true);
+    if(publicPlayer&&username&&publicPlayer.username===username
+       &&$("modalRoot").innerHTML)openPlayerProfile(username);
+  }
+  return d;
+}
+function friendStateBtn(p){
+  const un=p.username;
+  if(isFriendUser(un))return '<span class="chip gold">Ami</span>';
+  const d=socialData();
+  const inReq=d.requestsIn.find(r=>(r.from_user||(r.from&&r.from.username))===un);
+  if(inReq)return '<button class="btn green small" data-act="friend-accept" data-id="'+esc(inReq.id)
+    +'" data-username="'+esc(un)+'">Accepter sa demande</button>';
+  if(friendPendingUser(un))return '<button class="btn ghost small" disabled>Demande envoyée</button>';
+  return '<button class="btn small" data-act="friend-request" data-username="'+esc(un)+'">Ajouter en ami</button>';
+}
+function renderFriends(){
+  if(!me)return;
+  const d=socialData();
+  let h='<div class="hero"><h1>'+IC.users+' Amis</h1>'
+    +'<p>Retrouve les autres joueurs, vois qui est connecté, défie-les ou propose-leur un échange.</p></div>'
+    +socialErrorHTML();
+  if(d.requestsIn.length){
+    h+='<div class="panel"><h2>📥 Demandes d’ami reçues ('+d.requestsIn.length+')</h2>'
+      +d.requestsIn.map(r=>{
+        const from=r.from&&typeof r.from==="object"?r.from:{username:r.from_user};
+        return playerRowHTML(from,
+          '<button class="btn alt small" data-act="player-profile" data-username="'+esc(from.username)+'">Profil</button>'
+          +'<button class="btn green small" data-act="friend-accept" data-id="'+esc(r.id)+'" data-username="'+esc(from.username)+'">Accepter</button>'
+          +'<button class="btn danger small" data-act="friend-refuse" data-id="'+esc(r.id)+'" data-username="'+esc(from.username)+'">Refuser</button>');
+      }).join("")+'</div>';
+  }
+  h+='<div class="panel"><h2>👥 Mes amis ('+d.friends.length+')</h2>';
+  h+=d.friends.length?d.friends.map(p=>playerRowHTML(p,
+      '<button class="btn alt small" data-act="player-profile" data-username="'+esc(p.username)+'">Profil</button>'
+      +'<button class="btn small" data-act="pvp-online" data-username="'+esc(p.username)+'">Défier</button>'
+      +'<button class="btn alt small" data-act="trade-with" data-username="'+esc(p.username)+'">Échanger</button>'
+      +'<button class="btn danger small" data-act="friend-remove" data-username="'+esc(p.username)+'">Retirer</button>'))
+      .join("")
+    :'<div class="empty"><span class="big">👥</span>'
+      +(social.loading?"Chargement de tes amis…"
+        :"Tu n’as pas encore d’ami. Trouve des joueurs ci-dessous et envoie-leur une demande !")+'</div>';
+  h+='</div>';
+  if(d.requestsOut.length){
+    h+='<div class="panel"><h2>📤 Demandes envoyées</h2>'
+      +d.requestsOut.map(r=>{
+        const to=r.to&&typeof r.to==="object"?r.to:{username:r.to_user};
+        return playerRowHTML(to,
+          '<span class="chip">En attente</span>'
+          +'<button class="btn alt small" data-act="player-profile" data-username="'+esc(to.username)+'">Profil</button>');
+      }).join("")+'</div>';
+  }
+  const players=allPlayers();
+  h+='<div class="panel"><h2>🔎 Trouver des joueurs</h2>'
+    +'<div class="searchbar"><input type="search" class="grid-filter" data-target="findPlayers" '
+    +'placeholder="Chercher un joueur par son pseudo…"></div>'
+    +'<div id="findPlayers" style="margin-top:8px">';
+  h+=players.length?players.map(p=>playerRowHTML(p,
+      '<button class="btn alt small" data-act="player-profile" data-username="'+esc(p.username)+'">Profil</button>'
+      +friendStateBtn(p))).join("")
+    :'<div class="empty"><span class="big">🔎</span>'
+      +(social.loading?"Chargement des joueurs…":"Aucun autre joueur pour le moment.")+'</div>';
+  h+='</div></div>';
+  $("page-friends").innerHTML=h;
+}
+
+/* ---------------- Quêtes, succès, saison ---------------- */
+function renderQuests(){
   if(!me)return;
   const s=S(),m=M();
-  const initial=(displayName()||"?").trim().charAt(0).toUpperCase()||"?";
   const dailyQ=m.quests.filter(q=>!q.weekly),weeklyQ=m.quests.filter(q=>q.weekly);
-  let h='<div class="panel"><div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">'
-    +'<div class="avatar">'+esc(initial)+'</div>'
-    +'<div style="flex:1;min-width:0">'
-    +'<div style="font-size:1.5rem;font-weight:900">'+esc(displayName())+'</div>'
-    +'<div class="muted">@'+esc(me.username)+' · 🏅 '+esc(m.grade||"Dresseur")
-    +(s.guild?' · 🛡️ '+esc(s.guild):"")+'</div>'
-    +'<label class="f" for="displayName">Nom affiché</label>'
-    +'<div class="searchbar"><input type="text" id="displayName" maxlength="30" value="'+esc(s.displayName||"")+'" placeholder="'+esc(me.username)+'">'
-    +'<button class="btn alt" data-act="save-name">💾 Enregistrer</button></div>'
-    +'</div></div></div>';
-  /* Stats */
-  const stats=[
-    [IC.coin+" "+fmt(s.coins),"Pièces"],
-    [fmt(m.counts.distinct),"Cartes différentes"],
-    [fmt(m.counts.total),"Cartes au total"],
-    [fmt(s.opened),"Boosters ouverts"],
-    [fmt(m.counts.packs),"Boosters en stock"],
-    [IC.flame+" "+fmt(s.streak),"Série quotidienne"],
-    [fmt(s.duelsWon)+" / "+fmt(s.duelsLost),"Duels gagnés / perdus"],
-    [fmt(s.trades),"Échanges"],
-    [fmt(s.draws),"Pioches mystères"],
-    [fmt(s.questsDone),"Quêtes terminées"],
-    [fmt(m.season.points||0),"Points de saison"],
-    [fmt(me.score||0),"Score général"]
-  ];
-  h+='<div class="panel"><h2>Statistiques</h2><div class="statgrid profile-stats">'
-    +stats.map(([v,l])=>'<div class="stat"><div class="v">'+v+'</div><div class="l">'+l+'</div></div>').join("")
-    +'</div></div>';
-  /* Événements + saison */
-  if(m.events.length){
-    h+='<div class="panel"><h2>🎉 Événements en cours</h2>'
-      +m.events.map(ev=>'<div class="banner">🎉 <b>'+esc(ev.label||"Événement")+'</b>'
-          +(ev.desc?" — "+esc(ev.desc):"")+'</div>').join("")+'</div>';
-  }
-  h+='<div class="cols2"><div class="panel" style="margin:0"><h2>🎯 Mes quêtes</h2>'
+  let h='<div class="hero"><h1>'+IC.target+' Quêtes</h1>'
+    +'<p>Tes quêtes du jour et de la semaine, tes succès et ta saison.</p></div>';
+  h+='<div class="panel"><h2>🎯 Mes quêtes</h2>'
     +(dailyQ.length||weeklyQ.length
-      ?questsBlock(dailyQ,"☀️ Du jour")+questsBlock(weeklyQ,"📅 De la semaine")
+      ?questsBlock(dailyQ,"☀️ Quêtes du jour")+questsBlock(weeklyQ,"📅 Quêtes de la semaine")
       :'<p class="muted">Aucune quête pour le moment.</p>')
-    +'</div>'
-    +'<div class="panel" style="margin:0"><h2>🏆 Saison</h2>'
+    +'</div>';
+  h+='<div class="panel"><h2>🏆 Saison</h2>'
     +'<div class="statgrid">'
-    +'<div class="stat"><div class="v">'+fmt(m.season.points||0)+'</div><div class="l">Points</div></div>'
-    +'<div class="stat"><div class="v">'+(m.season.rank?"#"+m.season.rank:"—")+'</div><div class="l">Rang</div></div>'
+    +'<div class="stat"><div class="v">'+fmt(m.season.points||0)+'</div><div class="l">Points de saison</div></div>'
+    +'<div class="stat"><div class="v">'+(m.season.rank?"#"+m.season.rank:"—")+'</div><div class="l">Ton rang</div></div>'
+    +'<div class="stat"><div class="v">'+fmt(me.score||0)+'</div><div class="l">Score général</div></div>'
     +'</div>'
     +(m.season.endsAt?'<p class="muted">Fin de la saison : <b>'+esc(fmtDate(m.season.endsAt))+'</b> '
       +'(dans <span class="countdown" data-until="'+m.season.endsAt+'">'+fmtCountdown(m.season.endsAt)+'</span>)</p>':"")
-    +'<div class="btnrow"><button class="btn alt" data-act="go" data-page="arena">⚔️ Classements</button></div>'
-    +'</div></div>';
-  /* Top tirages */
-  if(m.topPulls.length){
-    h+='<div class="panel"><h2>🏆 Tes plus beaux tirages</h2><div class="cardgrid">'
-      +m.topPulls.slice(0,12).map(tp=>{
-          const c=typeof tp.card==="object"&&tp.card?tp.card:{id:tp.card,name:String(tp.card||"Carte")};
-          return '<div>'+pokeHTML(c)
-            +'<div class="small muted" style="text-align:center;margin-top:4px">par <b>'+esc(tp.username)+'</b>'
-            +(tp.score?' · <span class="yellow">'+fmt(tp.score)+' pts</span>':"")+'</div></div>';
-        }).join("")
-      +'</div></div>';
-  }
-  /* Succès */
+    +'<div class="btnrow"><button class="btn alt" data-act="go-arena-tab" data-tab="lb">Voir le classement</button></div>'
+    +'</div>';
   const ach=m.achievements;
   const doneCount=ach.filter(a=>a.done).length;
   h+='<div class="panel"><h2>🏅 Succès <span class="muted small">('+doneCount+" / "+ach.length+' débloqués)</span></h2>';
@@ -1980,26 +2867,169 @@ function renderProfile(){
       +'</div>';
   }else h+='<p class="muted">Les succès arrivent bientôt.</p>';
   h+='</div>';
-  /* Réglages */
-  const vm=viewMode();
-  h+='<div class="panel"><h2>⚙️ Réglages</h2>'
-    +'<label class="f">📐 Affichage</label>'
+  $("page-quests").innerHTML=h;
+}
+
+/* ---------------- Paramètres ---------------- */
+function renderSettings(){
+  if(!me)return;
+  const s=S(),vm=viewMode();
+  let h='<div class="hero"><h1>'+IC.gear+' Paramètres</h1><p>Ton affichage, ton nom et ton compte.</p></div>';
+  h+='<div class="panel"><h2>Nom affiché</h2>'
+    +'<p class="muted small">C’est le nom que les autres joueurs voient. Ton pseudo de connexion reste @'
+    +esc(me.username)+'.</p>'
+    +'<div class="searchbar"><input type="text" id="displayName" maxlength="30" value="'
+    +esc(s.displayName||"")+'" placeholder="'+esc(me.username)+'">'
+    +'<button class="btn alt" data-act="save-name">Enregistrer</button></div></div>';
+  h+='<div class="panel"><h2>Affichage</h2>'
+    +'<label class="f">Mode d’affichage</label>'
     +'<div class="quickrow">'
-    +'<button class="quick'+(vm==="mobile"?" on":"")+'" data-act="set-view" data-view="mobile">📱 Mobile</button>'
-    +'<button class="quick'+(vm==="desktop"?" on":"")+'" data-act="set-view" data-view="desktop">🖥️ Ordinateur</button>'
+    +'<button class="quick'+(vm==="mobile"?" on":"")+'" data-act="set-view" data-view="mobile">Mobile</button>'
+    +'<button class="quick'+(vm==="desktop"?" on":"")+'" data-act="set-view" data-view="desktop">Ordinateur</button>'
     +'</div>'
     +'<div class="btnrow">'
-    +'<button class="btn alt" data-act="tutorial">🎓 Relancer le tutoriel</button>'
-    +'<button class="btn ghost" data-act="refresh">🔄 Rafraîchir</button>'
-    +'<button class="btn ghost" data-act="logout">🚪 Se déconnecter</button>'
-    +'</div>'
-    +'<h3 style="margin-top:22px">🛠️ Administration</h3>'
-    +'<div class="btnrow" style="margin-top:4px"><button class="btn alt" data-act="adm-open">🔐 Panneau ADM</button></div>'
-    +'<h3 style="margin-top:22px;color:#ff8a9a">⚠️ Zone dangereuse</h3>'
+    +'<button class="btn alt" data-act="tutorial">Relancer le tutoriel</button>'
+    +'<button class="btn ghost" data-act="refresh">Rafraîchir</button>'
+    +'</div></div>';
+  h+='<div class="panel"><h2>Compte</h2>'
+    +'<div class="btnrow" style="margin-top:0">'
+    +'<button class="btn ghost" data-act="logout">Se déconnecter</button></div>'
+    +'<h3 style="margin-top:22px">Administration</h3>'
+    +'<div class="btnrow" style="margin-top:4px"><button class="btn alt" data-act="adm-open">Panneau ADM</button></div>'
+    +'<h3 style="margin-top:22px;color:#ff8a9a">Zone dangereuse</h3>'
     +'<p class="muted small">Réinitialiser le compte efface ta collection, tes pièces et ta progression. '
     +'Ton mot de passe te sera demandé.</p>'
-    +'<div class="btnrow" style="margin-top:4px"><button class="btn danger" data-act="reset-open">🗑️ Réinitialiser mon compte</button></div>'
+    +'<div class="btnrow" style="margin-top:4px"><button class="btn danger" data-act="reset-open">Réinitialiser mon compte</button></div>'
     +'</div>';
+  $("page-settings").innerHTML=h;
+}
+
+/* ---------------- Profil public ---------------- */
+async function openPlayerProfile(username){
+  if(!username)return;
+  if(username===me.username){closeModal();goPage("profile");return;}
+  openModal('<h2>Profil du joueur</h2><p class="muted">⏳ Chargement du profil de <b>'
+    +esc(username)+'</b>…</p>');
+  try{
+    const d=await api("/api/player?username="+encodeURIComponent(username));
+    const pl=d.player||d;
+    publicPlayer=pl;
+    [...(pl.wishlist||[]),...(pl.team||[]),...(pl.collection||[])].forEach(c=>{
+      if(c&&c.id)cardCache[c.id]=c;});
+    renderPublicProfile(pl);
+  }catch(e){
+    openModal('<h2>Profil du joueur</h2>'
+      +'<div class="socialerr">Impossible de charger ce profil : '+esc(e.message)+'</div>'
+      +'<div class="btnrow"><button class="btn ghost" data-act="close-modal">Fermer</button></div>');
+  }
+}
+function renderPublicProfile(pl){
+  const guild=typeof pl.guild==="object"?(pl.guild&&pl.guild.name):pl.guild;
+  const seasonPts=(pl.season&&typeof pl.season==="object")?(pl.season.points||0):(pl.season||0);
+  let best=null,bestScore=0;
+  if(pl.bestPull){
+    if(pl.bestPull.card){best=typeof pl.bestPull.card==="object"?pl.bestPull.card:{id:pl.bestPull.card,name:String(pl.bestPull.card)};bestScore=pl.bestPull.score||0;}
+    else if(pl.bestPull.id)best=pl.bestPull;
+  }
+  if(best&&best.id)cardCache[best.id]=best;
+  const wish=Array.isArray(pl.wishlist)?pl.wishlist:[];
+  const team=Array.isArray(pl.team)?pl.team:[];
+  let h='<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">'
+    +avatarHTML(pl,"avatar-lg")
+    +'<div style="flex:1;min-width:0">'
+    +'<div style="font-size:1.5rem;font-weight:900;overflow-wrap:anywhere">'+esc(summaryName(pl))+'</div>'
+    +'<div class="muted">@'+esc(pl.username||"")+(pl.grade?' · 🏅 '+esc(pl.grade):"")
+    +(guild?' · 🛡️ '+esc(guild):"")+'</div>'
+    +'<div style="margin-top:5px">'+statusHTML(pl)+'</div>'
+    +'</div></div>'
+    +'<div class="statgrid" style="margin-top:16px">'
+    +'<div class="stat"><div class="v">'+fmt(pl.cards||0)+'</div><div class="l">Cartes différentes</div></div>'
+    +(pl.total!==undefined?'<div class="stat"><div class="v">'+fmt(pl.total)+'</div><div class="l">Cartes au total</div></div>':"")
+    +'<div class="stat"><div class="v">'+fmt(pl.score||0)+'</div><div class="l">Score général</div></div>'
+    +'<div class="stat"><div class="v">'+fmt(seasonPts)+'</div><div class="l">Points de saison</div></div>'
+    +'</div>'
+    +'<div class="btnrow">'
+    +(pl.isFriend?'<span class="chip gold">Vous êtes amis</span>'
+      :pl.friendPending?'<button class="btn ghost" disabled>Demande d’ami en attente</button>'
+      :friendStateBtn(pl))
+    +'<button class="btn alt" data-act="public-trade" data-username="'+esc(pl.username)+'">Proposer un échange</button>'
+    +'<button class="btn" data-act="public-challenge" data-username="'+esc(pl.username)+'">Défier en PvP</button>'
+    +'</div>';
+  if(best){
+    h+='<h3>🌟 Son plus beau tirage</h3><div class="detail-flex">'
+      +'<div class="bigimg" style="flex-basis:170px">'
+      +'<button class="poke '+rarityClass(best)+'" data-act="card-detail" data-id="'+esc(best.id||"")+'">'
+      +cardImgHTML(best)+'<div class="nm">'+esc(best.name||"")+'</div>'
+      +'<div class="sub">'+esc(rarityLabel(best))+(best.setName?" · "+esc(best.setName):"")+'</div></button></div>'
+      +'<div class="infos"><p style="font-size:1.1rem">✨ <b>'+esc(best.name||"")+'</b></p>'
+      +'<div class="kv"><span>Rareté</span><b>'+esc(rarityLabel(best))+'</b></div>'
+      +(bestScore?'<div class="kv"><span>Score du tirage</span><b class="yellow">'+fmt(bestScore)+' pts</b></div>':"")
+      +'</div></div>';
+  }
+  if(team.length)
+    h+='<h3>🃏 Son équipe</h3><div class="cardgrid">'+team.map(c=>pokeHTML(c)).join("")+'</div>';
+  h+='<h3>❤️ Ses souhaits</h3>'
+    +(wish.length?'<div class="cardgrid">'+wish.map(c=>pokeHTML(c)).join("")+'</div>'
+      :'<p class="muted">Aucune carte dans ses souhaits pour le moment.</p>');
+  openModal(h,true);
+}
+async function pickAvatar(id){
+  if(S().avatar===id)return;
+  const d=await act("/api/avatar",{avatar:id});
+  if(d){
+    if(!d.state){S().avatar=id;renderAll();observeLazy(document);}
+    if(!d.message)toast("Avatar mis à jour !","success");
+  }
+}
+
+/* ---------------- Profil ---------------- */
+function renderProfile(){
+  if(!me)return;
+  const s=S(),m=M();
+  let h='<div class="panel"><div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">'
+    +avatarHTML(s.avatar,"avatar-lg",displayName())
+    +'<div style="flex:1;min-width:0">'
+    +'<div style="font-size:1.5rem;font-weight:900;overflow-wrap:anywhere">'+esc(displayName())+'</div>'
+    +'<div class="muted">@'+esc(me.username)+' · 🏅 '+esc(m.grade||"Dresseur")
+    +(s.guild?' · 🛡️ '+esc(s.guild):"")+'</div>'
+    +'<div style="margin-top:5px"><span class="status on"><i></i>Connecté</span></div>'
+    +'</div></div>'
+    +'<h3>Choisis ton avatar</h3>'
+    +'<p class="small muted" style="margin:0">Il s’affiche dans le menu, les classements, tes amis et le chat de guilde.</p>'
+    +'<div class="avatargrid">'
+    +avatarList().map(a=>'<button class="avatarpick'+(s.avatar===a.id?" on":"")+'" data-act="avatar-pick" '
+        +'data-avatar="'+esc(a.id)+'" aria-label="Avatar '+esc(a.name||a.id)+'">'
+        +avatarHTML(a.id,"avatar-md",a.name)
+        +'<span class="an">'+esc(a.name||a.id)+'</span></button>').join("")
+    +'</div></div>';
+  const stats=[
+    [IC.coin+" "+fmt(s.coins),"Pièces"],
+    [fmt(m.counts.distinct),"Cartes différentes"],
+    [fmt(m.counts.total),"Cartes au total"],
+    [fmt(s.opened),"Boosters ouverts"],
+    [fmt(m.counts.packs),"Boosters en stock"],
+    [IC.flame+" "+fmt(s.streak),"Série quotidienne"],
+    [fmt(s.duelsWon)+" / "+fmt(s.duelsLost),"Duels gagnés / perdus"],
+    [fmt(s.trades),"Échanges"],
+    [fmt(s.draws),"Pioches mystères"],
+    [fmt(s.questsDone),"Quêtes terminées"],
+    [fmt(m.season.points||0),"Points de saison"],
+    [fmt(me.score||0),"Score général"]
+  ];
+  h+='<div class="panel"><h2>Statistiques</h2><div class="statgrid profile-stats">'
+    +stats.map(([v,l])=>'<div class="stat"><div class="v">'+v+'</div><div class="l">'+l+'</div></div>').join("")
+    +'</div></div>';
+  if(m.topPulls.length){
+    h+='<div class="panel"><h2>🏆 Les plus beaux tirages</h2><div class="cardgrid">'
+      +m.topPulls.slice(0,12).map(tp=>{
+          const c=typeof tp.card==="object"&&tp.card?tp.card:{id:tp.card,name:String(tp.card||"Carte")};
+          return '<div>'+pokeHTML(c)
+            +'<div class="small muted" style="text-align:center;margin-top:4px">par '
+            +(tp.username?playerNameBtn({username:tp.username,displayName:tp.displayName||tp.username,avatar:tp.avatar}):"")
+            +(tp.score?' · <span class="yellow">'+fmt(tp.score)+' pts</span>':"")+'</div></div>';
+        }).join("")
+      +'</div></div>';
+  }
   $("page-profile").innerHTML=h;
 }
 async function saveDisplayName(){
@@ -2025,7 +3055,8 @@ async function confirmReset(){
   if(d){
     closeModal();
     coll.cards=null;coll.wishCards=null;coll.album=null;coll.sellPreview=null;
-    arena.teamCards=null;arena.offers=null;
+    arena.teamCards=null;arena.offers=null;arena.battle=null;arena.tradePlayer=null;arena.to="";
+    loadSocial(true);
     toast("Compte réinitialisé. Nouvelle aventure, "+displayName()+" ! 🌱","gold");
     goPage("home");
   }
@@ -2155,14 +3186,14 @@ async function admAction(payload){
 
 /* ---------------- Tutoriel (9 étapes) ---------------- */
 const TUTO=[
-  ["👋","Bienvenue !","Même jeu que le bot Discord, 300 pièces de départ, sauvegarde auto. 💡 Navigation en bas, boutons 📐 et 🔄 en haut."],
+  ["👋","Bienvenue !","Même jeu que le bot Discord, 300 pièces de départ, sauvegarde auto. 💡 Le bouton Menu en haut à gauche change d’écran."],
   ["🎁","Chaque jour, ton quotidien","Pièces + 2 boosters actuels + 1 type du jour, série 🔥, bonus 7 jours. 💡 Week-end : soldes + chromatiques ×2."],
   ["🏪","La boutique et ton sac","185 extensions FR, 400/500 pièces, nombre libre, sac 🎒."],
   ["🎴","Ouvrir tes boosters","Nombre libre, Tout ouvrir, 10 cartes, Reverse, « quelque chose brille ». 💡 Garantie au bout de 25 boosters."],
   ["🃏","La pioche mystère","Toutes les 12 h, 5 rares cachées, choix définitif."],
   ["📚","Collection, album et souhaits","Paliers 25/50/75/100 %, souhaits 🔔, vente doublons protégée."],
   ["🎯","Quêtes, succès et saison","3+1 quêtes, 20 succès, grades Débutant 🌱 → Mythique 👑, notifications balayables."],
-  ["⚔️","Arène et guildes en ligne","Duels, échanges, classement et guildes entre vrais joueurs, aucun faux adversaire. Seules les guerres de guildes à 12 h et 20 h arrivent bientôt."],
+  ["⚔️","Arène et guildes en ligne","PvP contre un bot ou un joueur (hors ligne : un bot joue à sa place avec son équipe), échanges, guildes avec chat, amis et classement. Guerres de guildes à 12 h et 20 h : bientôt."],
   ["🚀","À toi de jouer !","Récupère ton quotidien, déchire un booster, complète ton album !"]
 ];
 let tutoIdx=0;
@@ -2197,12 +3228,73 @@ document.addEventListener("click",async e=>{
   }
   switch(actName){
     case "go":e.preventDefault();goPage(el.dataset.page);break;
+    case "menu-open":openMenu();break;
+    case "menu-close":closeMenu();break;
+    case "go-arena-tab":arena.tab=el.dataset.tab||"pvp";goPage("arena");renderArena();observeLazy($("page-arena"));break;
+    case "avatar-pick":pickAvatar(el.dataset.avatar);break;
+    case "player-profile":openPlayerProfile(el.dataset.username);break;
+    case "friend-request":friendAction("request",el.dataset.username);break;
+    case "friend-accept":friendAction("accept",el.dataset.username,el.dataset.id);break;
+    case "friend-refuse":friendAction("refuse",el.dataset.username,el.dataset.id);break;
+    case "friend-remove":{
+      const un=el.dataset.username;
+      const ok=await confirmModal("Retirer cet ami ?",
+        "Tu vas retirer <b>"+esc(un)+"</b> de tes amis. Tu pourras lui renvoyer une demande plus tard.",
+        "Oui, retirer");
+      if(ok)friendAction("remove",un);
+      break;}
+    case "social-refresh":await loadSocial(true);loadOffers(true);toast("Actualisé","success");break;
+    case "pvp-bot":pvpFight("bot");break;
+    case "pvp-online":{
+      const un=el.dataset.username;
+      const summary=allPlayers().find(x=>x.username===un)
+        ||(publicPlayer&&publicPlayer.username===un?publicPlayer:null)
+        ||{username:un};
+      if(currentPage!=="arena"){arena.tab="pvp";goPage("arena");renderArena();observeLazy($("page-arena"));}
+      pvpFight("online",un,summary);
+      break;}
+    case "battle-close":arena.battle=null;renderArena();observeLazy($("page-arena"));break;
+    case "arena-tab":
+      arena.tab=el.dataset.tab;renderArena();observeLazy($("page-arena"));
+      if(arena.tab==="trades"){loadOffers();loadSocial();if(arena.to)ensureMyCards();}
+      if(arena.tab==="guilds")loadSocial();
+      if(arena.tab==="pvp")loadSocial();
+      break;
+    case "trade-select":selectTradePlayer(el.dataset.username);break;
+    case "trade-with":
+      arena.tab="trades";goPage("arena");renderArena();observeLazy($("page-arena"));
+      selectTradePlayer(el.dataset.username);break;
+    case "trade-clear":
+      arena.to="";arena.tradePlayer=null;arena.give=null;arena.want=null;arena.tradeError="";
+      renderArena();observeLazy($("page-arena"));break;
+    case "trade-pick-give":
+      arena.give=cardCache[el.dataset.id]||{id:el.dataset.id,name:el.dataset.id};
+      renderArena();observeLazy($("page-arena"));break;
+    case "trade-pick-want":
+      arena.want=cardCache[el.dataset.id]||{id:el.dataset.id,name:el.dataset.id};
+      renderArena();observeLazy($("page-arena"));break;
+    case "trade-send":sendOffer();break;
+    case "public-trade":{
+      const un=el.dataset.username;
+      const preset=(publicPlayer&&publicPlayer.username===un)?publicPlayer:null;
+      closeModal();arena.tab="trades";goPage("arena");
+      await selectTradePlayer(un,preset);
+      renderArena();observeLazy($("page-arena"));
+      break;}
+    case "public-challenge":{
+      const un=el.dataset.username;
+      const summary=(publicPlayer&&publicPlayer.username===un)?publicPlayer:{username:un};
+      closeModal();arena.tab="pvp";goPage("arena");renderArena();observeLazy($("page-arena"));
+      pvpFight("online",un,summary);
+      break;}
+    case "guild-chat-send":sendGuildChat();break;
+    case "guild-chat-refresh":await loadSocial(true);scrollChatBottom();break;
     case "refresh":refreshAll();break;
-    case "toggle-view":toggleView();if(!me)showAuth();else renderProfile(),observeLazy(document);break;
+    case "toggle-view":toggleView();if(!me)showAuth();else{renderSettings();observeLazy(document);}break;
     case "set-view":
       localStorage.setItem("princyx-view",el.dataset.view);applyView();
       toast(el.dataset.view==="mobile"?"📱 Affichage mobile":"🖥️ Affichage ordinateur");
-      renderProfile();observeLazy(document);break;
+      renderSettings();observeLazy(document);break;
     case "auth-mode":authMode=el.dataset.mode;showAuth();break;
     case "daily":{
       const d=await act("/api/daily",{});
@@ -2213,11 +3305,11 @@ document.addEventListener("click",async e=>{
     case "pack-qty":{
       const key=el.dataset.key,stock=S().packs[key]||1;
       packQty[key]=clamp((packQty[key]||1)+parseInt(el.dataset.d,10),1,stock);
-      renderHome();observeLazy($("page-home"));break;}
+      renderShop();observeLazy($("page-shop"));break;}
     case "pack-quick":{
       const key=el.dataset.key,stock=S().packs[key]||1;
       packQty[key]=clamp(parseInt(el.dataset.v,10),1,stock);
-      renderHome();observeLazy($("page-home"));break;}
+      renderShop();observeLazy($("page-shop"));break;}
     case "open-pack":openPack(el.dataset.key);break;
     case "tear-pack":tearPack();break;
     case "reveal-next":
@@ -2259,27 +3351,20 @@ document.addEventListener("click",async e=>{
       const d=await act("/api/team",{cardIds:team});
       if(d){arena.teamCards=null;ensureTeamCards();}
       break;}
-    case "team-pick":{
-      const slot=parseInt(el.dataset.i,10);
-      pickCard("collection","⚔️ Choisis une carte pour ton équipe",async card=>{
-        const team=S().team.slice();
-        if(team.includes(card.id)){toast("Cette carte est déjà dans ton équipe.","error");return;}
-        team[slot]=card.id;
-        const d=await act("/api/team",{cardIds:team.filter(Boolean)});
-        if(d){arena.teamCards=null;ensureTeamCards();}
-      },{team:true});
-      break;}
-    case "offer-kind":arena.kind=el.dataset.kind;renderArena();observeLazy($("page-arena"));break;
-    case "offer-pick-give":
-      pickCard("collection","🎴 La carte que tu proposes",card=>{
-        arena.give=card;renderArena();observeLazy($("page-arena"));});
+    case "team-open":openTeamSelector(el.dataset.mode);break;
+    case "team-pick":openTeamSelector("pvp");break;
+    case "team-sel-toggle":
+      toggleTeamSelectorPick(el.dataset.cardId,el.dataset.owner);break;
+    case "team-sel-best":bestTeamSelectorPicks();break;
+    case "team-sel-clear":
+      if(teamSel&&!teamSel.saving){teamSel.selected=[];drawTeamSelector();}
       break;
-    case "offer-pick-want":
-      pickCard("catalog","💭 La carte que tu veux",card=>{
-        arena.want=card;renderArena();observeLazy($("page-arena"));});
+    case "team-sel-retry":
+      if(teamSel)openTeamSelector(teamSel.mode,
+        {search:teamSel.search,sort:teamSel.sort});
       break;
+    case "team-sel-save":saveTeamSelector();break;
     case "pick-search":searchPicker();break;
-    case "offer-send":sendOffer();break;
     case "offer-respond":
       respondOffer(el.dataset.id,el.dataset.accept==="1");break;
     case "guild-create":{
@@ -2341,17 +3426,45 @@ document.addEventListener("click",async e=>{
     case "close-modal":closeModal();break;
   }
 });
+document.addEventListener("click",e=>{
+  if(e.target.id==="menuOverlay")closeMenu();
+});
+let tradeSearchTimer=null;
+document.addEventListener("input",e=>{
+  const f=e.target.closest(".grid-filter");
+  if(f){
+    const box=$(f.dataset.target);if(!box)return;
+    const q=f.value.trim().toLowerCase();
+    box.querySelectorAll("[data-search]").forEach(row=>{
+      row.classList.toggle("hidden",!!q&&!row.dataset.search.includes(q));
+    });
+    return;
+  }
+  const ts=e.target.closest(".trade-search");
+  if(ts){
+    const which=ts.dataset.which,val=ts.value;
+    if(which==="mine")arena.tradeSearchMine=val;else arena.tradeSearchTheirs=val;
+    clearTimeout(tradeSearchTimer);
+    tradeSearchTimer=setTimeout(()=>{
+      renderArena();observeLazy($("page-arena"));
+      const inp=document.querySelector('.trade-search[data-which="'+which+'"]');
+      if(inp){inp.focus();try{inp.setSelectionRange(inp.value.length,inp.value.length);}catch(err){}}
+    },220);
+  }
+});
 /* Quantités du sac saisies au clavier */
 document.addEventListener("change",e=>{
   const inp=e.target.closest("[data-pack-input]");
   if(!inp)return;
   const key=inp.dataset.packInput,stock=S().packs[key]||1;
   packQty[key]=clamp(parseInt(inp.value,10)||1,1,stock);
-  renderHome();observeLazy($("page-home"));
+  renderShop();observeLazy($("page-shop"));
 });
 document.addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&e.target.id==="guildChatInput"){e.preventDefault();sendGuildChat();return;}
   if(e.key==="Escape"){
-    if(openState&&openState.stage!=="pack")closeOpening();
+    if(!$("menuOverlay").classList.contains("hidden"))closeMenu();
+    else if(openState&&openState.stage!=="pack")closeOpening();
     else if($("tutoOverlay"))closeTutorial();
     else closeModal();
   }
@@ -2369,12 +3482,14 @@ setInterval(()=>{
     el.textContent=fmtCountdown(until);
     if(until<=Date.now())expired=true;
   });
-  if(expired&&me&&(currentPage==="home"||currentPage==="profile")){
+  if(expired&&me&&(currentPage==="home"||currentPage==="shop")){
     /* une échéance vient d'être atteinte : réactiver les boutons */
     const m=M(),now=Date.now();
     if((m.dailyAvailableAt&&m.dailyAvailableAt<=now&&m.dailyAvailableAt>now-2500)
        ||(m.drawAvailableAt&&m.drawAvailableAt<=now&&m.drawAvailableAt>now-2500)){
-      renderHome();observeLazy($("page-home"));
+      if(currentPage==="home"){renderHome();observeLazy($("page-home"));}
+      if(currentPage==="shop"){renderShop();observeLazy($("page-shop"));}
+      renderMenu();
     }
   }
 },1000);
