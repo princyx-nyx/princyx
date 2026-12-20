@@ -81,7 +81,19 @@ async function putPlayer(p) {
   else { const i = local.players.findIndex(x => x.username === p.username); i < 0 ? local.players.push(p) : local.players[i] = p; saveLocal(); }
 }
 async function getOffers() { return SB ? sb('offers', 'GET', null, '?select=*&order=created_at.desc') : local.offers; }
+/* offers.id est un uuid côté Supabase : tout id déterministe doit être
+   formaté en uuid valide (version 5, variante RFC 4122), sinon
+   Postgres rejette l'insert (22P02) et bloque même la connexion. */
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function deterministicUuid(seed) {
+  const h = crypto.createHash('sha256').update(String(seed)).digest('hex').slice(0, 32).split('');
+  h[12] = '5'; /* version */
+  h[16] = '89ab'[parseInt(h[16], 16) & 3]; /* variante */
+  const s = h.join('');
+  return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(16, 20)}-${s.slice(20)}`;
+}
 async function putOffer(o) {
+  if (!UUID_RE.test(String(o.id || ''))) o = { ...o, id: deterministicUuid(o.id || crypto.randomUUID()) };
   if (SB) { const a = await sb('offers', 'POST', o, '?on_conflict=id'); return a[0]; }
   const i = local.offers.findIndex(x => x.id === o.id); i < 0 ? local.offers.unshift(o) : local.offers[i] = o; saveLocal(); return o;
 }
@@ -649,7 +661,9 @@ function parisWeekKey(date = new Date()) {
   d.setUTCDate(d.getUTCDate() - offset);
   return d.toISOString().slice(0, 10);
 }
-const guildRecordId = name => 'guild-' + crypto.createHash('sha256').update(String(name)).digest('hex').slice(0, 32);
+/* Même hash qu'avant (sha256 du nom), formaté en uuid valide :
+   l'ancien 'guild-<hash>' était rejeté par Supabase (id uuid, 22P02). */
+const guildRecordId = name => deterministicUuid(name);
 const guildMembersOf = (players, name) => players.filter(x => x.state.guild === name);
 function guildRoleOf(record, username) {
   if (!record || !username) return null;
