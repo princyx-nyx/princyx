@@ -1048,7 +1048,7 @@ let arena={offers:null,offersLoading:false,kind:"trade",to:"",give:null,want:nul
   guildTeamDetails:{},guildTeamKey:"",guildTeamLoadingKey:"",guildProfile:null,guildProfileName:""};
 let social={data:null,loading:false,error:""};
 let publicPlayer=null;
-let adm={unlocked:false,code:"",cardResults:null,card:null,stats:null,target:"",players:null,searchTimer:null};
+let adm={unlocked:false,code:"",cardResults:null,card:null,stats:null,target:"",players:null,searchTimer:null,bannedPlayers:null,banTarget:"",banReason:"",banDuration:"24"};
 let openState=null;          // ouverture animée en cours
 let pickerCb=null;           // callback du sélecteur de carte
 let teamSel=null;            // sélecteur d'équipe global PvP / GDG en cours
@@ -1067,15 +1067,39 @@ async function api(path,body,method){
   try{r=await fetch(path,opts);}catch(e){throw new Error("Connexion impossible, vérifie ton réseau 📶");}
   try{d=await r.json();}catch(e){}
   if(!r.ok){
-    if(r.status===401&&token&&path!=="/api/login"&&path!=="/api/register"){logout(true);}
+    if(d&&d.banned&&token&&path!=="/api/login"&&path!=="/api/register"){
+      const msg=d.error||"🚫 Ton compte est banni du jeu.";
+      logout(true);
+      const ae=$("authErr");if(ae)ae.innerHTML='<div class="autherr">⚠️ '+esc(msg)+'</div>';
+      toast(msg,"error");
+    }
+    else if(r.status===401&&token&&path!=="/api/login"&&path!=="/api/register"){logout(true);}
     throw new Error((d&&d.error)||("Erreur "+r.status));
   }
   return d||{};
 }
 /* Applique une réponse d'action : état, message et événements en toasts */
+function showGuildNotices(){
+  if(!me||!me.state)return;
+  const notices=Array.isArray(me.state.guildNotices)?me.state.guildNotices:[];
+  if(!notices.length)return;
+  let seen=[];
+  try{seen=JSON.parse(localStorage.getItem("glyphonyx-guild-notices-seen")||"[]");}catch(e){}
+  if(!Array.isArray(seen))seen=[];
+  let changed=false;
+  notices.forEach(n=>{
+    if(n&&n.id&&n.message&&!seen.includes(n.id)){
+      seen.push(n.id);changed=true;
+      toast(String(n.message),"error");
+    }
+  });
+  if(changed){
+    try{localStorage.setItem("glyphonyx-guild-notices-seen",JSON.stringify(seen.slice(-50)));}catch(e){}
+  }
+}
 function applyData(d,opts){
   opts=opts||{};
-  if(d&&d.state){me={username:d.username||(me&&me.username),state:d.state,score:d.score,meta:d.meta||(me&&me.meta)};normalizeState();}
+  if(d&&d.state){me={username:d.username||(me&&me.username),state:d.state,score:d.score,meta:d.meta||(me&&me.meta)};normalizeState();showGuildNotices();}
   if(d&&d.message&&!opts.silent)toast(d.message,"success");
   if(d&&Array.isArray(d.events))d.events.forEach(ev=>toast(String(ev),"gold"));
   if(d&&Array.isArray(d.guildChat)&&social.data)social.data.guildChat=d.guildChat;
@@ -1112,6 +1136,7 @@ function normalizeState(){
   m.pass=(m.pass&&typeof m.pass==="object")?m.pass:null;
   if(m.pass){m.pass.quests=Array.isArray(m.pass.quests)?m.pass.quests:[];
     m.pass.levels=Array.isArray(m.pass.levels)?m.pass.levels:[];}
+  s.guildNotices=Array.isArray(s.guildNotices)?s.guildNotices:[];
   s.avatar=s.avatar||"";
   s.title=s.title||"debutant";
 }
@@ -1644,7 +1669,7 @@ function enterApp(){
   $("foot").classList.remove("hidden");
   applyView();
   if(!shop.setId&&sets.length)shop.setId=((shopSets().find(s=>s.id==="30th"))||shopSets()[0]||sets[0]).id;
-  renderAll();goPage(currentPage||"home");
+  renderAll();goPage(currentPage||"home");showGuildNotices();
   loadShowcase();loadSocial(true);loadOffers(true);
   startLiveRefresh();
 }
@@ -1654,7 +1679,7 @@ function logout(silent){
   coll.cards=null;coll.album=null;coll.wishCards=null;arena.offers=null;arena.teamCards=null;
   arena.battle=null;arena.tradePlayer=null;social.data=null;social.error="";publicPlayer=null;closeMenu();
   arena.guildTeamDetails={};arena.guildTeamKey="";arena.guildTeamLoadingKey="";teamSel=null;
-  adm.unlocked=false;adm.code="";adm.target="";adm.players=null;
+  adm.unlocked=false;adm.code="";adm.target="";adm.players=null;adm.bannedPlayers=null;adm.banTarget="";adm.banReason="";
   authMode="login";showAuth();
   if(!silent)toast("Tu es déconnecté. À bientôt ! 👋");
 }
@@ -2937,6 +2962,7 @@ function guildRoleChip(role){
 function guildJoinBtnHTML(g){
   if(!g)return "";
   if(g.mine||g.name===S().guild)return '<span class="chip gold">Ta guilde</span>';
+  if(g.viewerBanned)return '<span class="chip">🚫 Banni de cette guilde</span>';
   if(S().guild)return "";
   if(g.myRequestPending)
     return '<span class="chip">✉️ Demande en attente</span>'
@@ -2958,7 +2984,12 @@ function guildStatsHTML(g){
 }
 function guildMemberRowHTML(p,g){
   const mine=myGuildInfo();
-  const iAmLeader=mine&&mine.isLeader&&g&&(g.mine||g.name===S().guild);
+  const inMyGuild=!!(g&&(g.mine||g.name===S().guild));
+  const iAmLeader=!!(mine&&mine.isLeader&&inMyGuild);
+  const myRole=mine&&inMyGuild?(mine.myRole||(mine.isLeader?"leader":mine.isDeputy?"deputy":"member")):null;
+  const targetRole=p.role||"member";
+  const canKick=p.username!==me.username&&targetRole!=="leader"&&
+    (myRole==="leader"||(myRole==="deputy"&&targetRole==="member"));
   let actions="";
   if(p.username!==me.username)
     actions+='<button class="btn alt small" data-act="player-profile" data-username="'+esc(p.username)+'">Profil</button>';
@@ -2967,7 +2998,23 @@ function guildMemberRowHTML(p,g){
       ?'<button class="btn ghost small" data-act="guild-remove-deputy" data-username="'+esc(p.username)+'">Retirer bras droit</button>'
       :'<button class="btn small" data-act="guild-appoint-deputy" data-username="'+esc(p.username)+'">🛡️ Nommer bras droit</button>';
   }
+  if(canKick){
+    actions+='<button class="btn ghost small" data-act="guild-kick-member" data-username="'+esc(p.username)+'" data-display="'+esc(p.displayName||p.username)+'">🚪 Expulser</button>'
+      +'<button class="btn danger small" data-act="guild-ban-member" data-username="'+esc(p.username)+'" data-display="'+esc(p.displayName||p.username)+'">🚫 Bannir</button>';
+  }
   return playerRowHTML(p,actions,'<div style="margin-top:4px">'+guildRoleChip(p.role||"member")+'</div>');
+}
+function guildBannedHTML(g){
+  if(!g||!g.canManage)return "";
+  const banned=Array.isArray(g.banned)?g.banned:[];
+  let h='<h3>🚫 Bannis de la guilde ('+fmt(banned.length)+')</h3>';
+  if(!banned.length)return h+'<p class="muted small">Personne n’est banni de cette guilde.</p>';
+  return h+banned.map(x=>'<div class="guildrow"><div class="grow"><b>'+esc(x.displayName||x.username)+'</b>'
+    +(x.displayName&&x.displayName!==x.username?' <span class="faint small">@'+esc(x.username)+'</span>':"")
+    +'<div class="small muted">Banni'+(x.by?" par "+esc(x.by):"")
+    +(x.at?" · "+esc(new Date(x.at).toLocaleDateString("fr-FR")):"")
+    +' · ne peut plus rejoindre ni demander à rejoindre</div></div>'
+    +'<button class="btn alt small" data-act="guild-unban-member" data-username="'+esc(x.username)+'" data-display="'+esc(x.displayName||x.username)+'">✅ Débannir</button></div>').join("");
 }
 function guildRequestsHTML(requests){
   if(!requests||!requests.length)return "";
@@ -3041,6 +3088,7 @@ function renderGuildProfile(g){
   h+='<h3>Membres ('+fmt(members.length)+')</h3>'
     +(members.length?members.map(p=>guildMemberRowHTML(p,g)).join("")
       :'<p class="muted">Aucun membre affiché.</p>');
+  h+=guildBannedHTML(g);
   openModal(h,true);
 }
 
@@ -3390,6 +3438,7 @@ function guildsTabHTML(){
     h+='<h3>Membres de la guilde</h3>'+socialErrorHTML();
     h+=members.length?members.map(p=>guildMemberRowHTML(p,mine)).join("")
       :'<p class="muted">'+(social.loading?"Chargement des membres…":"Liste des membres indisponible pour le moment.")+'</p>';
+    h+=guildBannedHTML(mine);
     h+=guildChatHTML();
     h+='<h3>Autres guildes</h3>';
   }else if(s.guild){
@@ -3546,6 +3595,8 @@ async function sendGuildChat(){
 
 async function guildAction(action,name,extra){
   extra=extra||{};
+  const profileOpen=!!(arena.guildProfileName&&$("modalRoot").innerHTML);
+  const reopenProfile=()=>{if(profileOpen)openGuildProfile(arena.guildProfileName);};
   if(action==="create"){
     const ok=await confirmModal("🛡️ Créer ta guilde ?",
       "Créer la guilde <b>"+esc(name)+"</b> coûte <b class='yellow'>🪙 50 000</b>. "
@@ -3569,13 +3620,37 @@ async function guildAction(action,name,extra){
     const ok=await confirmModal("🚪 Quitter ta guilde ?",
       "Tu vas quitter <b>"+esc(S().guild||"")+"</b>. Si tu es le chef, un bras droit (sinon un membre) "
       +"deviendra chef à ta place.","🚪 Oui, quitter");
-    if(!ok)return;
+    if(!ok){reopenProfile();return;}
   }
-  const d=await act("/api/guild",Object.assign({action,name:name||""},extra));
+  if(action==="kickMember"){
+    const who=extra.displayName||extra.username||"ce membre";
+    const ok=await confirmModal("🚪 Expulser de la guilde ?",
+      "Expulser <b>"+esc(who)+"</b> de <b>"+esc(S().guild||"")+"</b> ? "
+      +"Il perdra l’accès au chat et ses cartes sortiront de l’équipe GDG. "
+      +"Il pourra rejoindre de nouveau plus tard.","🚪 Oui, expulser");
+    if(!ok){reopenProfile();return;}
+  }
+  if(action==="banMember"){
+    const who=extra.displayName||extra.username||"ce membre";
+    const ok=await confirmModal("🚫 Bannir de la guilde ?",
+      "Bannir <b>"+esc(who)+"</b> de <b>"+esc(S().guild||"")+"</b> ? "
+      +"Il sera expulsé, perdra l’accès au chat, ses cartes sortiront de l’équipe GDG, "
+      +"et il ne pourra plus rejoindre ni demander à rejoindre cette guilde. "
+      +"Tu pourras le débannir depuis la liste des bannis.","🚫 Oui, bannir");
+    if(!ok){reopenProfile();return;}
+  }
+  if(action==="unbanMember"){
+    const who=extra.displayName||extra.username||"ce joueur";
+    const ok=await confirmModal("✅ Débannir de la guilde ?",
+      "Débannir <b>"+esc(who)+"</b> de <b>"+esc(S().guild||"")+"</b> ? "
+      +"Il pourra de nouveau rejoindre ou demander à rejoindre la guilde.","✅ Oui, débannir");
+    if(!ok){reopenProfile();return;}
+  }
+  const payload=Object.assign({},extra);delete payload.displayName;
+  const d=await act("/api/guild",Object.assign({action,name:name||""},payload));
   if(d){
     await loadSocial(true);
-    if(arena.guildProfileName&&$("modalRoot").innerHTML)
-      openGuildProfile(arena.guildProfileName);
+    if(profileOpen)openGuildProfile(arena.guildProfileName);
     if(currentPage==="guilds"){renderGuilds();observeLazy($("page-guilds"));scrollChatBottom();}
   }
   return d;
@@ -4131,6 +4206,28 @@ function bindAdmTarget(){
   });
   if(adm.players===null)searchAdmPlayers();
 }
+function admBanUntilLabel(x){
+  if(!x||!x.until)return "définitif";
+  return "jusqu’au "+new Date(x.until).toLocaleString("fr-FR",{timeZone:"Europe/Paris",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+}
+function admBannedHTML(){
+  const list=adm.bannedPlayers;
+  if(list===null)return '<p class="muted small">⏳ Chargement des bannis du jeu…</p>';
+  if(!list.length)return '<p class="muted small">Aucun joueur banni du jeu.</p>';
+  return list.map(x=>'<div class="guildrow"><div class="grow"><b>'+esc(x.displayName||x.username)+'</b>'
+    +(x.displayName&&x.displayName!==x.username?' <span class="faint small">@'+esc(x.username)+'</span>':"")
+    +'<div class="small muted">🚫 Banni '+esc(admBanUntilLabel(x))
+    +(x.reason?" · Raison : "+esc(x.reason):"")
+    +(x.by?" · par "+esc(x.by):"")+'</div></div>'
+    +'<button class="btn alt small" data-act="adm-unban" data-username="'+esc(x.username)+'" data-display="'+esc(x.displayName||x.username)+'">✅ Débannir</button></div>').join("");
+}
+async function loadAdmBanned(){
+  try{
+    const d=await api("/api/admin",{code:adm.code,action:"bannedPlayers"});
+    adm.bannedPlayers=Array.isArray(d.bannedPlayers)?d.bannedPlayers:[];
+  }catch(e){adm.bannedPlayers=[];}
+  const el=$("admBannedList");if(el)el.innerHTML=admBannedHTML();
+}
 function renderAdmPanel(){
   openModal('<h2>🛠️ Panneau ADM</h2>'
     +'<p class="muted small">'+admTargetLabel()+'</p>'
@@ -4143,6 +4240,18 @@ function renderAdmPanel(){
     +'<datalist id="admTargetList">'+(adm.players||M().leaderboard||[]).map(pl=>'<option value="'+esc(pl.username)+'">'+esc(pl.displayName||pl.username)+'</option>').join("")+'</datalist>'
     +'<div id="admTargetResults">'+admPlayersHTML()+'</div>'
     +'<p class="muted small" style="margin:8px 0 0">Choisis un joueur, puis donne-lui pièces, boosters ou une carte ci-dessous. Laisse vide pour te donner à toi-même.</p></div>'
+    /* Bannissement du jeu */
+    +'<div class="admbox wide"><h3>🚫 Bannir un joueur du jeu</h3>'
+    +'<input type="search" id="admBanTarget" autocomplete="off" placeholder="👤 Pseudo du joueur à bannir…" value="'+esc(adm.banTarget||adm.target||"")+'">'
+    +'<input type="text" id="admBanReason" maxlength="200" placeholder="📝 Raison (optionnel, visible par le joueur)" value="'+esc(adm.banReason||"")+'">'
+    +'<select id="admBanDuration">'
+    +[["1","⏰ 1 heure"],["24","⏰ 24 heures"],["168","⏰ 7 jours"],["720","⏰ 30 jours"],["permanent","♾️ Définitif"]]
+      .map(o=>'<option value="'+o[0]+'"'+(String(adm.banDuration||"24")===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")
+    +'</select>'
+    +'<p class="muted small" style="margin:6px 0 0">Le banni ne pourra plus se connecter ni jouer pendant le bannissement. Ses cartes sortiront de l’équipe GDG de sa guilde.</p>'
+    +'<div class="btnrow" style="margin-top:6px"><button class="btn danger small" data-act="adm-ban">🚫 Bannir du jeu</button></div>'
+    +'<h3 style="margin-top:14px">🚫 Joueurs bannis du jeu</h3>'
+    +'<div id="admBannedList">'+admBannedHTML()+'</div></div>'
     /* Pièces */
     +'<div class="admbox"><h3>🪙 Pièces</h3>'
     +'<input type="number" id="admCoins" value="1000" step="100">'
@@ -4192,6 +4301,7 @@ function renderAdmPanel(){
   const inp=$("admCardSearch");
   if(inp)inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchAdmCard();}});
   bindAdmTarget();
+  if(adm.bannedPlayers===null)loadAdmBanned();
 }
 function admCardResultsHTML(){
   const r=adm.cardResults;
@@ -4213,6 +4323,7 @@ function admStatsHTML(){
     +'<div class="stat"><div class="v">'+fmt(st.players||0)+'</div><div class="l">Joueurs</div></div>'
     +'<div class="stat"><div class="v">🪙 '+fmt(st.coins||0)+'</div><div class="l">Pièces en circulation</div></div>'
     +'<div class="stat"><div class="v">'+fmt(st.opened||0)+'</div><div class="l">Boosters ouverts</div></div>'
+    +(st.banned!==undefined?'<div class="stat"><div class="v">🚫 '+fmt(st.banned||0)+'</div><div class="l">Joueurs bannis</div></div>':"")
     +'</div>';
 }
 async function searchAdmCard(){
@@ -4232,6 +4343,8 @@ async function admAction(payload){
     const d=await api("/api/admin",Object.assign({code:adm.code,target:adm.target},payload));
     if(d&&d.stats){adm.stats=d.stats;
       const el=$("admStats");if(el)el.innerHTML=admStatsHTML();}
+    if(d&&Array.isArray(d.bannedPlayers)){adm.bannedPlayers=d.bannedPlayers;
+      const el=$("admBannedList");if(el)el.innerHTML=admBannedHTML();}
     applyData(d);
     if(d&&d.state&&$("admStats")!==null&&adm.unlocked){
       /* rafraîchir l'en-tête du panneau sans perdre les champs */
@@ -4240,6 +4353,37 @@ async function admAction(payload){
     }
     return d;
   }catch(e){toast(e.message,"error");return null;}
+}
+
+async function admBanPlayer(){
+  const username=(($("admBanTarget")||{}).value||"").trim();
+  const reason=(($("admBanReason")||{}).value||"").trim();
+  const duration=String((($("admBanDuration")||{}).value)||"24");
+  adm.banTarget=username;adm.banReason=reason;adm.banDuration=duration;
+  if(!username){toast("Entre le pseudo du joueur à bannir.","error");return;}
+  if(username===me.username){toast("Tu ne peux pas te bannir toi-même du jeu.","error");return;}
+  const label=duration==="permanent"?"définitivement":
+    duration==="1"?"pendant 1 heure":duration==="24"?"pendant 24 heures":
+    duration==="168"?"pendant 7 jours":"pendant 30 jours";
+  const ok=await confirmModal("🚫 Bannir du jeu ?",
+    "Bannir <b>"+esc(username)+"</b> du jeu <b>"+esc(label)+"</b> ? "
+    +"Il ne pourra plus se connecter ni jouer pendant le bannissement."
+    +(reason?"<br>Raison : <b>"+esc(reason)+"</b>":""),
+    "🚫 Oui, bannir du jeu");
+  if(!ok){renderAdmPanel();return;}
+  const payload={action:"banPlayer",username,reason};
+  if(duration==="permanent")payload.permanent=true;
+  else payload.durationHours=parseInt(duration,10);
+  const d=await admAction(payload);
+  if(d)renderAdmPanel();
+}
+async function admUnbanPlayer(username,displayName){
+  const ok=await confirmModal("✅ Débannir du jeu ?",
+    "Débannir <b>"+esc(displayName||username)+"</b> ? Il pourra de nouveau se connecter et jouer.",
+    "✅ Oui, débannir");
+  if(!ok){renderAdmPanel();return;}
+  const d=await admAction({action:"unbanPlayer",username});
+  if(d)renderAdmPanel();
 }
 
 /* ---------------- Tutoriel guidé dans les menus ---------------- */
@@ -4462,6 +4606,9 @@ document.addEventListener("click",async e=>{
     case "guild-set-mode":guildAction("setJoinMode",S().guild||"",{joinMode:el.dataset.mode});break;
     case "guild-appoint-deputy":guildAction("appointDeputy",S().guild||"",{username:el.dataset.username});break;
     case "guild-remove-deputy":guildAction("removeDeputy",S().guild||"",{username:el.dataset.username});break;
+    case "guild-kick-member":guildAction("kickMember",S().guild||"",{username:el.dataset.username,displayName:el.dataset.display});break;
+    case "guild-ban-member":guildAction("banMember",S().guild||"",{username:el.dataset.username,displayName:el.dataset.display});break;
+    case "guild-unban-member":guildAction("unbanMember",S().guild||"",{username:el.dataset.username,displayName:el.dataset.display});break;
     case "team-toggle":toggleTeam(el.dataset.id);break;
     case "team-remove":{
       const team=S().team.slice();team.splice(parseInt(el.dataset.i,10),1);
@@ -4503,7 +4650,7 @@ document.addEventListener("click",async e=>{
     case "reset-confirm":confirmReset();break;
     case "adm-open":openAdm();break;
     case "adm-verify":verifyAdm();break;
-    case "adm-lock":adm.unlocked=false;adm.code="";adm.target="";adm.players=null;closeModal();toast("Panneau ADM verrouillé 🔒");break;
+    case "adm-lock":adm.unlocked=false;adm.code="";adm.target="";adm.players=null;adm.bannedPlayers=null;closeModal();toast("Panneau ADM verrouillé 🔒");break;
     case "adm-target-pick":{
       adm.target=el.dataset.name||"";
       const inp=$("admTarget");if(inp)inp.value=adm.target;
@@ -4555,6 +4702,8 @@ document.addEventListener("click",async e=>{
       const hours=parseInt($("admEventHours").value,10)||24;
       
       admAction({action:"event",kind,hours});break;}
+    case "adm-ban":admBanPlayer();break;
+    case "adm-unban":admUnbanPlayer(el.dataset.username,el.dataset.display);break;
     case "adm-timers":admAction({action:"resetTimers"});break;
     case "adm-stats":admAction({action:"stats"});break;
     case "confirm-yes":{
@@ -4750,7 +4899,7 @@ async function liveRefresh(reason){
     if(!me||me.username!==userAtStart||mutationSeq!==seqAtStart)return;
     const collBefore=JSON.stringify(S().collection)+"|"+JSON.stringify(S().packs);
     me={username:dMe.username,state:dMe.state,score:dMe.score,meta:dMe.meta||me.meta};
-    normalizeState();
+    normalizeState();showGuildNotices();
     if(me.meta&&me.meta.version)noteVersion(me.meta.version);
     if(JSON.stringify(S().collection)+"|"+JSON.stringify(S().packs)!==collBefore){
       coll.cards=null;coll.sellPreview=null; // don ADM, échange accepté…
