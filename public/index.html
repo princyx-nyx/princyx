@@ -665,6 +665,50 @@ footer{padding-bottom:34px}
   .hprofile .hn{font-size:.94rem}
   .hprofile .hg{font-size:8.5px;letter-spacing:.3px}
 }
+/* Vente des doublons par rareté + carte par carte */
+.sellbox{width:100%}
+.sellbox h3{margin:0 0 4px}
+.sellranks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+@media(max-width:430px){.sellranks{grid-template-columns:minmax(0,1fr)}}
+.sellrank{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.24);border:2px solid var(--line);
+  border-radius:14px;padding:10px 12px;cursor:pointer;min-width:0;font-weight:800}
+.sellrank input{width:22px;height:22px;flex:none;accent-color:var(--yellow);margin:0}
+.sellrank .grow{flex:1;min-width:0}
+.sellrank .sub{color:var(--muted);font-size:.82rem;font-weight:700}
+.sellrank.on{border-color:var(--yellow);background:rgba(255,203,5,.14)}
+.sellrank .gain{color:var(--yellow);font-weight:900;white-space:nowrap}
+.sellactions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.sellactions .btn{flex:1 1 auto}
+.selltotal{font-weight:900}
+.cardsell{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}
+.cardsell .btn{width:100%;padding:12px 8px}
+.cardsell .wide{grid-column:1/-1}
+/* Profil public : 3 boutons propres sous l'en-tête */
+.profile-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:16px 0 4px}
+.profile-actions .btn,.profile-actions .chip{width:100%;min-height:52px;display:flex;align-items:center;
+  justify-content:center;text-align:center;padding:10px 6px;line-height:1.2;font-size:.98rem}
+@media(max-width:430px){.profile-actions{grid-template-columns:minmax(0,1fr)}
+  .profile-actions .btn,.profile-actions .chip{min-height:50px}}
+/* Classement des guildes */
+.guildlb .lbrow{cursor:pointer}
+.guildlb .lbrow:hover{background:rgba(255,203,5,.1);border-radius:12px}
+.guildbadges{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.guildbadges .chip{font-size:.74rem;padding:3px 8px}
+/* Boutique : lignes compactes lisibles (réparation liste extensions) */
+.setbadge[hidden]{display:none!important}
+.setgrid{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:9px}
+@media(min-width:900px){body:not(.view-mobile) .setgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.setcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 14px;min-height:68px}
+.setcard .setlogo{flex:none;width:88px;height:46px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.setcard .setlogo img{width:88px;height:46px;max-width:88px;max-height:46px;object-fit:contain}
+.setcard .setbadge{width:88px;height:46px}
+.setcard .grow{flex:1 1 auto;min-width:0}
+.setcard .nm{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.25}
+.setcard .setmeta{white-space:normal;line-height:1.35}
+.setcard .setprice{flex:none;white-space:nowrap}
+@media(max-width:430px){.setcard{gap:10px;padding:10px 11px}
+  .setcard .setlogo{width:72px;height:42px}.setcard .setlogo img{width:72px;height:42px;max-width:72px;max-height:42px}
+  .setcard .setbadge{width:72px;height:42px}}
 </style>
 </head>
 <body>
@@ -751,7 +795,7 @@ let shop={setId:null,type:"",qty:1,search:"",showcase:null,showcaseFor:null};
 let packQty={};              // packKey -> quantité à ouvrir
 let coll={tab:"collection",search:"",sort:"rarity",cards:null,loading:false,
           albumSet:null,album:null,albumLoading:false,
-          wishCards:null,wishSearch:"",wishResults:null,sellPreview:null};
+          wishCards:null,wishSearch:"",wishResults:null,sellPreview:null,sellRanks:null};
 let cardCache={};            // cardId -> carte (métadonnées)
 let arena={offers:null,offersLoading:false,kind:"trade",to:"",give:null,want:null,teamCards:null,
   tab:"pvp",battle:null,tradePlayer:null,tradeLoading:false,tradeError:"",
@@ -1048,13 +1092,29 @@ function setInitials(name){
   const w=String(name||"?").replace(/[^\p{L}\p{N} ]/gu," ").split(/\s+/).filter(Boolean);
   return esc(((w[0]||"?")[0]+((w[1]||"")[0]||"")).toUpperCase());
 }
+/* Replis logo : FR webp -> FR png -> EN webp -> EN png -> badge.
+   Aucun HTML dans l'attribut onerror (ça cassait la balise et affichait du code). */
+function logoFallbacks(logo){
+  if(!logo)return [];
+  const base=String(logo).replace(/\.(webp|png|jpe?g|svg)$/i,"");
+  const en=base.replace("assets.tcgdex.net/fr/","assets.tcgdex.net/en/");
+  const fr=base.replace("assets.tcgdex.net/en/","assets.tcgdex.net/fr/");
+  return [...new Set([logoURL(logo),fr+".webp",fr+".png",en+".webp",en+".png"])];
+}
+function logoFallback(img){
+  const rest=(img.dataset.fb||"").split("|").filter(Boolean);
+  if(rest.length){img.dataset.fb=rest.slice(1).join("|");img.src=rest[0];return;}
+  img.onerror=null;img.remove();
+  const badge=img.parentElement&&img.parentElement.querySelector(".setbadge");
+  if(badge)badge.hidden=false;
+}
 function logoImgHTML(set,cls){
   if(!set)return "";
-  const badge='<span class="setbadge" aria-hidden="true">'+setInitials(set.name)+'</span>';
+  const badge='<span class="setbadge" aria-hidden="true"'+(set.logo?" hidden":"")+'>'+setInitials(set.name)+'</span>';
   if(!set.logo)return '<span class="setlogo">'+badge+'</span>';
-  const u=logoURL(set.logo);
-  return '<span class="setlogo"><img class="'+(cls||"")+'" src="'+esc(u)+'" alt="'+esc(set.name||"")+'" loading="lazy" '
-    +'onerror="if(this.dataset.fb){this.outerHTML=\''+badge.replace(/'/g,"\\'")+'\'}else{this.dataset.fb=1;this.src=\''+esc(set.logo)+'\'}"></span>';
+  const urls=logoFallbacks(set.logo);
+  return '<span class="setlogo"><img class="'+(cls||"")+'" src="'+esc(urls[0])+'" alt="'+esc(set.name||"")+'" loading="lazy" '
+    +'data-fb="'+esc(urls.slice(1).join("|"))+'" onerror="logoFallback(this)">'+badge+'</span>';
 }
 
 /* ---------------- Helpers cartes ---------------- */
@@ -1607,13 +1667,45 @@ async function loadSellPreview(){
     const el=$("sellBox");if(el)el.innerHTML=sellBoxHTML();}
   catch(e){/* aperçu optionnel */}
 }
+function sellSelected(){
+  const p=coll.sellPreview;
+  if(!p||!Array.isArray(p.byRank))return {ranks:[],count:0,gain:0};
+  const sel=coll.sellRanks||[];
+  const rows=p.byRank.filter(r=>sel.includes(r.rank));
+  return {ranks:sel.slice(),
+    count:rows.reduce((a,r)=>a+r.count,0),
+    gain:rows.reduce((a,r)=>a+r.gain,0)};
+}
 function sellBoxHTML(){
   const p=coll.sellPreview;
   if(!p)return '<span class="muted">⏳ Calcul de tes doublons…</span>';
   if(!p.count)return '<span class="muted">Aucun doublon à vendre pour le moment.</span>';
-  return '<span>Tu as <b>'+fmt(p.count)+' doublon'+(p.count>1?"s":"")+'</b> '
-    +'→ gain estimé <b class="yellow">🪙 '+fmt(p.gain)+'</b></span> '
-    +'<button class="btn small" data-act="sell">💰 Vendre mes doublons</button>';
+  const rows=Array.isArray(p.byRank)?p.byRank:[];
+  const sel=coll.sellRanks||[];
+  const tot=sellSelected();
+  return '<div class="sellbox"><h3>💰 Vendre tes doublons par rareté</h3>'
+    +'<p class="small muted" style="margin:0">Coche les raretés à vendre, tu gardes toujours '
+    +'1 exemplaire de chaque carte. Total : <b>'+fmt(p.count)+' doublon'+(p.count>1?"s":"")+'</b> '
+    +'→ <b class="yellow">🪙 '+fmt(p.gain)+'</b>. '
+    +'Tu peux aussi vendre carte par carte en touchant une carte.</p>'
+    +'<div class="sellranks">'+rows.map(r=>
+      '<label class="sellrank'+(sel.includes(r.rank)?" on":"")+'">'
+      +'<input type="checkbox" class="sell-rank-check" data-rank="'+r.rank+'"'
+      +(sel.includes(r.rank)?" checked":"")+'>'
+      +'<span class="grow">'+esc(r.icon||"")+' '+esc(r.label)
+      +'<span class="sub"><br>'+fmt(r.count)+' doublon'+(r.count>1?"s":"")
+      +' · '+fmt(r.distinct||0)+' carte'+((r.distinct||0)>1?"s":"")
+      +' · 🪙 '+fmt(r.value)+' pièce</span></span>'
+      +'<span class="gain">🪙 '+fmt(r.gain)+'</span></label>').join("")
+    +'</div>'
+    +'<div class="sellactions">'
+    +'<button class="btn ghost small" data-act="sell-ranks-all">Tout cocher</button>'
+    +'<button class="btn ghost small" data-act="sell-ranks-none">Aucune</button>'
+    +'<span class="selltotal">'+(tot.count
+        ?fmt(tot.count)+' doublon'+(tot.count>1?"s":"")+' → <span class="yellow">🪙 '+fmt(tot.gain)+'</span>'
+        :'Aucune rareté cochée')+'</span>'
+    +'<button class="btn" data-act="sell"'+(tot.count?"":" disabled")+'>💰 Vendre la sélection</button>'
+    +'</div></div>';
 }
 function sortedCollCards(){
   let list=(coll.cards||[]).slice();
@@ -1650,7 +1742,7 @@ function renderCollBody(){
     +'<option value="name"'+(coll.sort==="name"?" selected":"")+'>Tri : nom</option>'
     +'<option value="qty"'+(coll.sort==="qty"?" selected":"")+'>Tri : quantité</option>'
     +'</select></div>'
-    +'<div id="sellBox" style="margin-top:14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">'+sellBoxHTML()+'</div>'
+    +'<div id="sellBox" style="margin-top:14px">'+sellBoxHTML()+'</div>'
     +'<div id="collGrid" style="margin-top:16px"></div></div>';
   el.innerHTML=h;
   renderCollGrid();
@@ -1770,14 +1862,40 @@ async function toggleWishlist(cardId){
   if(currentPage==="collection"&&coll.tab==="wishlist")ensureWishlist();
 }
 async function sellDuplicates(){
-  const p=coll.sellPreview;
-  const ok=await confirmModal("💰 Vendre tes doublons ?",
-    "Tu vas vendre <b>"+fmt(p?p.count:0)+" doublon(s)</b> pour environ <b class='yellow'>🪙 "
-    +fmt(p?p.gain:0)+"</b>. Tu gardes toujours 1 exemplaire de chaque carte. Cette action est définitive.",
-    "💰 Oui, tout vendre");
+  const tot=sellSelected();
+  if(!tot.count){toast("Coche au moins une rareté à vendre.","error");return;}
+  const labels=((coll.sellPreview&&coll.sellPreview.byRank)||[])
+    .filter(r=>tot.ranks.includes(r.rank)).map(r=>r.label).join(", ");
+  const ok=await confirmModal("💰 Vendre ces doublons ?",
+    "Tu vas vendre <b>"+fmt(tot.count)+" doublon(s)</b> ("+esc(labels)+") pour <b class='yellow'>🪙 "
+    +fmt(tot.gain)+"</b>. Tu gardes toujours 1 exemplaire de chaque carte, "
+    +"et les autres raretés ne sont pas touchées. Cette action est définitive.",
+    "💰 Oui, vendre la sélection");
   if(!ok)return;
-  const d=await act("/api/sell",{});
-  if(d){coll.sellPreview=null;coll.cards=null;ensureCollection();loadSellPreview();}
+  const d=await act("/api/sell",{ranks:tot.ranks});
+  if(d){coll.sellPreview=null;coll.sellRanks=null;coll.cards=null;ensureCollection();loadSellPreview();}
+}
+async function sellOneCard(cardId,mode){
+  const card=cardCache[cardId]||{id:cardId,name:cardId};
+  const owned=S().collection[cardId]||0;
+  const value=card.sellValue||0;
+  const qty=mode==="all"?owned:mode==="dupes"?owned-1:1;
+  if(qty<1){toast("Aucun exemplaire à vendre de cette façon.","error");return;}
+  const ok=await confirmModal("💰 Vendre "+esc(card.name||cardId)+" ?",
+    mode==="all"
+      ?"Tu vas vendre <b>tous tes exemplaires</b> ("+fmt(owned)+") de <b>"+esc(card.name||cardId)
+        +"</b> pour <b class='yellow'>🪙 "+fmt(value*owned)+"</b>. Il ne t’en restera aucun. Action définitive."
+      :"Tu vas vendre <b>"+fmt(qty)+" exemplaire"+(qty>1?"s":"")+"</b> de <b>"+esc(card.name||cardId)
+        +"</b> pour <b class='yellow'>🪙 "+fmt(value*qty)+"</b>. Il t’en restera "
+        +fmt(owned-qty)+". Action définitive.",
+    "💰 Oui, vendre");
+  if(!ok){showCardDetail(cardId);return;}
+  const d=await act("/api/sell-card",{cardId,mode});
+  if(d){
+    coll.sellPreview=null;coll.cards=null;
+    if((S().collection[cardId]||0)>0)showCardDetail(cardId);else closeModal();
+    ensureCollection();loadSellPreview();
+  }
 }
 
 /* ---------------- Modales ---------------- */
@@ -1830,7 +1948,23 @@ async function showCardDetail(cardId){
       ?'<button class="btn alt" data-act="team-toggle" data-id="'+esc(card.id)+'">'
         +(inTeam?"⚔️ Retirer de l’équipe":"⚔️ Mettre dans l’équipe")+'</button>'
       :"")
-    +'</div></div></div>');
+    +'</div>'
+    +(owned>0
+      ?'<div class="cardsell">'
+        +(owned>1
+          ?'<button class="btn" data-act="sell-card" data-mode="one" data-id="'+esc(card.id)+'">💰 Vendre 1 exemplaire'
+            +(card.sellValue!==undefined?' · 🪙 '+fmt(card.sellValue):"")+'</button>'
+            +'<button class="btn alt" data-act="sell-card" data-mode="dupes" data-id="'+esc(card.id)+'">💰 Vendre les doublons ('
+            +fmt(owned-1)+')'+(card.sellValue!==undefined?' · 🪙 '+fmt(card.sellValue*(owned-1)):"")+'</button>'
+          :"")
+        +'<button class="btn danger'+(owned>1?" wide":"")+'" data-act="sell-card" data-mode="all" data-id="'+esc(card.id)+'">'
+        +'🗑️ Tout vendre ('+fmt(owned)+')'
+        +(card.sellValue!==undefined?' · 🪙 '+fmt(card.sellValue*owned):"")+'</button>'
+        +'</div>'
+        +'<p class="small faint">« Vendre 1 » et « doublons » gardent toujours 1 exemplaire. '
+        +'« Tout vendre » ne garde rien.</p>'
+      :"")
+    +'</div></div>');
 }
 async function toggleTeam(cardId){
   let team=S().team.slice();
@@ -2701,11 +2835,14 @@ function guildsTabHTML(){
       +'tu auras accès à ses membres et à son chat.</p>';
   }
   if(m.guilds.length){
+    h+='<h3>🏰 Classement des guildes</h3>'+guildBoardHTML();
     h+=m.guilds.map(g=>
-      '<div class="guildrow"><span style="font-size:1.5rem">🛡️</span>'
-      +'<div class="grow"><b>'+esc(g.name)+'</b>'
-      +'<div class="small muted">'+fmt(g.members||0)+' membre'+((g.members||0)>1?"s":"")
-      +(g.leader?" · chef : "+esc(typeof g.leader==="object"?(g.leader.displayName||g.leader.username||""):g.leader):"")+'</div></div>'
+      '<div class="guildrow">'+avatarHTML({avatar:g.avatar,displayName:g.name},"avatar-sm",g.name)
+      +'<div class="grow"><b>🛡️ '+esc(g.name)+'</b>'
+      +(g.rank?' <span class="chip">#'+fmt(g.rank)+'</span>':"")
+      +'<div class="small muted">Niveau '+fmt(g.level||1)+' · '+fmt(g.season||0)+' pts saison · '
+      +fmt(g.members||0)+' membre'+((g.members||0)>1?"s":"")
+      +(g.leaderName||g.leader?" · chef : "+esc(g.leaderName||(typeof g.leader==="object"?(g.leader.displayName||g.leader.username||""):g.leader)):"")+'</div></div>'
       +(s.guild===g.name?'<span class="chip gold">Ta guilde</span>'
         :'<button class="btn alt small" data-act="guild-join" data-name="'+esc(g.name)+'">Rejoindre · 🪙 2 000</button>')
       +'</div>').join("");
@@ -2715,11 +2852,37 @@ function guildsTabHTML(){
     +'<button class="btn" data-act="guild-create">Créer · 🪙 50 000</button></div></div>';
   return h;
 }
+function guildBoardHTML(){
+  const m=M();
+  const rows=(m.guildLeaderboard||m.guilds||[]).slice()
+    .sort((a,b)=>((b.season||0)-(a.season||0))||((b.score||0)-(a.score||0)));
+  if(!rows.length)return '<p class="muted">Aucune guilde pour le moment. Crée la première dans l’onglet Guildes !</p>';
+  const medals=["🥇","🥈","🥉"];
+  return '<div class="guildlb">'+rows.slice(0,30).map((g,i)=>
+    '<div class="lbrow'+(g.mine||g.name===S().guild?' me':"")+'" data-act="guild-open" data-name="'+esc(g.name)+'" '
+    +'role="button" tabindex="0" title="Voir les guildes">'
+    +'<span class="rank">'+(medals[i]||(i+1))+'</span>'
+    +avatarHTML({avatar:g.avatar,displayName:g.name},"avatar-xs",g.name)
+    +'<div class="grow"><div><b>🛡️ '+esc(g.name)+'</b>'
+    +(g.mine||g.name===S().guild?' <span class="chip gold">Ta guilde</span>':"")+'</div>'
+    +'<div class="small muted">Niveau '+fmt(g.level||1)+' · '+fmt(g.members||0)+' membre'+((g.members||0)>1?"s":"")
+    +(g.membersOnline?' · '+fmt(g.membersOnline)+' en ligne':"")
+    +(g.leaderName||g.leader?' · chef : '+esc(g.leaderName||g.leader):"")+'</div>'
+    +((g.badges&&g.badges.length)
+      ?'<div class="guildbadges">'+g.badges.map(b=>'<span class="chip">'+esc(b)+'</span>').join("")+'</div>':"")
+    +'</div>'
+    +'<div class="val"><b>'+fmt(g.season||0)+'</b>'
+    +'<div class="small muted">pts saison · '+fmt(g.cards||0)+' cartes</div></div>'
+    +'</div>').join("")+'</div>';
+}
 function leaderboardTabHTML(){
   const m=M();
   const bySeason=m.leaderboard.slice().sort((a,b)=>(b.season||0)-(a.season||0));
   const byScore=m.leaderboard.slice().sort((a,b)=>(b.score||0)-(a.score||0));
-  return '<div class="cols2">'
+  return '<div class="panel"><h2>🏰 Classement des guildes</h2>'
+    +'<p class="small faint">Points de saison de tous les membres. Touche une guilde pour ouvrir l’onglet Guildes.</p>'
+    +guildBoardHTML()+'</div>'
+    +'<div class="cols2">'
     +'<div class="panel" style="margin:0"><h2>🏆 Classement de la saison</h2>'
     +(m.season.endsAt?'<p class="small muted">Fin : '+esc(fmtDate(m.season.endsAt))+'</p>':"")
     +'<p class="small faint">Touche un nom pour voir le profil du joueur.</p>'
@@ -3005,12 +3168,12 @@ function renderPublicProfile(pl){
     +'<div class="stat"><div class="v">'+fmt(pl.score||0)+'</div><div class="l">Score général</div></div>'
     +'<div class="stat"><div class="v">'+fmt(seasonPts)+'</div><div class="l">Points de saison</div></div>'
     +'</div>'
-    +'<div class="btnrow">'
-    +(pl.isFriend?'<span class="chip gold">Vous êtes amis</span>'
-      :pl.friendPending?'<button class="btn ghost" disabled>Demande d’ami en attente</button>'
+    +'<div class="profile-actions">'
+    +(pl.isFriend?'<span class="chip gold">✓ Vous êtes amis</span>'
+      :pl.friendPending?'<button class="btn ghost" disabled>⏳ Demande d’ami en attente</button>'
       :friendStateBtn(pl))
-    +'<button class="btn alt" data-act="public-trade" data-username="'+esc(pl.username)+'">Proposer un échange</button>'
-    +'<button class="btn" data-act="public-challenge" data-username="'+esc(pl.username)+'">Défier en PvP</button>'
+    +'<button class="btn alt" data-act="public-trade" data-username="'+esc(pl.username)+'">🔁 Proposer un échange</button>'
+    +'<button class="btn" data-act="public-challenge" data-username="'+esc(pl.username)+'">⚔️ Défier en PvP</button>'
     +'</div>';
   if(best){
     h+='<h3>🌟 Son plus beau tirage</h3><div class="detail-flex">'
@@ -3402,6 +3565,16 @@ document.addEventListener("click",async e=>{
     case "wish-toggle-detail":await toggleWishlist(el.dataset.id);showCardDetail(el.dataset.id);break;
     case "wish-search":searchWishlist();break;
     case "sell":sellDuplicates();break;
+    case "sell-ranks-all":{
+      coll.sellRanks=((coll.sellPreview&&coll.sellPreview.byRank)||[]).map(r=>r.rank);
+      const el=$("sellBox");if(el)el.innerHTML=sellBoxHTML();break;}
+    case "sell-ranks-none":{
+      coll.sellRanks=[];
+      const el=$("sellBox");if(el)el.innerHTML=sellBoxHTML();break;}
+    case "sell-card":sellOneCard(el.dataset.id,el.dataset.mode||"one");break;
+    case "guild-open":{
+      arena.tab="guilds";goPage("arena");renderArena();observeLazy($("page-arena"));
+      loadSocial();break;}
     case "team-toggle":toggleTeam(el.dataset.id);break;
     case "team-remove":{
       const team=S().team.slice();team.splice(parseInt(el.dataset.i,10),1);
@@ -3487,6 +3660,15 @@ document.addEventListener("click",e=>{
   if(e.target.id==="menuOverlay")closeMenu();
 });
 let tradeSearchTimer=null;
+document.addEventListener("change",e=>{
+  const cb=e.target.closest(".sell-rank-check");
+  if(!cb)return;
+  const r=parseInt(cb.dataset.rank,10);
+  const sel=new Set(coll.sellRanks||[]);
+  if(cb.checked)sel.add(r);else sel.delete(r);
+  coll.sellRanks=[...sel].sort((a,b)=>a-b);
+  const el=$("sellBox");if(el)el.innerHTML=sellBoxHTML();
+});
 document.addEventListener("input",e=>{
   const f=e.target.closest(".grid-filter");
   if(f){
