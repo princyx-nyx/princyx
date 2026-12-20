@@ -943,6 +943,83 @@ main{padding-top:10px}
 #page-home>.panel:first-child{margin-top:4px}
 #toasts{top:116px}
 @media(max-width:430px){#toasts{top:108px}}
+
+/* ---------- Décoration de Noël (20/12) : neige, guirlande, rouge/or/vert ----------
+   Purement décoratif : aucun élément interactif, aucun débordement (fixed + clip). */
+body{background:
+  radial-gradient(620px 420px at 92% -6%,rgba(214,40,40,.20),transparent 60%),
+  radial-gradient(700px 500px at -12% 18%,rgba(27,122,72,.30),transparent 60%),
+  radial-gradient(600px 420px at 108% 48%,rgba(255,203,5,.14),transparent 60%),
+  radial-gradient(700px 500px at -10% 72%,rgba(123,92,255,.26),transparent 60%),
+  linear-gradient(180deg,#1b1b45,#141432)}
+/* Guirlande lumineuse en haut de l'écran (ampoules rouge/or/vert/bleu) */
+.xmas-garland{position:fixed;top:0;left:0;right:0;height:18px;z-index:60;pointer-events:none;
+  background-image:
+    radial-gradient(circle at 9px 9px,#ff5a5a 0 3.5px,rgba(255,90,90,.45) 5px,transparent 8px),
+    radial-gradient(circle at 27px 13px,#ffd83d 0 3.5px,rgba(255,216,61,.45) 5px,transparent 8px),
+    radial-gradient(circle at 45px 9px,#3ddc84 0 3.5px,rgba(61,220,132,.45) 5px,transparent 8px),
+    radial-gradient(circle at 63px 13px,#6ec3ff 0 3.5px,rgba(110,195,255,.45) 5px,transparent 8px);
+  background-size:72px 18px;background-repeat:repeat-x;
+  filter:drop-shadow(0 2px 5px rgba(0,0,0,.55));
+  animation:xmasTwinkle 1.6s ease-in-out infinite alternate}
+.xmas-garland::before{content:"";position:absolute;top:0;left:0;right:0;height:7px;
+  background:radial-gradient(ellipse 36px 7px at 18px -2px,transparent 62%,rgba(20,60,40,.9) 64%,transparent 72%);
+  background-size:72px 7px;background-repeat:repeat-x}
+@keyframes xmasTwinkle{from{filter:drop-shadow(0 2px 5px rgba(0,0,0,.55)) brightness(.92)}
+  to{filter:drop-shadow(0 2px 7px rgba(255,216,61,.35)) brightness(1.18)}}
+/* Neige légère sur tous les écrans (sous header/menu/modales, ne bloque rien) */
+.xmas-snow{position:fixed;inset:0;z-index:45;pointer-events:none;overflow:hidden}
+.xmas-snow i{position:absolute;top:-3%;border-radius:50%;background:#fff;opacity:.75;
+  box-shadow:0 0 6px rgba(255,255,255,.85);animation:xmasSnow linear infinite}
+@keyframes xmasSnow{0%{transform:translate3d(0,-4vh,0)}50%{transform:translate3d(var(--drift,20px),52vh,0)}
+  100%{transform:translate3d(calc(var(--drift,20px)*-.6),108vh,0)}}
+/* Header aux couleurs de Noël, texte inchangé et lisible */
+header#topbar{background:linear-gradient(90deg,rgba(9,44,34,.92),rgba(20,20,50,.9) 52%,rgba(74,16,28,.92));
+  border-bottom:2px solid rgba(255,203,5,.65);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.menubtn{background:linear-gradient(180deg,#ff6b5e,#d62828);color:#fff;box-shadow:0 4px 0 #7f1d1d}
+.menubtn:active{box-shadow:0 2px 0 #7f1d1d}
+.minichip.event{background:linear-gradient(90deg,rgba(214,40,40,.28),rgba(27,122,72,.28));
+  border-color:rgba(255,203,5,.6)}
+/* Boutons : or (principal), vert sapin (secondaire), rouge déjà présent (redbtn/danger) */
+.btn{box-shadow:0 6px 0 #b91c1c,0 10px 18px rgba(0,0,0,.35)}
+.btn:active{box-shadow:0 2px 0 #b91c1c}
+.btn.alt{background:linear-gradient(180deg,#25a565,#146c43);color:#fff;border:0;
+  box-shadow:0 5px 0 #0a3d25,0 10px 18px rgba(0,0,0,.3)}
+.btn.alt:active{box-shadow:0 2px 0 #0a3d25}
+.tab.on,.quick.on,.typechip.on{background:linear-gradient(180deg,#ffd83d,#ffcb05)}
+.progress>i{background:linear-gradient(90deg,#d62828,#ffcb05,#25a565)}
+/* Panneaux : liseré doré discret, sapin dans les titres de section */
+.panel,.hero,details.howto,.statpanel{border-color:rgba(255,203,5,.32)}
+.panel h2::before{content:"🎄 ";font-size:.92em}
+.hero{background:linear-gradient(140deg,#123f30,#2b2b5e 55%,#5c1626);border-color:rgba(255,203,5,.5)}
+.banner{background:linear-gradient(90deg,rgba(214,40,40,.24),rgba(255,203,5,.2),rgba(27,122,72,.24));
+  border-color:rgba(255,203,5,.6)}
+/* Menu : sapin/cadeaux discrets en haut et en bas, fond sapin nuit */
+#menuPanel{background:linear-gradient(175deg,#123f30,#17173c 46%,#3d1220);
+  border-right:2px solid rgba(255,203,5,.65)}
+#menuPanel::before{content:"🎄 ✨ 🎁";display:block;text-align:center;font-size:1.25rem;
+  letter-spacing:6px;margin:2px 0 12px;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))}
+#menuPanel::after{content:"❄ 🎄 ❄";display:block;text-align:center;font-size:1.05rem;
+  letter-spacing:6px;margin:16px 0 4px;opacity:.9}
+.menu-head{border-bottom:1px solid rgba(255,203,5,.45)}
+.menu-item.on{background:rgba(37,165,101,.22);border-color:rgba(61,220,132,.65);color:#d8ffe9}
+.menu-item.on .icn{color:#3ddc84}
+/* Écran de connexion : touches Noël, sapin à côté du logo */
+.authcard{background:radial-gradient(420px 240px at 100% 0%,rgba(214,40,40,.22),transparent 60%),
+  radial-gradient(420px 240px at 0% 100%,rgba(27,122,72,.28),transparent 60%),
+  linear-gradient(165deg,#2b2b5e,#1d1d47);border-color:rgba(255,203,5,.6)}
+.authcard .biglogo::after{content:" 🎄";font-size:.72em}
+.authtabs button.on{background:linear-gradient(180deg,#ff6b5e,#d62828);color:#fff}
+/* Cartes et modales : léger liseré doré au survol/sélection inchangé, bordure festive */
+.modal{border:1.5px solid rgba(255,203,5,.45)}
+footer::before{content:"🎄 Joyeuses fêtes ! 🎁";display:block;margin-bottom:8px;
+  color:#ffe9a8;font-weight:900;font-size:.95rem}
+@media(max-width:430px){.xmas-garland{height:15px;background-size:60px 15px}
+  .panel h2::before{font-size:.88em}}
+@media(prefers-reduced-motion:reduce){
+  .xmas-snow i{animation:none;opacity:.35}
+  .xmas-garland{animation:none}
+}
 </style>
 <link rel="preload" as="image" href="/noel.webp">
 </head>
@@ -968,6 +1045,8 @@ main{padding-top:10px}
   },5000);
 })();
 </script>
+<div class="xmas-garland" aria-hidden="true"></div>
+<div class="xmas-snow" aria-hidden="true"><i style="left:2%;width:5px;height:5px;animation-duration:11s;animation-delay:-2s;--drift:26px"></i><i style="left:7%;width:3px;height:3px;animation-duration:14s;animation-delay:-7s;--drift:-18px"></i><i style="left:12%;width:6px;height:6px;animation-duration:12s;animation-delay:-4s;--drift:30px"></i><i style="left:17%;width:4px;height:4px;animation-duration:15s;animation-delay:-10s;--drift:-24px"></i><i style="left:22%;width:3px;height:3px;animation-duration:11s;animation-delay:-1s;--drift:16px"></i><i style="left:27%;width:5px;height:5px;animation-duration:13s;animation-delay:-8s;--drift:-28px"></i><i style="left:32%;width:4px;height:4px;animation-duration:12s;animation-delay:-5s;--drift:22px"></i><i style="left:37%;width:3px;height:3px;animation-duration:15s;animation-delay:-12s;--drift:-16px"></i><i style="left:42%;width:6px;height:6px;animation-duration:11s;animation-delay:-3s;--drift:28px"></i><i style="left:47%;width:4px;height:4px;animation-duration:14s;animation-delay:-9s;--drift:-22px"></i><i style="left:52%;width:3px;height:3px;animation-duration:12s;animation-delay:-6s;--drift:18px"></i><i style="left:57%;width:5px;height:5px;animation-duration:13s;animation-delay:-11s;--drift:-26px"></i><i style="left:62%;width:4px;height:4px;animation-duration:11s;animation-delay:-2s;--drift:24px"></i><i style="left:67%;width:3px;height:3px;animation-duration:15s;animation-delay:-8s;--drift:-18px"></i><i style="left:72%;width:6px;height:6px;animation-duration:12s;animation-delay:-5s;--drift:30px"></i><i style="left:77%;width:4px;height:4px;animation-duration:14s;animation-delay:-13s;--drift:-24px"></i><i style="left:82%;width:3px;height:3px;animation-duration:11s;animation-delay:-4s;--drift:16px"></i><i style="left:87%;width:5px;height:5px;animation-duration:13s;animation-delay:-9s;--drift:-28px"></i><i style="left:92%;width:4px;height:4px;animation-duration:12s;animation-delay:-1s;--drift:22px"></i><i style="left:96%;width:3px;height:3px;animation-duration:15s;animation-delay:-7s;--drift:-16px"></i></div>
 <header id="topbar" class="hidden">
   <div class="topbar-in">
     <button class="menubtn" id="menuBtn" data-act="menu-open" aria-label="Ouvrir le menu"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button><button class="hprofile" data-act="go" data-page="profile"><span class="avatar-ring avatar-sm" id="hAvatar"></span><span><span class="hn" id="hWho">…</span><br><span class="hg" id="hGrade">Grade</span></span></button>
