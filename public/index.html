@@ -187,23 +187,50 @@ label.f{display:block;font-weight:800;margin:12px 0 6px;color:var(--muted);font-
 /* ---------- Pass de saison ---------- */
 .passhero{background:linear-gradient(120deg,#5c1608,#a32c0d 48%,#e85d04 78%,#ff9d05);border-color:rgba(255,203,5,.75)}
 .passhero::after{content:"🔥"}
-.passgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
-body.view-mobile .passgrid{grid-template-columns:1fr}
-@media(max-width:560px){.passgrid{grid-template-columns:1fr}}
-.passlevel{background:rgba(0,0,0,.24);border:1.5px solid var(--line);border-radius:16px;padding:12px}
-.passlevel.reached{border-color:rgba(255,157,5,.8);box-shadow:0 0 14px rgba(255,122,0,.28)}
-.passlevel .plv{display:flex;align-items:center;gap:9px;font-weight:900;font-size:1.05rem;margin-bottom:9px}
-.passlevel .plv .num{background:linear-gradient(180deg,#ff9d05,#e85d04);color:#fff;border-radius:999px;
-  min-width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;padding:0 8px;
-  box-shadow:0 3px 10px rgba(0,0,0,.4)}
-.passreward{border:1px solid var(--line);border-radius:13px;padding:10px;margin-top:8px;background:rgba(255,255,255,.045)}
-.passreward.premium{border-color:rgba(255,203,5,.55);background:linear-gradient(160deg,rgba(255,157,5,.14),rgba(255,92,168,.08))}
-.passreward.claimed{opacity:.72;border-color:rgba(46,230,168,.55)}
-.passreward .rt{font-weight:900;font-size:.82rem;letter-spacing:.5px;text-transform:uppercase;color:var(--muted)}
-.passreward.premium .rt{color:var(--yellow)}
-.passreward .rl{font-weight:800;line-height:1.4;margin:4px 0 8px}
-.passreward img.passcard{width:104px;aspect-ratio:63/88;object-fit:contain;display:block;margin:6px auto;border-radius:9px;
-  filter:drop-shadow(0 6px 14px rgba(0,0,0,.55))}
+/* Récompenses en petit, piste horizontale qui défile au doigt :
+   premium en haut, gratuit en bas (niveaux pairs), barre au milieu. */
+.passlegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-weight:800;font-size:.88rem;margin:2px 0 8px}
+.passlegend .lg-premium{color:var(--yellow)}
+.passtrack-wrap{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;
+  padding:6px 2px 12px;margin:0 -4px;scrollbar-width:thin}
+.passtrack{display:flex;gap:8px;width:max-content;min-width:100%}
+.passcol{flex:0 0 96px;width:96px;display:grid;grid-template-rows:158px 36px 144px;scroll-snap-align:start}
+.passcol.current .passnode{outline:3px solid #fff;outline-offset:1px}
+.passreward{border:1px solid var(--line);border-radius:14px;padding:7px 6px;background:rgba(255,255,255,.045);
+  display:flex;flex-direction:column;align-items:center;text-align:center;overflow:hidden}
+.passreward.premium{border-color:rgba(255,203,5,.6);background:linear-gradient(160deg,rgba(255,157,5,.16),rgba(255,92,168,.09))}
+.passreward.claimed{opacity:.75;border-color:rgba(46,230,168,.6)}
+.passreward.claimable{border-color:var(--yellow);box-shadow:0 0 12px rgba(255,203,5,.35)}
+.passreward.empty{border-style:dashed;opacity:.35;align-items:center;justify-content:center;font-size:1.2rem;color:var(--muted)}
+.passreward .pvis{height:54px;display:flex;align-items:center;justify-content:center;flex:none}
+.passreward img.passcard{height:54px;aspect-ratio:63/88;object-fit:contain;border-radius:6px;
+  filter:drop-shadow(0 4px 10px rgba(0,0,0,.55))}
+.passreward .setlogo{width:78px;height:44px}
+.passreward .setlogo img{width:78px;height:44px;object-fit:contain}
+.passreward .passicon{font-size:2.15rem;line-height:1;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+.passreward .rl{font-weight:800;font-size:.7rem;line-height:1.3;margin:3px 0 6px;flex:1;
+  min-height:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.passreward .passclaim{flex:none;width:100%;padding:6px 2px;font-size:.78rem;border-radius:9px;white-space:nowrap}
+.passreward .passstate{font-size:.72rem;font-weight:800;color:var(--muted);padding:6px 0;white-space:nowrap}
+.passrail{position:relative;display:flex;align-items:center;justify-content:center}
+.passrail-bg,.passrail-fill{position:absolute;left:-4px;right:-4px;top:50%;height:8px;margin-top:-4px;border-radius:999px}
+.passrail-bg{background:rgba(0,0,0,.45);border:1px solid var(--line)}
+.passrail-fill{right:auto;background:linear-gradient(90deg,#e85d04,#ff9d05,var(--yellow));max-width:calc(100% + 8px)}
+.passcol:first-child .passrail-bg,.passcol:first-child .passrail-fill{left:50%}
+.passcol:last-child .passrail-bg{right:50%}
+.passnode{position:relative;z-index:1;min-width:34px;height:34px;padding:0 6px;border-radius:999px;
+  display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:.95rem;
+  background:#2a2a55;color:var(--muted);border:2px solid var(--line)}
+.passnode.reached{background:linear-gradient(180deg,#ff9d05,#e85d04);color:#fff;border-color:rgba(255,203,5,.8);
+  box-shadow:0 3px 10px rgba(0,0,0,.45)}
+/* Accordéon des quêtes du pass */
+.passquest-head{width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;color:inherit;
+  padding:2px 0;cursor:pointer;text-align:left;font:inherit}
+.passquest-head h2{margin:0;flex:1;min-width:0}
+.passquest-badge{background:linear-gradient(180deg,var(--yellow2),var(--yellow));color:#231a00;font-weight:900;
+  border-radius:999px;padding:4px 11px;font-size:.85rem;white-space:nowrap;box-shadow:0 3px 0 #b98f00}
+.passquest-chev{font-size:1.25rem;font-weight:900;color:var(--yellow);transition:transform .2s;flex:none}
+.passquest-head[aria-expanded="true"] .passquest-chev{transform:rotate(90deg)}
 .passquest .diff{font-weight:900;font-size:.78rem;border-radius:999px;padding:2px 9px;white-space:nowrap}
 .passquest .diff.Facile{background:rgba(46,230,168,.2);color:var(--green)}
 .passquest .diff.Moyenne{background:rgba(255,203,5,.2);color:var(--yellow)}
@@ -929,6 +956,7 @@ let openState=null;          // ouverture animée en cours
 let pickerCb=null;           // callback du sélecteur de carte
 let teamSel=null;            // sélecteur d'équipe global PvP / GDG en cours
 let confirmCb=null;
+let passQuestsOpen=localStorage.getItem("princyx-pass-quests-open")!=="0"; // accordéon quêtes du pass, ouvert par défaut
 
 /* ---------------- API ---------------- */
 async function api(path,body,method){
@@ -1420,6 +1448,7 @@ function goPage(page){
   if(page==="friends"){renderFriends();loadSocial();}
   if(page==="arena")renderArena();
   if(page==="quests")setTimeout(()=>{markQuestsSeen();renderMenu();},600);
+  if(page==="pass")requestAnimationFrame(()=>scrollPassTrack());
   observeLazy($("page-"+page));
 }
 function renderAll(){
@@ -3225,20 +3254,45 @@ function renderQuests(){
 }
 
 /* ---------------- Pass de saison Feu ---------------- */
+function passRewardVisual(r){
+  if(r.card&&r.card.image)return '<img class="passcard" src="'+esc(r.card.image)+'/low.webp" alt="'+esc(r.card.name||"")+'" loading="lazy" onerror="this.remove()">';
+  if(r.title)return '<span class="passicon" aria-hidden="true">'+esc(r.title.icon||"🏷️")+'</span>';
+  const pk=(r.packDetails||[])[0];
+  if(pk){
+    const set=setById[pk.setId]||{};
+    return logoImgHTML({name:pk.setName||set.name||pk.setId,logo:pk.logo||set.logo,logoCard:pk.logoCard||set.logoCard},"passpacklogo");
+  }
+  if(r.coins)return '<span class="passicon" aria-hidden="true">🪙</span>';
+  return '<span class="passicon" aria-hidden="true">🎁</span>';
+}
+function passRewardShort(r){
+  const pk=(r.packDetails||[])[0];
+  if(r.card)return r.card.name||"Carte spéciale";
+  if(r.title)return (r.title.label||"Titre")+(pk?" + Énergie":"");
+  if(pk&&r.coins)return fmt(r.coins)+" pièces + booster";
+  if(pk)return pk.setName||pk.setId;
+  if(r.coins)return fmt(r.coins)+" pièces";
+  return r.label||"Récompense";
+}
 function passRewardHTML(level,track,r){
-  if(!r)return "";
+  if(!r)return '<div class="passreward empty" aria-hidden="true"><span>·</span></div>';
   const premium=track==="premium";
   let btn;
-  if(r.claimed)btn='<button class="btn green small" disabled>✅ Réclamé</button>';
-  else if(r.claimable)btn='<button class="btn small" data-act="pass-claim" data-level="'+level+'" data-track="'+track+'">🎁 Réclamer</button>';
-  else if(r.locked&&r.reached)btn='<button class="btn alt small" data-act="pass-buy">🔒 Pass premium requis</button>';
-  else if(r.locked)btn='<span class="small muted">🔒 Premium · niveau '+level+'</span>';
-  else btn='<span class="small muted">Niveau '+level+' requis</span>';
-  return '<div class="passreward'+(premium?" premium":"")+(r.claimed?" claimed":"")+'">'
-    +'<div class="rt">'+(premium?"🔥 Premium":"🎁 Gratuit")+'</div>'
-    +(r.card&&r.card.image?'<img class="passcard" src="'+esc(r.card.image)+'/low.webp" alt="'+esc(r.card.name||"")+'" loading="lazy" onerror="this.remove()">':"")
-    +'<div class="rl">'+esc(r.label||"Récompense")+'</div>'
+  if(r.claimed)btn='<button class="btn green small passclaim" disabled>✅ Réclamé</button>';
+  else if(r.claimable)btn='<button class="btn small passclaim" data-act="pass-claim" data-level="'+level+'" data-track="'+track+'">🎁 Réclamer</button>';
+  else if(r.locked&&r.reached)btn='<button class="btn alt small passclaim" data-act="pass-buy">🔒 Premium</button>';
+  else if(r.locked)btn='<span class="passstate">🔒 Premium</span>';
+  else btn='<span class="passstate">Niveau '+level+'</span>';
+  return '<div class="passreward'+(premium?" premium":"")+(r.claimed?" claimed":"")+(r.claimable?" claimable":"")+'" title="'+esc(r.label||"")+'">'
+    +'<div class="pvis">'+passRewardVisual(r)+'</div>'
+    +'<div class="rl">'+esc(passRewardShort(r))+'</div>'
     +btn+'</div>';
+}
+function scrollPassTrack(){
+  const wrap=document.querySelector("#page-pass .passtrack-wrap");
+  if(!wrap||!me||!M().pass)return;
+  const lvl=Math.max(1,Math.min(M().pass.maxLevel||50,(M().pass.level||0)+1));
+  wrap.scrollLeft=Math.max(0,(lvl-2)*104-12);
 }
 function renderPass(){
   const el=$("page-pass");if(!el||!me)return;
@@ -3247,7 +3301,9 @@ function renderPass(){
   const season=p.season||{};
   const pct=p.level>=p.maxLevel?100:clamp(Math.round(100*(p.pointsInLevel||0)/(p.pointsPerLevel||100)),0,100);
   const claimableQuests=p.quests.filter(q=>q.claimable).length;
-  const claimableRewards=p.levels.reduce((a,l)=>a+(l.free.claimable?1:0)+(l.premium.claimable?1:0),0);
+  const claimableRewards=p.levels.reduce((a,l)=>a+(l.free&&l.free.claimable?1:0)+(l.premium&&l.premium.claimable?1:0),0);
+  const oldTrack=el.querySelector(".passtrack-wrap");
+  const oldScroll=oldTrack?oldTrack.scrollLeft:null;
   let h='<div class="hero passhero"><h1>🔥 '+esc(season.name||"Pass de saison")+'</h1>'
     +'<p>50 niveaux, 1 niveau = 100 points. Chaque quête de pass terminée et réclamée rapporte <b>+100 points</b>. '
     +'Première récompense premium : <b>Salamèche Illustration rare</b>, niveau 50 : <b>Dracaufeu-ex Hyper rare</b> !</p>'
@@ -3271,7 +3327,13 @@ function renderPass(){
        +'Salamèche AR, titres feu, boosters rares, Dracaufeu-ex Hyper rare au niveau 50. '
        +'Les récompenses des niveaux déjà atteints deviennent réclamables tout de suite.</p>')
     +'</div>';
-  h+='<div class="panel"><h2>🎯 Quêtes du pass ('+fmt(p.quests.length)+')</h2>'
+  const claimedQuests=p.quests.filter(q=>q.claimed).length;
+  h+='<div class="panel"><button class="passquest-head" data-act="pass-quests-toggle" aria-expanded="'+(passQuestsOpen?"true":"false")+'">'
+    +'<h2>🎯 Quêtes du pass ('+fmt(p.quests.length)+')</h2>'
+    +(claimableQuests?'<span class="passquest-badge">🎁 '+fmt(claimableQuests)+' à réclamer</span>'
+      :'<span class="small muted">'+fmt(claimedQuests)+' / '+fmt(p.quests.length)+' réclamées</span>')
+    +'<span class="passquest-chev" aria-hidden="true">▸</span></button>'
+    +'<div class="passquest-body"'+(passQuestsOpen?"":' style="display:none"')+'>'
     +'<p class="muted">15 quêtes au lancement, puis <b>20 nouvelles chaque dimanche à 9 h</b>.'
     +(p.nextBatchAt?' Prochaines quêtes dans <span class="countdown" data-until="'+p.nextBatchAt+'">'+fmtCountdown(p.nextBatchAt)+'</span>.':"")
     +'</p>';
@@ -3290,19 +3352,31 @@ function renderPass(){
         +'</div>';
     }).join("");
   }else h+='<p class="muted">Aucune quête disponible pour le moment.</p>';
-  h+='</div>';
+  h+='</div></div>';
   h+='<div class="panel"><h2>🎁 Récompenses des 50 niveaux</h2>'
-    +'<p class="muted">Voie gratuite : pièces et pack Méga-Évolution Énergie tous les 5 niveaux. '
-    +'Voie premium : titres feu, pièces, boosters rares normalement non obtenables et pack Énergie tous les 5 niveaux.</p>'
-    +'<div class="passgrid">'
-    +p.levels.map(l=>'<div class="passlevel'+(p.level>=l.level?" reached":"")+'">'
-      +'<div class="plv"><span class="num">'+l.level+'</span><span>Niveau '+l.level+'</span>'
-      +'<span class="small muted">'+fmt(l.pointsRequired)+' pts</span></div>'
-      +passRewardHTML(l.level,"free",l.free)
-      +passRewardHTML(l.level,"premium",l.premium)
-      +'</div>').join("")
-    +'</div></div>';
+    +'<div class="passlegend"><span class="lg-premium">🔥 Premium en haut</span>'
+    +'<span>🎁 Gratuit en bas, tous les deux niveaux</span>'
+    +'<span class="muted">👉 Fais défiler sur le côté</span></div>'
+    +'<div class="passtrack-wrap"><div class="passtrack">'
+    +p.levels.map(l=>{
+      const seg=clamp((p.points-(l.level-1)*(p.pointsPerLevel||100)),0,p.pointsPerLevel||100);
+      const segPct=Math.round(100*seg/(p.pointsPerLevel||100));
+      const reached=p.level>=l.level;
+      return '<div class="passcol'+(p.level+1===l.level?" current":"")+'">'
+        +passRewardHTML(l.level,"premium",l.premium)
+        +'<div class="passrail"><span class="passrail-bg"></span>'
+        +'<span class="passrail-fill" style="width:calc('+(segPct/100)+' * (100% + 8px))"></span>'
+        +'<span class="passnode'+(reached?" reached":"")+'" title="Niveau '+l.level+' · '+fmt(l.pointsRequired)+' pts">'+l.level+'</span></div>'
+        +passRewardHTML(l.level,"free",l.free)
+        +'</div>';
+    }).join("")
+    +'</div></div></div>';
   el.innerHTML=h;
+  const track=el.querySelector(".passtrack-wrap");
+  if(track){
+    if(oldScroll!==null)track.scrollLeft=oldScroll;
+    else if(currentPage==="pass")scrollPassTrack();
+  }
 }
 
 /* ---------------- Paramètres ---------------- */
@@ -3799,6 +3873,7 @@ document.addEventListener("click",async e=>{
         +"et Dracaufeu-ex Hyper rare au niveau 50.", "Oui, acheter");
       if(ok)await act("/api/pass/buy",{});
       break;}
+    case "pass-quests-toggle":{passQuestsOpen=!passQuestsOpen;localStorage.setItem("princyx-pass-quests-open",passQuestsOpen?"1":"0");renderPass();break;}
     case "pass-quest-claim":await act("/api/pass/claim-quest",{questId:el.dataset.quest});break;
     case "pass-claim":await act("/api/pass/claim",{level:parseInt(el.dataset.level,10),track:el.dataset.track});break;
     case "player-profile":openPlayerProfile(el.dataset.username);break;
