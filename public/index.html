@@ -1505,7 +1505,9 @@ function renderMenu(){
         +(n?'<span class="menu-badge'+(pg.id==="home"||pg.id==="quests"||pg.id==="pass"?" gold":"")+'">'+(n>99?"99":n)+'</span>':"")
         +'</button>';
     }).join("")
-    +'<p class="small faint" style="margin:14px 4px 0;line-height:1.5">Princyx — fangame non officiel et gratuit.</p>';
+    +'<a class="menu-item" href="https://discord.gg/UwgyavtCBK" target="_blank" rel="noopener noreferrer" style="margin-top:14px;text-decoration:none"><span aria-hidden="true" style="font-size:1.15rem">💬</span><span class="grow">Rejoindre le Discord</span><span aria-hidden="true">↗</span></a>'
+    +'<p class="small" style="margin:12px 4px 0;line-height:1.5"><b>Créé par Nyx et Glyphondor</b></p>'
+    +'<p class="small faint" style="margin:4px 4px 0;line-height:1.5">Princyx — fangame non officiel et gratuit.</p>';
 }
 function openMenu(){renderMenu();$("menuOverlay").classList.remove("hidden");}
 function closeMenu(){const o=$("menuOverlay");if(o)o.classList.add("hidden");}
