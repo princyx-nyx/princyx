@@ -81,6 +81,30 @@ SETS.forEach(x => {
   if (!x.logo && LOGO_FIX[x.id]) x.logo = LOGO_FIX[x.id];
   if (!x.logo && LOGO_CARD_FIX[x.id]) { x.logo = LOGO_CARD_FIX[x.id]; x.logoCard = true; }
 });
+/* Extensions sans logo propre (McDonald's, kits, promos, galeries,
+   coffres, classiques...) : logo de l'extension parente quand il existe,
+   sinon vraie carte phare de l'extension comme image de booster,
+   plutôt qu'un badge initiales. */
+const LOGO_PARENT = {
+  '30th-c': '30th', cel25cc: 'cel25', sma: 'sm115', 'swsh4.5sv': 'swsh4.5',
+  swsh9tg: 'swsh9', swsh10tg: 'swsh10', swsh11tg: 'swsh11',
+  swsh12tg: 'swsh12', 'swsh12.5gg': 'swsh12.5', sve: 'sv01', svp: 'sv01',
+  mep: 'mee'
+};
+SETS.forEach(x => {
+  if (x.logo) return;
+  const parent = SETS.find(s => s.id === LOGO_PARENT[x.id]);
+  if (parent && parent.logo && !parent.logoCard) { x.logo = parent.logo; return; }
+  const cards = (bySet.get(x.id) || []).filter(c => c.image);
+  const card = cards.find(c => /pikachu/i.test(c.name))
+    || cards.find(c => /ex|vmax|vstar|shiny|illustration/i.test(c.name + ' ' + (c.rarity || '')))
+    || cards[0];
+  if (card) {
+    x.logo = card.image.includes('assets.tcgdex.net') && !/\.(webp|png|jpe?g)$/i.test(card.image)
+      ? card.image + '/low.webp' : card.image;
+    x.logoCard = true;
+  }
+});
 const SB = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
 const localFile = path.join(ROOT, 'data/local-db.json');
