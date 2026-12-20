@@ -1416,6 +1416,35 @@ header#topbar .minichip{background:rgba(10,12,40,.88)!important;
   background:linear-gradient(165deg,rgba(18,24,66,.82),rgba(10,14,44,.88));
   border:1.5px solid rgba(255,216,61,.45);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+/* Header mobile sans dépassement (capture Nyx 20/12 : badge Admin coupé
+   par la flamme après l'ajout du plein écran). Les contrôles gardent une
+   largeur fixe compacte ; seule la colonne pseudo peut rétrécir, et le
+   titre passe sous le pseudo (ou se replie dans son badge) au lieu de
+   déborder sur la flamme. À 360 px : environ 282 px fixes, il reste
+   ~78 px pour pseudo/titre/grade ; à 390 px, ~108 px. */
+@media(max-width:560px){
+  .topbar-in{width:100%;max-width:100%;padding:7px 6px;gap:4px;flex-wrap:nowrap}
+  .topbar-in .menubtn{flex:0 0 auto;min-width:0;padding:8px 8px;gap:5px;font-size:.88rem;line-height:1}
+  .topbar-in .menubtn .icn{width:16px;height:16px}
+  .topbar-in .hprofile{flex:1 1 0;min-width:0;gap:6px;padding:0;overflow:hidden}
+  .topbar-in .hprofile .avatar-ring{flex:0 0 34px;width:34px;height:34px}
+  .topbar-in .hprofile>span:last-child{flex:1 1 0;min-width:0;max-width:100%}
+  .topbar-in .hprofile .hn{display:flex;flex-wrap:wrap;align-items:center;gap:2px 5px;
+    max-width:100%;min-width:0;font-size:.94rem;line-height:1.12}
+  .topbar-in .hprofile .hname{min-width:0;max-width:100%;overflow-wrap:anywhere}
+  .topbar-in .hprofile .titlebadge{flex:0 1 auto;min-width:0;max-width:100%;margin-left:0;
+    white-space:normal;overflow-wrap:anywhere;line-height:1.15;text-align:center}
+  .topbar-in .hprofile .hg{display:block;max-width:100%;white-space:normal;
+    overflow-wrap:anywhere;line-height:1.18;font-size:8px;letter-spacing:.25px}
+  .topbar-in .streakflame{flex:0 0 auto;height:32px;min-width:42px;padding:0 4px}
+  .topbar-in .streakflame .fl{font-size:1.15rem}
+  .topbar-in .streakflame .n{font-size:.92rem}
+  .topbar-in .iconbtn{flex:0 0 32px;width:32px;height:32px}
+  .topbar-in .iconbtn .icn{width:17px;height:17px}
+  header#topbar .infobar{width:100%;max-width:100%;box-sizing:border-box}
+  header#topbar .minichip{min-width:0;max-width:100%}
+  header#topbar .minichip b{white-space:normal;overflow-wrap:anywhere}
+}
 </style>
 <link rel="preload" as="image" href="/noel.webp">
 <script>
@@ -2231,7 +2260,7 @@ function openMenu(){renderMenu();$("menuOverlay").classList.remove("hidden");}
 function closeMenu(){const o=$("menuOverlay");if(o)o.classList.add("hidden");}
 function renderHeader(){
   if(!me)return;
-  $("hWho").innerHTML=esc(displayName())+titleBadgeHTML(myTitle());
+  $("hWho").innerHTML='<span class="hname">'+esc(displayName())+'</span>'+titleBadgeHTML(myTitle());
   const hs=$("hStreak"),hsn=$("hStreakN");
   if(hs){hs.title="Série quotidienne : "+fmt(S().streak||0)+" jour(s) — elle augmente chaque jour";
     hs.setAttribute("aria-label","Série de "+fmt(S().streak||0)+" jour(s)");}
