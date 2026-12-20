@@ -1,0 +1,19 @@
+{
+  "name": "Glyphonyx — Jeu TCG en ligne",
+  "short_name": "Glyphonyx",
+  "description": "Fangame TCG non officiel et gratuit : boosters, collection, guildes et échanges entre vrais joueurs.",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#141432",
+  "theme_color": "#141432",
+  "icons": [
+    {
+      "src": "/logo.webp",
+      "sizes": "1600x1600",
+      "type": "image/webp",
+      "purpose": "any"
+    }
+  ]
+}

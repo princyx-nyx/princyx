@@ -5,6 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Glyphonyx — Jeu TCG en ligne</title>
 <meta name="description" content="Glyphonyx, fangame TCG non officiel et gratuit : ouvre des boosters, collectionne les vraies cartes françaises, rejoins une guilde et échange avec de vrais joueurs.">
+<meta name="theme-color" content="#141432">
+<link rel="canonical" href="https://princyx.vercel.app/">
+<link rel="icon" type="image/webp" sizes="1600x1600" href="/logo.webp">
+<link rel="shortcut icon" type="image/webp" href="/logo.webp">
+<link rel="apple-touch-icon" href="/logo.webp">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Glyphonyx">
+<meta property="og:title" content="Glyphonyx — Jeu TCG en ligne">
+<meta property="og:description" content="Ouvre des boosters, collectionne les vraies cartes françaises, rejoins une guilde et échange avec de vrais joueurs. Fangame non officiel et gratuit.">
+<meta property="og:url" content="https://princyx.vercel.app/">
+<meta property="og:image" content="https://princyx.vercel.app/logo.webp">
+<meta property="og:image:type" content="image/webp">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="1600">
+<meta property="og:image:alt" content="Logo Glyphonyx : Évoli sur des cartes">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Glyphonyx — Jeu TCG en ligne">
+<meta name="twitter:description" content="Ouvre des boosters, collectionne les vraies cartes françaises, rejoins une guilde et échange avec de vrais joueurs.">
+<meta name="twitter:image" content="https://princyx.vercel.app/logo.webp">
+<meta name="twitter:image:alt" content="Logo Glyphonyx : Évoli sur des cartes">
 <style>
 :root{
   --bg:#0b0e26; --bg2:#141a42; --panel:#1a2060; --panel2:#232b73; --panel3:#2b357f;
@@ -902,10 +923,9 @@ button.titlepick:not(:disabled):hover{border-color:var(--yellow)}
 .guildbanner{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-radius:18px;padding:16px;
   border:1.5px solid rgba(255,255,255,.25);margin-bottom:12px}
 .guildbanner .grow{flex:1;min-width:170px}
-.rolechip{font-size:.82rem;padding:5px 12px;font-weight:900;line-height:1.25;white-space:nowrap;text-shadow:none!important;flex:none}
+.rolechip{font-size:.74rem;padding:3px 9px;font-weight:900}
 .rolechip.leader{background:linear-gradient(180deg,#ffe082,#ffb300);color:#231a00;border-color:#ffb300}
-.rolechip.deputy{background:linear-gradient(180deg,#7e57c2,#5e35b1);border-color:#b39ddb;color:#fff}
-.rolechip:not(.leader):not(.deputy){background:rgba(10,12,40,.85);border-color:rgba(255,255,255,.4);color:#fff}
+.rolechip.deputy{background:rgba(124,77,255,.35);border-color:#9575cd;color:#e6ddff}
 .motifgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:9px;margin:10px 0}
 .motifpick{display:flex;flex-direction:column;align-items:center;gap:6px;padding:11px 6px;border-radius:15px;
   border:2px solid var(--line);background:rgba(0,0,0,.24);color:var(--ink);font:inherit;font-weight:800;cursor:pointer}
@@ -1439,6 +1459,13 @@ header#topbar .minichip{background:rgba(10,12,40,.88)!important;
   header#topbar .minichip{min-width:0;max-width:100%}
   header#topbar .minichip b{white-space:normal;overflow-wrap:anywhere}
 }
+/* Logo officiel du jeu (Évoli sur les cartes) : chargement, connexion, menu */
+.game-logo{display:block;object-fit:cover;border-radius:50%;border:2px solid rgba(255,203,5,.85);
+  box-shadow:0 8px 24px rgba(0,0,0,.5);background:#141432}
+.boot-logo .game-logo{width:58px;height:58px;flex:none}
+.authcard .game-logo{width:118px;height:118px;margin:0 auto 10px}
+.menu-foot .game-logo{width:58px;height:58px;margin:2px auto 6px}
+@media(max-width:560px){.boot-logo .game-logo{width:50px;height:50px}.authcard .game-logo{width:104px;height:104px}}
 </style>
 <link rel="preload" as="image" href="/noel.webp">
 <script>
@@ -1463,7 +1490,7 @@ header#topbar .minichip{background:rgba(10,12,40,.88)!important;
 <div id="bootSplash" role="status" aria-label="Chargement de Glyphonyx, joyeuses fêtes">
   <div class="boot-snow" aria-hidden="true"><i style="left:4%;width:5px;height:5px;animation-duration:7s;animation-delay:-1s;--drift:24px"></i><i style="left:12%;width:3px;height:3px;animation-duration:9s;animation-delay:-3s;--drift:-18px"></i><i style="left:21%;width:6px;height:6px;animation-duration:8s;animation-delay:-0s;--drift:30px"></i><i style="left:30%;width:4px;height:4px;animation-duration:10s;animation-delay:-5s;--drift:-24px"></i><i style="left:39%;width:3px;height:3px;animation-duration:7s;animation-delay:-2s;--drift:16px"></i><i style="left:48%;width:6px;height:6px;animation-duration:9s;animation-delay:-4s;--drift:-30px"></i><i style="left:57%;width:4px;height:4px;animation-duration:8s;animation-delay:-1s;--drift:22px"></i><i style="left:66%;width:3px;height:3px;animation-duration:10s;animation-delay:-6s;--drift:-16px"></i><i style="left:74%;width:5px;height:5px;animation-duration:7s;animation-delay:-3s;--drift:28px"></i><i style="left:83%;width:4px;height:4px;animation-duration:9s;animation-delay:-0s;--drift:-22px"></i><i style="left:91%;width:6px;height:6px;animation-duration:8s;animation-delay:-5s;--drift:18px"></i><i style="left:97%;width:3px;height:3px;animation-duration:10s;animation-delay:-2s;--drift:-14px"></i></div>
   <div class="boot-card">
-    <div class="boot-logo"><span class="ball" aria-hidden="true"></span><span>Glypho<em>nyx</em></span></div>
+    <div class="boot-logo"><img class="game-logo" src="/logo.webp" alt="Logo Glyphonyx : Évoli sur des cartes" width="58" height="58"><span>Glypho<em>nyx</em></span></div>
     <p class="boot-fetes">Joyeuses fêtes !</p>
     <div class="boot-bar-wrap" aria-hidden="true">
       <div class="boot-bar"><i></i></div>
@@ -2246,7 +2273,7 @@ function renderMenu(keepPanel){
     +'<button class="menu-item" data-act="fullscreen" aria-pressed="'+(isFullscreen()?"true":"false")+'">'
     +'<svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>'
     +'<span class="grow fs-label">'+(isFullscreen()?"Quitter le plein écran":"Plein écran")+'</span></button>'
-    +'<div class="menu-foot"><a href="https://discord.gg/UwgyavtCBK" target="_blank" rel="noopener noreferrer" aria-label="Rejoindre le Discord" title="Rejoindre le Discord" style="display:flex;justify-content:center;margin-top:0;padding:6px;text-decoration:none"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="#5865F2"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.128 12.3 12.3 0 0 1-1.873.891.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03ZM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z"/></svg></a>'
+    +'<div class="menu-foot"><img class="game-logo" src="/logo.webp" alt="Logo Glyphonyx : Évoli sur des cartes" width="58" height="58" loading="lazy"><a href="https://discord.gg/UwgyavtCBK" target="_blank" rel="noopener noreferrer" aria-label="Rejoindre le Discord" title="Rejoindre le Discord" style="display:flex;justify-content:center;margin-top:0;padding:6px;text-decoration:none"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="#5865F2"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.128 12.3 12.3 0 0 1-1.873.891.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03ZM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z"/></svg></a>'
     +'<p class="small" style="margin:12px 4px 0;line-height:1.5"><b>Créé par Nyx et Glyphondor</b></p>'
     +'<p class="small faint" style="margin:4px 4px 0;line-height:1.5">Glyphonyx — fangame non officiel et gratuit.</p></div>';
 }
@@ -2315,7 +2342,7 @@ function showAuth(){
   const w=$("authWrap");w.classList.remove("hidden");
   w.innerHTML=
   '<div class="authcard">'
-  +'<div style="font-size:3rem">🎴</div>'
+  +'<img class="game-logo" src="/logo.webp" alt="Logo Glyphonyx : Évoli sur des cartes" width="118" height="118">'
   +'<div class="biglogo">Glypho<em>nyx</em></div>'
   +'<p class="muted" style="line-height:1.55">Ouvre des boosters, collectionne les <b>vraies cartes françaises</b>, '
   +'complète ton album, rejoins une guilde et échange avec de vrais joueurs.</p>'
