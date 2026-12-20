@@ -1056,7 +1056,7 @@ function normalizeState(){
     total:Object.values(s.collection).reduce((a,b)=>a+b,0),
     packs:Object.values(s.packs).reduce((a,b)=>a+b,0)};
   m.season=m.season||{points:s.season,rank:null};
-  m.leaderboard=m.leaderboard||[];m.guilds=m.guilds||[];m.guildLeaderboard=m.guildLeaderboard||m.guilds;m.myGuild=m.myGuild||null;m.guildMotifs=Array.isArray(m.guildMotifs)?m.guildMotifs:[];m.guildJoinModes=Array.isArray(m.guildJoinModes)?m.guildJoinModes:[];m.topPulls=m.topPulls||[];
+  m.leaderboard=m.leaderboard||[];m.guilds=m.guilds||[];m.guildLeaderboard=m.guildLeaderboard||m.guilds;m.myGuild=m.myGuild||null;m.guildMotifs=Array.isArray(m.guildMotifs)?m.guildMotifs:[];m.guildJoinModes=Array.isArray(m.guildJoinModes)?m.guildJoinModes:[];m.guildWar=(m.guildWar&&typeof m.guildWar==="object")?m.guildWar:null;m.topPulls=m.topPulls||[];
   m.albumRewards=m.albumRewards||{};
   m.avatars=Array.isArray(m.avatars)?m.avatars:[];
   m.titles=Array.isArray(m.titles)?m.titles:[];
@@ -2903,24 +2903,47 @@ function renderGuildProfile(g){
   openModal(h,true);
 }
 
+function guildWarHistoryHTML(mine){
+  const hist=(mine&&Array.isArray(mine.warHistory))?mine.warHistory:[];
+  let h='<h3>⚔️ Historique des guerres</h3>';
+  if(!hist.length)
+    return h+'<p class="muted small">Aucune guerre pour le moment. Les guerres automatiques ont lieu toutes les 6 h (00 h, 06 h, 12 h, 18 h) avec ton équipe GDG.</p>';
+  const label={win:"🏆 Victoire",loss:"😖 Défaite",draw:"🤝 Égalité",skipped:"⏭️ Guerre manquée"};
+  h+=hist.slice(0,10).map(w=>{
+    const when=w.at?new Date(w.at).toLocaleString("fr-FR",{timeZone:"Europe/Paris",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):esc(w.slot||"");
+    const opp=w.opponent?esc(w.opponent)+(w.bot?" 🤖":""):"—";
+    return '<div class="guildrow"><div class="grow"><b>'+esc(label[w.result]||w.result||"")+'</b>'
+      +' <span class="muted small">contre '+opp+'</span>'
+      +'<div class="small muted">'+esc(when)
+      +((w.myTeam&&w.myTeam.length)?" · "+esc(w.myTeam.join(", ")):"")
+      +(w.reason?" · "+esc(w.reason):"")+'</div></div>'
+      +'<span class="chip gold">+'+fmt(w.points||0)+' pt'+((w.points||0)>1?"s":"")+' de guerre</span></div>';
+  }).join("");
+  return h;
+}
 function guildTeamPanelHTML(){
   const s=S();
   const mine=myGuildInfo();
   const canManage=!!(mine&&mine.canManage);
+  const war=M().guildWar||{};
   let h='<div class="panel"><h2>🛡️ Guerre de guildes (GDG)</h2>'
     +'<p class="muted" style="margin-top:0">Équipe de <b>3 cartes</b> de la guilde, choisie par le '
-    +'<b>chef et les bras droits</b> parmi les cartes des membres. Les guerres de guildes à <b>12 h et 20 h</b> arrivent bientôt. '
-    +'En attendant, chaque victoire PvP rapporte des points de guerre à ta guilde.</p>';
+    +'<b>chef et les bras droits</b> parmi les cartes des membres. <b>Guerres automatiques toutes les 6 h</b> '
+    +'(<b>00 h, 06 h, 12 h, 18 h</b>, heure de Paris) contre une guilde de points de guerre proches, ou un bot de guilde si vous êtes seuls. '
+    +'Victoire : <b>+3 points de guerre</b> et +1 victoire, défaite ou égalité : <b>+1 point</b>.</p>'
+    +(war.nextAt?'<p>⏳ Prochaine guerre dans <span class="countdown" data-until="'+fmt(war.nextAt)+'">'+fmtCountdown(war.nextAt)+'</span>'
+      +' <span class="muted small">('+esc(new Date(war.nextAt).toLocaleString("fr-FR",{timeZone:"Europe/Paris",hour:"2-digit",minute:"2-digit"}))+' à Paris)</span></p>':"");
   if(!s.guild){
     h+='<div class="empty"><span class="big">🏰</span>'
       +'Rejoins une guilde d’abord pour composer ton équipe GDG.</div></div>';
     return h;
   }
   const picks=s.guildTeam||[];
-  if(!picks.length)
-    h+='<div class="banner blue">Aucune équipe GDG pour le moment'
-      +(canManage?' : choisis les 3 cartes, les plus fortes de ta guilde sont affichées en premier.'
-        :' : le chef ou un bras droit doit la composer.')+'</div>';
+  if(picks.length<3)
+    h+='<div class="banner blue">⚠️ Pas d’équipe GDG complète ('+fmt(picks.length)+' / 3 cartes) : '
+      +'<b>ta guilde ne fera pas de guerre</b> au prochain créneau'
+      +(canManage?' — compose l’équipe de 3 cartes, les plus fortes de ta guilde sont affichées en premier.'
+        :' — le chef ou un bras droit doit composer l’équipe de 3 cartes.')+'</div>';
   h+='<div class="btnrow" style="margin:0 0 13px">'
     +(canManage
       ?'<button class="btn" style="flex:1" data-act="team-open" data-mode="gdg">🛡️ Choisir les Pokémon de la guilde</button>'
@@ -2945,7 +2968,8 @@ function guildTeamPanelHTML(){
     }
   }
   h+='</div><p class="small faint">Le propriétaire de chaque carte est affiché sous la carte.'
-    +(canManage?' Touche un emplacement pour modifier l’équipe.':"")+'</p></div>';
+    +(canManage?' Touche un emplacement pour modifier l’équipe.':"")+'</p>'
+    +guildWarHistoryHTML(mine)+'</div>';
   return h;
 }
 function battleCardHTML(v){
