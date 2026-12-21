@@ -6,6 +6,23 @@
 <title>Glyphonyx — Jeu TCG en ligne</title>
 <meta name="description" content="Glyphonyx, fangame TCG non officiel et gratuit : ouvre des boosters, collectionne les vraies cartes françaises, rejoins une guilde et échange avec de vrais joueurs.">
 <meta name="theme-color" content="#141432">
+<link rel="preload" as="image" href="/logo-small.webp" fetchpriority="high">
+<script>
+/* Démarrage rapide : catalogue (et session si connecté) demandés dès le
+   <head>, en parallèle de l'analyse du gros fichier, au lieu d'attendre
+   la fin du script principal puis d'enchaîner les appels en série. */
+(function(){
+  try{
+    window.__earlyCatalog=fetch("/api/catalog").then(function(r){return r.json();}).catch(function(){return null;});
+    var t=null;try{t=localStorage.getItem("token");}catch(e){}
+    if(t){
+      window.__earlyMe=fetch("/api/me",{headers:{"Authorization":"Bearer "+t}})
+        .then(function(r){return r.json().catch(function(){return {};}).then(function(d){return{ok:r.ok,status:r.status,data:d};});})
+        .catch(function(){return null;});
+    }
+  }catch(e){}
+})();
+</script>
 <script>
 /* Thème global choisi dans l'ADM (Noël / Nouvel An / saisons / Normal), persisté
    côté serveur pour tous les joueurs. Appliqué dès le chargement depuis
@@ -26,7 +43,7 @@
     if(mb){mb.textContent=MUSIC[t];mb.title=MUSIC[t].replace("🎵 ","");}
     if(t!=="normal"&&!document.querySelector('link[data-theme-preload="'+t+'"]')){
       var l=document.createElement("link");
-      l.rel="preload";l.as="image";l.href="/"+t+".webp";
+      l.rel="preload";l.as="image";l.href="/"+t+".webp";l.fetchPriority="high";
       l.setAttribute("data-theme-preload",t);
       document.head.appendChild(l);
     }
@@ -1085,12 +1102,12 @@ body.boot-lock{overflow:hidden}
 .boot-bar i{display:block;width:0;height:100%;border-radius:999px;
   background:repeating-linear-gradient(45deg,#e3350d 0 12px,#fff7ec 12px 24px);
   background-size:34px 34px;box-shadow:inset 0 3px 4px rgba(255,255,255,.55),inset 0 -4px 6px rgba(140,10,10,.35);
-  animation:bootFill 5s linear forwards,bootCaneStripes .7s linear infinite}
+  animation:bootFill 1.6s linear forwards,bootCaneStripes .7s linear infinite}
 @keyframes bootFill{from{width:0}to{width:100%}}
 @keyframes bootCaneStripes{from{background-position:0 0}to{background-position:34px 0}}
 .boot-dracaufeu{position:absolute;bottom:8px;left:0;width:62px;height:48px;margin-left:-31px;
   pointer-events:none;filter:drop-shadow(0 5px 8px rgba(0,0,0,.5));
-  animation:bootDragonFly 5s linear forwards}
+  animation:bootDragonFly 1.6s linear forwards}
 @keyframes bootDragonFly{from{left:0}to{left:100%}}
 .boot-dracaufeu svg{display:block;width:100%;height:100%;overflow:visible;
   animation:bootDragonBob .9s ease-in-out infinite alternate}
@@ -1623,7 +1640,7 @@ html[data-theme="nouvelan"] .boot-bar{background:linear-gradient(90deg,rgba(255,
 html[data-theme="nouvelan"] .boot-bar i{background:linear-gradient(90deg,#ffd83d,#ff9d3d,#ff5ca8,#9d8bff,#ffd83d);
   background-size:220% 100%;
   box-shadow:0 0 14px rgba(255,216,61,.8),0 0 24px rgba(255,92,168,.55),inset 0 3px 4px rgba(255,255,255,.75),inset 0 -4px 6px rgba(80,20,140,.35);
-  animation:bootFill 5s linear forwards,nyLightFlow 1.4s linear infinite}
+  animation:bootFill 1.6s linear forwards,nyLightFlow 1.4s linear infinite}
 @keyframes nyLightFlow{from{background-position:0 0}to{background-position:220% 0}}
 html[data-theme="nouvelan"] .boot-fetes::before,html[data-theme="nouvelan"] .boot-fetes::after{
   width:18px;height:18px;vertical-align:-4px;background-image:var(--ny-fw)}
@@ -1767,7 +1784,7 @@ html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemp
 html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemps"],[data-theme="ete"],[data-theme="rentree"],[data-theme="halloween"],[data-theme="blackfriday"]) .boot-fetes{color:var(--t-accent3)}
 html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemps"],[data-theme="ete"],[data-theme="rentree"],[data-theme="halloween"],[data-theme="blackfriday"]) .boot-fetes::before,html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemps"],[data-theme="ete"],[data-theme="rentree"],[data-theme="halloween"],[data-theme="blackfriday"]) .boot-fetes::after{width:24px;height:24px;vertical-align:-6px;background-image:var(--t-icon)}
 html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemps"],[data-theme="ete"],[data-theme="rentree"],[data-theme="halloween"],[data-theme="blackfriday"]) .boot-bar{background:rgba(0,0,0,.28);border-color:var(--t-accent);box-shadow:0 0 16px var(--t-glow1),inset 0 2px 5px rgba(0,0,0,.45)}
-html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemps"],[data-theme="ete"],[data-theme="rentree"],[data-theme="halloween"],[data-theme="blackfriday"]) .boot-bar i{background:var(--t-bar);background-size:220% 100%;box-shadow:0 0 14px var(--t-glow1),inset 0 3px 4px rgba(255,255,255,.65);animation:bootFill 5s linear forwards,nyLightFlow 1.5s linear infinite}
+html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemps"],[data-theme="ete"],[data-theme="rentree"],[data-theme="halloween"],[data-theme="blackfriday"]) .boot-bar i{background:var(--t-bar);background-size:220% 100%;box-shadow:0 0 14px var(--t-glow1),inset 0 3px 4px rgba(255,255,255,.65);animation:bootFill 1.6s linear forwards,nyLightFlow 1.5s linear infinite}
 html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemps"],[data-theme="ete"],[data-theme="rentree"],[data-theme="halloween"],[data-theme="blackfriday"]) .boot-dracaufeu svg{filter:var(--t-filter)}
 html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemps"],[data-theme="ete"],[data-theme="rentree"],[data-theme="halloween"],[data-theme="blackfriday"]) .boot-dracaufeu::after{content:var(--t-badge);position:absolute;right:-10px;top:-16px;font-size:25px;line-height:1;filter:drop-shadow(0 4px 6px rgba(0,0,0,.55));animation:bootDragonBob .9s ease-in-out infinite alternate}
 html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemps"],[data-theme="ete"],[data-theme="rentree"],[data-theme="halloween"],[data-theme="blackfriday"]) .xmas-garland{background-color:var(--t-deep);background-image:var(--t-garland);background-size:144px 26px;animation:xmasTwinkle 1.8s ease-in-out infinite alternate}
@@ -1928,7 +1945,6 @@ html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemp
   .topbar-in .iconbtn{flex-basis:29px;width:29px}
 }
 </style>
-<link rel="preload" as="image" href="/noel.webp">
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
    au lieu des deux images dans un seul fichier. */
@@ -1951,7 +1967,7 @@ html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemp
 <div id="bootSplash" role="status" aria-label="Chargement de Glyphonyx, joyeuses fêtes">
   <div class="boot-snow" aria-hidden="true"><i style="left:4%;width:5px;height:5px;animation-duration:7s;animation-delay:-1s;--drift:24px"></i><i style="left:12%;width:3px;height:3px;animation-duration:9s;animation-delay:-3s;--drift:-18px"></i><i style="left:21%;width:6px;height:6px;animation-duration:8s;animation-delay:-0s;--drift:30px"></i><i style="left:30%;width:4px;height:4px;animation-duration:10s;animation-delay:-5s;--drift:-24px"></i><i style="left:39%;width:3px;height:3px;animation-duration:7s;animation-delay:-2s;--drift:16px"></i><i style="left:48%;width:6px;height:6px;animation-duration:9s;animation-delay:-4s;--drift:-30px"></i><i style="left:57%;width:4px;height:4px;animation-duration:8s;animation-delay:-1s;--drift:22px"></i><i style="left:66%;width:3px;height:3px;animation-duration:10s;animation-delay:-6s;--drift:-16px"></i><i style="left:74%;width:5px;height:5px;animation-duration:7s;animation-delay:-3s;--drift:28px"></i><i style="left:83%;width:4px;height:4px;animation-duration:9s;animation-delay:-0s;--drift:-22px"></i><i style="left:91%;width:6px;height:6px;animation-duration:8s;animation-delay:-5s;--drift:18px"></i><i style="left:97%;width:3px;height:3px;animation-duration:10s;animation-delay:-2s;--drift:-14px"></i></div>
   <div class="boot-card">
-    <div class="boot-logo"><img class="game-logo" src="/logo.webp" alt="Logo Glyphonyx : Évoli sur des cartes" width="58" height="58"><span>Glypho<em>nyx</em></span></div>
+    <div class="boot-logo"><img class="game-logo" src="/logo-small.webp" fetchpriority="high" decoding="async" alt="Logo Glyphonyx : Évoli sur des cartes" width="58" height="58"><span>Glypho<em>nyx</em></span></div>
     <p class="boot-fetes">Joyeuses fêtes !</p>
     <div class="boot-bar-wrap" aria-hidden="true">
       <div class="boot-bar"><i></i></div>
@@ -1983,11 +1999,21 @@ html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemp
   var splash=document.getElementById("bootSplash");
   if(!splash)return;
   document.body.classList.add("boot-lock");
-  setTimeout(function(){
+  var started=Date.now(),done=false;
+  function hide(){
+    if(done)return;done=true;
     splash.classList.add("boot-done");
     document.body.classList.remove("boot-lock");
     setTimeout(function(){splash.remove();},450);
-  },5000);
+  }
+  /* Le jeu signale qu'il est prêt (accueil ou connexion affichés) :
+     le splash part dès 1,2 s minimum au lieu d'attendre 5 s fixes,
+     et il reste si le réseau est lent. Filet de sécurité à 8 s. */
+  window.__bootReady=function(){
+    var wait=Math.max(0,1200-(Date.now()-started));
+    setTimeout(hide,wait);
+  };
+  setTimeout(hide,8000);
 })();
 </script>
 <div class="xmas-garland" aria-hidden="true"></div>
@@ -2854,7 +2880,7 @@ function renderMenu(keepPanel){
     +'<button class="menu-item" data-act="fullscreen" aria-pressed="'+(isFullscreen()?"true":"false")+'">'
     +'<svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>'
     +'<span class="grow fs-label">'+(isFullscreen()?"Quitter le plein écran":"Plein écran")+'</span></button>'
-    +'<div class="menu-foot"><img class="game-logo" src="/logo.webp" alt="Logo Glyphonyx : Évoli sur des cartes" width="58" height="58" loading="lazy"><a href="https://discord.gg/UwgyavtCBK" target="_blank" rel="noopener noreferrer" aria-label="Rejoindre le Discord" title="Rejoindre le Discord" style="display:flex;justify-content:center;margin-top:0;padding:6px;text-decoration:none"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="#5865F2"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.128 12.3 12.3 0 0 1-1.873.891.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03ZM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z"/></svg></a>'
+    +'<div class="menu-foot"><img class="game-logo" src="/logo-small.webp" alt="Logo Glyphonyx : Évoli sur des cartes" width="58" height="58" loading="lazy"><a href="https://discord.gg/UwgyavtCBK" target="_blank" rel="noopener noreferrer" aria-label="Rejoindre le Discord" title="Rejoindre le Discord" style="display:flex;justify-content:center;margin-top:0;padding:6px;text-decoration:none"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="#5865F2"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.009c.12.099.246.198.373.292a.077.077 0 0 1-.006.128 12.3 12.3 0 0 1-1.873.891.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.029 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.055c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03ZM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z"/></svg></a>'
     +'<p class="small" style="margin:12px 4px 0;line-height:1.5"><b>Créé par Nyx et Glyphondor</b></p>'
     +'<p class="small faint" style="margin:4px 4px 0;line-height:1.5">Glyphonyx — fangame non officiel et gratuit.</p></div>';
 }
@@ -2899,6 +2925,7 @@ function goPage(page){
   closeMenu();
   PAGES.forEach(p=>{const el=$("page-"+p.id);if(el)el.classList.toggle("hidden",p.id!==page);});
   renderMenu();
+  if(me&&PAGE_RENDER[page]){try{PAGE_RENDER[page]();}catch(e){}}
   window.scrollTo({top:0,behavior:"smooth"});
   if(page==="collection")ensureCollection();
   if(page==="arena"){ensureTeamCards();loadOffers();loadSocial();}
@@ -2911,12 +2938,32 @@ function goPage(page){
   if(page==="pass")requestAnimationFrame(()=>scrollPassTrack());
   observeLazy($("page-"+page));
 }
+const PAGE_RENDER={home:()=>renderHome(),shop:()=>renderShop(),collection:()=>renderCollectionPage(),
+  arena:()=>renderArena(),guilds:()=>renderGuilds(),friends:()=>renderFriends(),
+  mailbox:()=>renderMailbox(),quests:()=>renderQuests(),pass:()=>renderPass(),
+  profile:()=>renderProfile(),settings:()=>renderSettings()};
 function renderAll(){
   if(!me)return;
   renderHeader();renderMenu();
   renderHome();renderShop();renderCollectionPage();renderArena();renderGuilds();
   renderFriends();renderMailbox();renderQuests();renderPass();renderProfile();renderSettings();
   observeLazy(document);
+}
+/* Entrée dans le jeu : seule la page visible est rendue tout de suite,
+   les autres suivent en arrière-plan (goPage les rend aussi à l'ouverture). */
+function renderInitial(){
+  if(!me)return;
+  renderHeader();renderMenu();
+  const first=PAGE_RENDER[currentPage]||PAGE_RENDER.home;
+  first();observeLazy(document);
+  const rest=Object.keys(PAGE_RENDER).filter(k=>k!==currentPage);
+  const step=()=>{
+    const k=rest.shift();if(!k||!me)return;
+    try{PAGE_RENDER[k]();observeLazy($("page-"+k));}catch(e){}
+    if(rest.length)setTimeout(step,60);
+  };
+  if(window.requestIdleCallback)requestIdleCallback(()=>setTimeout(step,30),{timeout:1200});
+  else setTimeout(step,120);
 }
 
 /* ---------------- Authentification ---------------- */
@@ -2927,7 +2974,7 @@ function showAuth(){
   const w=$("authWrap");w.classList.remove("hidden");
   w.innerHTML=
   '<div class="authcard">'
-  +'<img class="game-logo" src="/logo.webp" alt="Logo Glyphonyx : Évoli sur des cartes" width="118" height="118">'
+  +'<img class="game-logo" src="/logo-small.webp" alt="Logo Glyphonyx : Évoli sur des cartes" width="118" height="118">'
   +'<div class="biglogo">Glypho<em>nyx</em></div>'
   +'<p class="muted" style="line-height:1.55">Ouvre des boosters, collectionne les <b>vraies cartes françaises</b>, '
   +'complète ton album, rejoins une guilde et échange avec de vrais joueurs.</p>'
@@ -2954,6 +3001,7 @@ function showAuth(){
   +'Ton compte, tes cartes et ta progression sont sauvegardés en ligne.</p>'
   +'</div>';
   $("authForm").addEventListener("submit",submitAuth);
+  if(window.__bootReady)window.__bootReady();
 }
 async function submitAuth(e){
   e.preventDefault();
@@ -2990,7 +3038,8 @@ function enterApp(){
   $("foot").classList.remove("hidden");
   applyView();
   if(!shop.setId&&sets.length)shop.setId=((shopSets().find(s=>s.id==="30th"))||shopSets()[0]||sets[0]).id;
-  renderAll();goPage(currentPage||"home");showGuildNotices();
+  renderInitial();goPage(currentPage||"home");showGuildNotices();
+  if(window.__bootReady)window.__bootReady();
   loadShowcase();loadSocial(true);loadOffers(true);loadGlobalChat();scheduleGlobalChatPoll();
   startLiveRefresh();
   setTimeout(()=>maybeShowNewYearGift(),450);
@@ -3005,12 +3054,20 @@ function logout(silent){
   authMode="login";showAuth();
   if(!silent)toast("Tu es déconnecté. À bientôt ! 👋");
 }
-async function loadCatalog(){
-  try{
-    const d=await api("/api/catalog");
-    sets=Array.isArray(d.sets)?d.sets:[];
-    setById={};sets.forEach(s=>setById[s.id]=s);
-  }catch(e){toast("Catalogue des extensions indisponible : "+e.message,"error");}
+let catalogPromise=null;
+function loadCatalog(){
+  if(catalogPromise)return catalogPromise;
+  catalogPromise=(async()=>{
+    try{
+      let d=null;
+      if(window.__earlyCatalog){d=await window.__earlyCatalog;window.__earlyCatalog=null;}
+      if(!d||!Array.isArray(d.sets))d=await api("/api/catalog");
+      sets=Array.isArray(d.sets)?d.sets:[];
+      setById={};sets.forEach(s=>setById[s.id]=s);
+      if(!sets.length)catalogPromise=null;
+    }catch(e){catalogPromise=null;toast("Catalogue des extensions indisponible : "+e.message,"error");}
+  })();
+  return catalogPromise;
 }
 /* ---------------- Accueil ---------------- */
 function questHTML(q){
@@ -7136,11 +7193,19 @@ document.addEventListener("pointerdown",e=>{
 /* ---------------- Démarrage ---------------- */
 (async function init(){
   applyView();
+  loadCatalog();
   if(!token){showAuth();return;}
   try{
-    const d=await api("/api/me");
+    const mePromise=(async()=>{
+      if(window.__earlyMe){
+        const r=await window.__earlyMe;window.__earlyMe=null;
+        if(r&&r.ok&&r.data&&r.data.username)return r.data;
+        if(r&&r.status===401)throw new Error("Session expirée");
+      }
+      return api("/api/me");
+    })();
+    const [d]=await Promise.all([mePromise,loadCatalog()]);
     me={username:d.username,state:d.state,score:d.score,meta:d.meta};normalizeState();
-    await loadCatalog();
     enterApp();
   }catch(e){
     token="";localStorage.removeItem("token");
