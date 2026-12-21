@@ -1944,6 +1944,34 @@ html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemp
   .topbar-in .streakflame{min-width:38px}
   .topbar-in .iconbtn{flex-basis:29px;width:29px}
 }
+
+/* Fond/header stables au scroll (vidéo Nyx 21/12 : fond qui se dédouble
+   et saccade en descendant). Causes : la barre d'adresse mobile qui se
+   replie change la hauteur du viewport, donc le fond fixed en cover se
+   redimensionnait en plein scroll ; le flou backdrop du header sticky
+   forçait un repaint coûteux à chaque pixel ; les panneaux très
+   translucides laissaient voir les personnages du fond fixe à travers
+   ET autour, d'où l'effet de dédoublement. Correctifs : fond figé sur
+   la grande hauteur de viewport (100lvh, insensible à la barre
+   d'adresse) sur sa propre couche GPU, header/guirlande opaques sans
+   flou, panneaux un peu plus soutenus, pas de rebond de fin de page. */
+html,body{overscroll-behavior-y:contain}
+body::before,body::after,.xmas-snow{
+  top:0;left:0;right:0;bottom:auto;
+  height:100vh;height:100lvh;
+  transform:translateZ(0);backface-visibility:hidden}
+.xmas-snow{contain:strict}
+header#topbar,.xmas-garland{
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  transform:translateZ(0)}
+.xmas-garland{animation:none;filter:none}
+header#topbar{background-color:#10102e;
+  background-image:linear-gradient(90deg,rgba(9,44,34,.97),rgba(20,20,50,.96) 52%,rgba(74,16,28,.97))}
+html[data-theme] header#topbar{backdrop-filter:none;-webkit-backdrop-filter:none;background-color:#10102e}
+.panel,.hero,details.howto,.statpanel,.admbox{background-color:rgba(10,12,40,.55);
+  background-image:linear-gradient(165deg,rgba(24,30,78,.78),rgba(13,17,52,.84))}
+#page-home .panel,#page-home .hero,#page-home details.howto{
+  background:linear-gradient(165deg,rgba(35,42,105,.72),rgba(18,22,66,.80))}
 </style>
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
