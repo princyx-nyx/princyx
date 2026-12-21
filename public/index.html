@@ -39,8 +39,7 @@
     if(bf)bf.textContent=LABELS[t];
     var splash=document.getElementById("bootSplash");
     if(splash)splash.setAttribute("aria-label","Chargement de Glyphonyx, "+LABELS[t]);
-    var mb=document.getElementById("musicBtn");
-    if(mb){mb.textContent=MUSIC[t];mb.title=MUSIC[t].replace("🎵 ","");}
+    if(window.GlyphonyxMusic)window.GlyphonyxMusic.syncTheme(t);
     if(t!=="normal"&&!document.querySelector('link[data-theme-preload="'+t+'"]')){
       var l=document.createElement("link");
       l.rel="preload";l.as="image";l.href="/"+t+".webp";l.fetchPriority="high";
@@ -1443,10 +1442,15 @@ body.view-mobile header#topbar{
 header#topbar{
   background:linear-gradient(90deg,rgba(9,44,34,.62),rgba(20,20,50,.60) 52%,rgba(74,16,28,.62))}
 /* Musique de Noël : bouton flottant sur l'interface */
-#musicBtn{position:fixed;right:14px;bottom:14px;z-index:90;display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:999px;border:1.5px solid rgba(255,216,61,.55);background:linear-gradient(165deg,rgba(24,30,78,.72),rgba(13,17,52,.80));color:#fff;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.16);text-shadow:0 1px 3px rgba(0,0,0,.9)}
-#musicBtn:active{transform:translateY(1px)}
-#musicPlayer{position:fixed;left:-10px;bottom:-10px;width:2px;height:2px;overflow:hidden;opacity:0;pointer-events:none}
-#musicPlayer iframe{border:0;width:2px;height:2px}
+#musicBox{position:fixed;right:14px;bottom:14px;z-index:90;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 28px)}
+#musicBox.music-hidden{display:none!important}
+#musicBox button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:11px 16px;border-radius:999px;border:1.5px solid rgba(255,216,61,.55);background:linear-gradient(165deg,rgba(24,30,78,.82),rgba(13,17,52,.88));color:#fff;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.16);text-shadow:0 1px 3px rgba(0,0,0,.9)}
+#musicBtn{max-width:min(62vw,300px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#musicNextBtn{width:44px;padding:11px 0!important;font-size:1.05rem}
+#musicBox button:active{transform:translateY(1px)}
+.music-volume{display:flex;align-items:center;gap:12px;margin-top:8px}
+.music-volume input[type="range"]{flex:1;min-width:0;accent-color:#ffd83d}
+.music-volume output{min-width:48px;text-align:right;font-weight:900}
 /* Lisibilité : cadrage et écriture renforcés, design toujours visible.
    Panneaux un peu plus soutenus, textes secondaires éclaircis,
    ombres nettes derrière chaque texte. */
@@ -1691,7 +1695,7 @@ html[data-theme="nouvelan"] .authcard .biglogo::after{width:.55em;height:.55em;v
 html[data-theme="nouvelan"] .authtabs button.on{background:linear-gradient(180deg,#8b6cff,#5b34d6);color:#fff}
 html[data-theme="nouvelan"] .modal{border:1.5px solid rgba(255,216,61,.55)}
 html[data-theme="nouvelan"] footer::before{content:"Bonne année !";background:none;padding:2px 10px}
-html[data-theme="nouvelan"] #musicBtn{border-color:rgba(255,216,61,.7);
+html[data-theme="nouvelan"] #musicBox button{border-color:rgba(255,216,61,.7);
   background:linear-gradient(165deg,rgba(52,28,110,.78),rgba(24,14,64,.84))}
 /* Retouche 21/12 (capture Nyx) : guirlande/feux d'artifice réalistes et discrets.
    La guirlande garde sa propre bande sticky au-dessus du header (hauteur
@@ -1709,7 +1713,7 @@ html[data-theme="nouvelan"] .xmas-garland{background-size:144px 26px;
 /* ----- Normal : interface d'origine, sans décoration de fêtes ----- */
 html[data-theme="normal"]{--xmas-garland-h:0px}
 html[data-theme="normal"] .xmas-garland,html[data-theme="normal"] .xmas-snow,
-html[data-theme="normal"] #musicBtn{display:none!important}
+html[data-theme="normal"] #musicBox{display:none!important}
 html[data-theme="normal"] body{background:radial-gradient(600px 400px at 90% -5%,rgba(255,203,5,.16),transparent 60%),
   radial-gradient(700px 500px at -10% 20%,rgba(123,92,255,.35),transparent 60%),
   radial-gradient(600px 420px at 110% 45%,rgba(227,53,13,.16),transparent 60%),
@@ -1816,7 +1820,7 @@ html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemp
 html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemps"],[data-theme="ete"],[data-theme="rentree"],[data-theme="halloween"],[data-theme="blackfriday"]) .authtabs button.on{background:var(--t-btn);color:#241300}
 html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemps"],[data-theme="ete"],[data-theme="rentree"],[data-theme="halloween"],[data-theme="blackfriday"]) .modal{background:linear-gradient(165deg,var(--t-panel),var(--t-panel2))!important;border:3px solid var(--t-accent)!important}
 html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemps"],[data-theme="ete"],[data-theme="rentree"],[data-theme="halloween"],[data-theme="blackfriday"]) footer::before{content:var(--t-footer);background:none;padding:2px 10px;color:var(--t-accent3)}
-html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemps"],[data-theme="ete"],[data-theme="rentree"],[data-theme="halloween"],[data-theme="blackfriday"]) #musicBtn{display:none!important}
+html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemps"],[data-theme="ete"],[data-theme="rentree"],[data-theme="halloween"],[data-theme="blackfriday"]) #musicBox{display:none!important}
 @media(max-width:430px){html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemps"],[data-theme="ete"],[data-theme="rentree"],[data-theme="halloween"],[data-theme="blackfriday"]){--xmas-garland-h:22px}html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemps"],[data-theme="ete"],[data-theme="rentree"],[data-theme="halloween"],[data-theme="blackfriday"]) .xmas-garland{background-size:122px 22px}}
 @media(prefers-reduced-motion:reduce){html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemps"],[data-theme="ete"],[data-theme="rentree"],[data-theme="halloween"],[data-theme="blackfriday"]) .xmas-garland,html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemps"],[data-theme="ete"],[data-theme="rentree"],[data-theme="halloween"],[data-theme="blackfriday"]) .xmas-snow i,html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemps"],[data-theme="ete"],[data-theme="rentree"],[data-theme="halloween"],[data-theme="blackfriday"]) .boot-snow i,html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemps"],[data-theme="ete"],[data-theme="rentree"],[data-theme="halloween"],[data-theme="blackfriday"]) .boot-dracaufeu::after{animation:none}}
 /* ---------- Version PC écran large (mobile inchangé) ---------- */
@@ -1944,34 +1948,6 @@ html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemp
   .topbar-in .streakflame{min-width:38px}
   .topbar-in .iconbtn{flex-basis:29px;width:29px}
 }
-
-/* Fond/header stables au scroll (vidéo Nyx 21/12 : fond qui se dédouble
-   et saccade en descendant). Causes : la barre d'adresse mobile qui se
-   replie change la hauteur du viewport, donc le fond fixed en cover se
-   redimensionnait en plein scroll ; le flou backdrop du header sticky
-   forçait un repaint coûteux à chaque pixel ; les panneaux très
-   translucides laissaient voir les personnages du fond fixe à travers
-   ET autour, d'où l'effet de dédoublement. Correctifs : fond figé sur
-   la grande hauteur de viewport (100lvh, insensible à la barre
-   d'adresse) sur sa propre couche GPU, header/guirlande opaques sans
-   flou, panneaux un peu plus soutenus, pas de rebond de fin de page. */
-html,body{overscroll-behavior-y:contain}
-body::before,body::after,.xmas-snow{
-  top:0;left:0;right:0;bottom:auto;
-  height:100vh;height:100lvh;
-  transform:translateZ(0);backface-visibility:hidden}
-.xmas-snow{contain:strict}
-header#topbar,.xmas-garland{
-  backdrop-filter:none;-webkit-backdrop-filter:none;
-  transform:translateZ(0)}
-.xmas-garland{animation:none;filter:none}
-header#topbar{background-color:#10102e;
-  background-image:linear-gradient(90deg,rgba(9,44,34,.97),rgba(20,20,50,.96) 52%,rgba(74,16,28,.97))}
-html[data-theme] header#topbar{backdrop-filter:none;-webkit-backdrop-filter:none;background-color:#10102e}
-.panel,.hero,details.howto,.statpanel,.admbox{background-color:rgba(10,12,40,.55);
-  background-image:linear-gradient(165deg,rgba(24,30,78,.78),rgba(13,17,52,.84))}
-#page-home .panel,#page-home .hero,#page-home details.howto{
-  background:linear-gradient(165deg,rgba(35,42,105,.72),rgba(18,22,66,.80))}
 </style>
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
@@ -6002,6 +5978,27 @@ function renderSettings(){
     +'<div class="btnrow">'
     +'<button class="btn alt" data-act="tutorial">'+(s.tutorialRewardClaimed?"Relancer le tutoriel":"🎓 Faire le tutoriel (+1 booster 30e Anniversaire)")+'</button>'
     +'</div></div>';
+  const music=window.GlyphonyxMusic?window.GlyphonyxMusic.getState():{enabled:true,buttonVisible:true,volume:35,trackTitle:"Playlist de Noël",playing:false};
+  h+='<div class="panel"><h2>🎄 Musique de Noël</h2>'
+    +'<p class="muted small">Chanson actuelle : <b>'+esc(music.trackTitle)+'</b>'
+    +(music.playing?' · en lecture':'')+'</p>'
+    +'<div class="btnrow" style="margin-top:0"><button class="btn alt" data-act="music-next">⏭️ Changer de chanson</button></div>'
+    +'<label class="f">Musique</label><div class="quickrow">'
+    +'<button class="quick'+(music.enabled?" on":"")+'" data-act="music-on">Activée</button>'
+    +'<button class="quick'+(!music.enabled?" on":"")+'" data-act="music-off">Coupée</button></div>'
+    +'<p class="muted small">Couper la musique enlève aussi le bouton flottant.</p>'
+    +'<label class="f">Bouton flottant</label><div class="quickrow">'
+    +'<button class="quick'+(music.buttonVisible?" on":"")+'" data-act="music-button-show">Affiché</button>'
+    +'<button class="quick'+(!music.buttonVisible?" on":"")+'" data-act="music-button-hide">Masqué</button></div>'
+    +'<p class="muted small">Masquer seulement le bouton laisse la musique continuer.</p>'
+    +'<label class="f" for="musicVolume">Volume</label>'
+    +'<div class="music-volume"><span aria-hidden="true">🔈</span>'
+    +'<input type="range" id="musicVolume" min="0" max="100" step="1" value="'+music.volume+'" aria-label="Volume de la musique">'
+    +'<output id="musicVolumeValue" for="musicVolume">'+music.volume+' %</output></div>'
+    +'<p class="muted small">Playlist libre : Deck the Halls, Douce nuit, Joy to the World, '
+    +'God Rest Ye Merry Gentlemen et Good King Wenceslaus. « Douce nuit » : Kevin MacLeod '
+    +'(incompetech.com), licence CC BY 2.0 ; autres enregistrements du domaine public via Wikimedia Commons.</p>'
+    +'</div>';
   h+='<div class="panel"><h2>Compte</h2>'
     +'<div class="btnrow" style="margin-top:0">'
     +'<button class="btn ghost" data-act="logout">Se déconnecter</button></div>'
@@ -6735,6 +6732,11 @@ document.addEventListener("click",async e=>{
       localStorage.setItem("princyx-view",el.dataset.view);applyView();
       toast(el.dataset.view==="mobile"?"📱 Affichage mobile":"🖥️ Affichage ordinateur");
       renderSettings();observeLazy(document);break;
+    case "music-on":if(window.GlyphonyxMusic)window.GlyphonyxMusic.setEnabled(true);renderSettings();break;
+    case "music-off":if(window.GlyphonyxMusic)window.GlyphonyxMusic.setEnabled(false);renderSettings();break;
+    case "music-button-show":if(window.GlyphonyxMusic)window.GlyphonyxMusic.setButtonVisible(true);renderSettings();break;
+    case "music-button-hide":if(window.GlyphonyxMusic)window.GlyphonyxMusic.setButtonVisible(false);renderSettings();break;
+    case "music-next":if(window.GlyphonyxMusic)window.GlyphonyxMusic.next(true);renderSettings();break;
     case "auth-mode":authMode=el.dataset.mode;showAuth();break;
     case "announcement-toggle":{
       const id=el.dataset.id;
@@ -6948,6 +6950,11 @@ document.addEventListener("change",e=>{
   const el=$("sellBox");if(el)el.innerHTML=sellBoxHTML();
 });
 document.addEventListener("input",e=>{
+  if(e.target.id==="musicVolume"){
+    if(window.GlyphonyxMusic)window.GlyphonyxMusic.setVolume(e.target.value);
+    const out=$("musicVolumeValue");if(out)out.textContent=e.target.value+" %";
+    return;
+  }
   const f=e.target.closest(".grid-filter");
   if(f){
     const box=$(f.dataset.target);if(!box)return;
@@ -7238,51 +7245,132 @@ document.addEventListener("pointerdown",e=>{
   }
 })();
 </script>
-<button id="musicBtn" type="button" aria-pressed="false" title="Musique Noël">🎵 Musique Noël</button>
-<div id="musicPlayer" aria-hidden="true"><div id="musicFrame"></div></div>
+<div id="musicBox">
+  <button id="musicBtn" type="button" aria-pressed="false" title="Musique de Noël">🎵 Musique de Noël</button>
+  <button id="musicNextBtn" type="button" aria-label="Changer de chanson" title="Changer de chanson">⏭️</button>
+</div>
+<audio id="musicAudio" preload="none"></audio>
 <script>
-/* Musique officielle Pokémon : « Jingle Bells » de la chaîne officielle
-   Pokémon Kids TV, via le lecteur YouTube intégré. Bouton flottant
-   « Musique Noël » sur l'interface, choix mémorisé sur l'appareil. */
+/* Playlist de Noël libre (enregistrements domaine public / CC BY via
+   Wikimedia Commons ; crédits détaillés dans Paramètres). Le bouton
+   flottant lit/pause, ⏭️ passe à la chanson suivante. Les réglages
+   (musique coupée, bouton masqué, volume, chanson) sont mémorisés
+   sur l'appareil. */
 (function(){
-  var VIDEO='B9t2Uh2qBYI', player=null, ready=false, apiLoading=false;
+  var TRACKS=[
+    {title:"Deck the Halls",src:"https://upload.wikimedia.org/wikipedia/commons/transcoded/3/34/Deck_the_Halls_%28USAFB_Concert_Band%29_-_abridged.ogg/Deck_the_Halls_%28USAFB_Concert_Band%29_-_abridged.ogg.mp3"},
+    {title:"Douce nuit",src:"https://upload.wikimedia.org/wikipedia/commons/transcoded/2/24/Silent_Night_%28Kevin_MacLeod%29_%28ISRC_USUAN1100075%29.oga/Silent_Night_%28Kevin_MacLeod%29_%28ISRC_USUAN1100075%29.oga.mp3"},
+    {title:"Joy to the World",src:"https://upload.wikimedia.org/wikipedia/commons/transcoded/4/4b/Joy_To_The_World.ogg/Joy_To_The_World.ogg.mp3"},
+    {title:"God Rest Ye Merry Gentlemen",src:"https://upload.wikimedia.org/wikipedia/commons/transcoded/5/59/Anonimo_-_God_Rest_Ye_Merry_Gentlemen.ogg/Anonimo_-_God_Rest_Ye_Merry_Gentlemen.ogg.mp3"},
+    {title:"Good King Wenceslaus",src:"https://upload.wikimedia.org/wikipedia/commons/transcoded/8/84/U.S._Army_Band_-_Good_King_Wenceslaus.ogg/U.S._Army_Band_-_Good_King_Wenceslaus.ogg.mp3"}
+  ];
+  var box=document.getElementById('musicBox');
   var btn=document.getElementById('musicBtn');
+  var nextBtn=document.getElementById('musicNextBtn');
+  var audio=document.getElementById('musicAudio');
+  if(!box||!btn||!nextBtn||!audio)return;
   function read(key,fallback){try{var v=localStorage.getItem(key);return v===null?fallback:v}catch(e){return fallback}}
   function save(key,value){try{localStorage.setItem(key,String(value))}catch(e){}}
-  var enabled=read('glyphonyx-music','on')!=='off';
-  function sync(){if(btn)btn.setAttribute('aria-pressed',enabled?'true':'false');}
-  function play(){
-    if(!enabled)return;
-    if(ready&&player){try{player.playVideo()}catch(e){}return;}
-    loadApi();
+  var legacy=read('glyphonyx-music',null);
+  var enabled=read('glyphonyx-music-enabled',legacy==='off'?'off':'on')!=='off';
+  var buttonVisible=read('glyphonyx-music-button',enabled?'show':'hide')!=='hide';
+  var volume=parseInt(read('glyphonyx-music-volume','35'),10);
+  if(!isFinite(volume))volume=35;
+  volume=Math.max(0,Math.min(100,volume));
+  var trackIndex=parseInt(read('glyphonyx-music-track','0'),10);
+  if(!isFinite(trackIndex)||trackIndex<0||trackIndex>=TRACKS.length)trackIndex=0;
+  var theme=document.documentElement.getAttribute('data-theme')||'noel';
+  var userInteracted=false,errorSkips=0;
+  function themeAllowed(){return theme==='noel'||theme==='nouvelan';}
+  function sync(){
+    box.classList.toggle('music-hidden',!buttonVisible);
+    var playing=!audio.paused&&!audio.ended;
+    btn.textContent=(playing?'⏸️ ':'🎵 ')+TRACKS[trackIndex].title;
+    btn.title=(playing?'Mettre en pause : ':'Lire : ')+TRACKS[trackIndex].title;
+    btn.setAttribute('aria-pressed',playing?'true':'false');
+    btn.setAttribute('aria-label',btn.title);
   }
-  function loadApi(){
-    if(apiLoading||window.YT&&window.YT.Player){createPlayer();return;}
-    apiLoading=true;
-    var previous=window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady=function(){if(previous)previous();createPlayer();};
-    var tag=document.createElement('script');
-    tag.src='https://www.youtube.com/iframe_api';
-    tag.async=true;
-    document.head.appendChild(tag);
-  }
-  function createPlayer(){
-    if(player||!(window.YT&&window.YT.Player))return;
-    player=new YT.Player('musicFrame',{
-      width:'2',height:'2',videoId:VIDEO,
-      playerVars:{autoplay:0,controls:0,loop:1,playlist:VIDEO,rel:0,playsinline:1},
-      events:{onReady:function(e){ready=true;if(enabled){try{e.target.playVideo()}catch(err){play();}}sync();}}
-    });
-  }
-  if(btn)btn.addEventListener('click',function(){
-    enabled=!enabled;save('glyphonyx-music',enabled?'on':'off');
-    if(enabled)play();
-    else if(ready&&player){try{player.pauseVideo()}catch(e){}}
+  function loadTrack(){
+    audio.src=TRACKS[trackIndex].src;
+    audio.volume=volume/100;
+    save('glyphonyx-music-track',trackIndex);
     sync();
+  }
+  function play(){
+    if(!enabled||!themeAllowed()){sync();return;}
+    audio.volume=volume/100;
+    var promise=audio.play();
+    if(promise&&promise.catch)promise.catch(function(){sync();});
+    sync();
+  }
+  function pause(){try{audio.pause();}catch(e){}sync();}
+  function next(manual){
+    trackIndex=(trackIndex+1)%TRACKS.length;
+    loadTrack();
+    if(manual){enabled=true;save('glyphonyx-music-enabled','on');save('glyphonyx-music','on');userInteracted=true;}
+    if(enabled)play();else sync();
+  }
+  function setEnabled(value){
+    enabled=!!value;
+    save('glyphonyx-music-enabled',enabled?'on':'off');
+    save('glyphonyx-music',enabled?'on':'off');
+    if(enabled){
+      buttonVisible=true;save('glyphonyx-music-button','show');
+      userInteracted=true;play();
+    }else{
+      buttonVisible=false;save('glyphonyx-music-button','hide');
+      pause();
+    }
+    sync();
+  }
+  function setButtonVisible(value){
+    buttonVisible=!!value;
+    save('glyphonyx-music-button',buttonVisible?'show':'hide');
+    sync();
+  }
+  function setVolume(value){
+    volume=Math.max(0,Math.min(100,parseInt(value,10)||0));
+    audio.volume=volume/100;
+    save('glyphonyx-music-volume',volume);
+  }
+  btn.addEventListener('click',function(){
+    userInteracted=true;
+    if(!enabled){setEnabled(true);return;}
+    if(audio.paused)play();else pause();
   });
-  function firstInteraction(){if(enabled)play();}
-  document.addEventListener('pointerdown',firstInteraction,{once:true});
-  document.addEventListener('keydown',firstInteraction,{once:true});
+  nextBtn.addEventListener('click',function(){next(true);});
+  audio.addEventListener('play',function(){errorSkips=0;sync();});
+  audio.addEventListener('pause',sync);
+  audio.addEventListener('ended',function(){next(false);});
+  audio.addEventListener('error',function(){
+    if(enabled&&themeAllowed()&&errorSkips<TRACKS.length-1){errorSkips++;next(false);}
+    else sync();
+  });
+  function firstInteraction(){
+    if(userInteracted)return;
+    userInteracted=true;
+    if(enabled)play();
+  }
+  document.addEventListener('pointerdown',firstInteraction);
+  document.addEventListener('keydown',firstInteraction);
+  window.GlyphonyxMusic={
+    getState:function(){return{
+      enabled:enabled,buttonVisible:buttonVisible,volume:volume,
+      trackIndex:trackIndex,trackTitle:TRACKS[trackIndex].title,
+      playing:!audio.paused&&!audio.ended
+    };},
+    setEnabled:setEnabled,
+    setButtonVisible:setButtonVisible,
+    setVolume:setVolume,
+    next:next,
+    syncTheme:function(t){
+      theme=t||theme;
+      if(!themeAllowed())pause();
+      else if(enabled&&userInteracted)play();
+      else sync();
+    }
+  };
+  loadTrack();
   sync();
 })();
 </script>
