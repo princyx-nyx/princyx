@@ -3008,6 +3008,37 @@ body.view-mobile .topframe .hprofile[class*="deco-"] .avatar-ring{width:var(--pd
    --deco-bar:12px;--deco-badge:.52rem}
  .topframe .hprofile[class*="deco-"] .hmeta{gap:2px;padding:2px 4px}
 }
+
+/* PDP déco : verrouillage final (capture Nyx 22/12, modèle A).
+   La PDP ne doit plus jamais sortir du cercle ni passer devant le
+   pseudo : anneau, clip et image sont tous bornés au même disque,
+   sans zoom ni recadrage, et le texte reste au-dessus. */
+.topframe .hprofile[class*="deco-"]{position:relative!important;
+  aspect-ratio:4/1!important;height:auto!important;min-height:0!important}
+.topframe .hprofile[class*="deco-"] .avatar-ring{position:absolute!important;
+  left:var(--pdp-x)!important;top:var(--pdp-y)!important;
+  width:var(--pdp-d)!important;height:auto!important;
+  min-width:0!important;max-width:none!important;aspect-ratio:1/1!important;
+  flex:none!important;z-index:2!important;transform:translate(-50%,-50%)!important;
+  border:0!important;border-radius:50%!important;overflow:hidden!important;
+  clip-path:circle(50% at 50% 50%);background:transparent!important;
+  box-shadow:none!important}
+.topframe .hprofile[class*="deco-"] .avatar-ring .avatar-clip{
+  position:absolute!important;inset:0!important;width:100%!important;
+  height:100%!important;border-radius:50%!important;overflow:hidden!important;
+  clip-path:circle(50% at 50% 50%)}
+.topframe .hprofile[class*="deco-"] .avatar-ring img{
+  position:absolute!important;inset:0!important;left:0!important;top:0!important;
+  width:100%!important;height:100%!important;max-width:none!important;
+  max-height:none!important;display:block!important;object-fit:cover!important;
+  object-position:50% 50%!important;transform:none!important;scale:none!important;
+  z-index:1!important}
+.topframe .hprofile[class*="deco-"] .hmeta{position:relative!important;z-index:4!important}
+@media(max-width:700px){
+ .topframe .hprofile[class*="deco-"] .avatar-ring{width:var(--pdp-d)!important}
+}
+body.view-mobile .topframe .hprofile[class*="deco-"] .avatar-ring{
+  width:var(--pdp-d)!important;height:auto!important;min-width:0!important}
 </style>
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
