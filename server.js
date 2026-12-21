@@ -2503,13 +2503,17 @@ const server = http.createServer(async (req, res) => {
     await touchPresence(p);
     const s = p.state, events = [];
     const done = async (extra = {}) => { await putPlayer(p); return send(res, 200, await publicState(p, { events, ...extra })); };
+    /* Réponse légère pour les changements visuels optimistes (avatar,
+       personnalisation) : pas de publicState complet (joueurs, guildes,
+       classements…) à reconstruire, le client a déjà appliqué le choix. */
+    const doneLight = async (extra = {}) => { await putPlayer(p); return send(res, 200, { ok: true, ...extra }); };
 
     if (url.pathname === '/api/me') return send(res, 200, await publicState(p));
     if (url.pathname === '/api/avatar') {
       const av = AVATARS.find(a => a.id === String(b.avatar || ''));
       if (!av) return send(res, 400, { error: 'Avatar inconnu' });
       s.avatar = av.id;
-      return done({ message: `Avatar ${av.name} choisi !` });
+      return doneLight({ avatar: av.id, message: `Avatar ${av.name} choisi !` });
     }
     if (url.pathname === '/api/title') {
       const t = titleById(b.titleId || b.title);
@@ -2823,7 +2827,7 @@ const server = http.createServer(async (req, res) => {
           return send(res, 400, { error: 'Cadre inconnu : choisis un cadre dans la liste.' });
         s.glyphonyxPlus.frame = normalizePlusFrame(b.frame);
       }
-      return done({ message: '👑 Personnalisation Glyphonyx+ enregistrée !', plusStyle: plusStyle(p) });
+      return doneLight({ message: '👑 Personnalisation Glyphonyx+ enregistrée !', plusStyle: plusStyle(p) });
     }
     if (url.pathname === '/api/plus/claim-daily' || url.pathname === '/api/glyphonyx-plus/claim-daily') {
       /* Récompense quotidienne Glyphonyx+ (test) : 500 pièces + 1 booster
