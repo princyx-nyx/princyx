@@ -908,6 +908,34 @@ footer{padding-bottom:34px}
 .titlebadge.admin{background:linear-gradient(145deg,rgba(232,58,82,.4),rgba(123,44,191,.35));
   border-color:rgba(255,120,150,.8);color:#ffd7e0}
 .hprofile .titlebadge{font-size:.64rem;padding:1px 7px;margin-left:5px}
+.passbadge{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;margin-left:7px;
+  background:linear-gradient(145deg,#ff8a3d,#e3350d);border:1px solid #ffd83d;color:#fff;
+  border-radius:999px;padding:2px 9px;font-size:.72rem;font-weight:900;line-height:1.35;white-space:nowrap;
+  box-shadow:0 3px 10px rgba(227,53,13,.45)}
+.hprofile .passbadge{font-size:.64rem;padding:1px 7px;margin-left:5px}
+#mailboxBtn{position:relative;flex:none}
+#mailboxBtn .icn{width:20px;height:20px}
+#mailboxBadge{position:absolute;z-index:3;top:-8px;right:-8px;background:#ff1744;color:#fff;font-size:.72rem;
+  font-weight:900;min-width:22px;height:22px;border:2px solid #fff;border-radius:999px;display:flex;align-items:center;
+  justify-content:center;padding:0 5px;box-shadow:0 3px 10px rgba(0,0,0,.65);pointer-events:none}
+.mailgift{background:rgba(0,0,0,.24);border:1px solid var(--line);border-radius:17px;padding:14px;margin:10px 0;min-width:0}
+.mailgift.pending{border-color:rgba(255,203,5,.7);background:linear-gradient(160deg,rgba(255,203,5,.14),rgba(0,0,0,.24))}
+.mailgift.claimed{opacity:.88}
+.mailgift-head{display:flex;gap:10px;align-items:flex-start;min-width:0}
+.mailgift-icon{font-size:1.8rem;line-height:1;flex:none}
+.mailgift-title{font-weight:900;font-size:1.08rem;overflow-wrap:anywhere}
+.mailgift-meta{color:var(--muted);font-size:.82rem;font-weight:700;margin-top:2px;overflow-wrap:anywhere}
+.mailgift-msg{line-height:1.5;overflow-wrap:anywhere;margin:10px 0 0;white-space:pre-wrap}
+.mailrewards{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
+.mailreward{display:inline-flex;align-items:center;gap:6px;background:rgba(255,203,5,.14);
+  border:1px solid rgba(255,203,5,.5);border-radius:999px;padding:5px 10px;font-weight:900;font-size:.88rem}
+.mailcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:9px;margin-top:11px}
+.mailhistory{max-height:420px;overflow-y:auto;padding-right:2px}
+.mailhistory .mailgift{padding:11px}
+@media(max-width:430px){#fullscreenBtn{display:none}}
+.admbox textarea{width:100%;margin:5px 0;resize:vertical}
+.admcheck{display:flex;gap:8px;align-items:center;font-weight:800;margin:8px 0}
+.admcheck input{width:20px;height:20px;flex:none}
 .titlegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:11px}
 @media(max-width:560px){.titlegrid{grid-template-columns:minmax(0,1fr)}}
 .titlepick{display:flex;align-items:center;gap:10px;text-align:left;width:100%;min-width:0;
@@ -1913,6 +1941,7 @@ html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemp
     <button class="menubtn" id="menuBtn" data-act="menu-open" aria-label="Ouvrir le menu"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button><button class="hprofile" data-act="go" data-page="profile"><span class="avatar-ring avatar-sm" id="hAvatar"></span><span><span class="hn" id="hWho">…</span><br><span class="hg" id="hGrade">Grade</span></span></button>
     <span class="spacer"></span>
     <span class="streakflame" id="hStreak" title="Série quotidienne" aria-label="Série de 0 jour(s)"><span class="fl" aria-hidden="true">🔥</span><span class="n" id="hStreakN">0</span></span>
+    <button class="iconbtn" id="mailboxBtn" data-act="go" data-page="mailbox" title="Boîte notifications et cadeaux" aria-label="Ouvrir la boîte notifications et cadeaux"></button>
     <button class="iconbtn" id="globalChatBtn" data-act="global-chat-toggle" title="Chat du jeu" aria-label="Ouvrir le chat du jeu" aria-expanded="false"></button>
     <button class="iconbtn" id="refreshBtn" data-act="refresh" title="Recharger la page" aria-label="Recharger la page"><span class="spin"></span></button>
     <button class="iconbtn" id="fullscreenBtn" data-act="fullscreen" title="Plein écran" aria-label="Passer en plein écran" aria-pressed="false"></button>
@@ -1931,6 +1960,7 @@ html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemp
   <section data-page="arena" id="page-arena" class="hidden"></section>
   <section data-page="guilds" id="page-guilds" class="hidden"></section>
   <section data-page="friends" id="page-friends" class="hidden"></section>
+  <section data-page="mailbox" id="page-mailbox" class="hidden"></section>
   <section data-page="quests" id="page-quests" class="hidden"></section>
   <section data-page="pass" id="page-pass" class="hidden"></section>
   <section data-page="profile" id="page-profile" class="hidden"></section>
@@ -2004,7 +2034,9 @@ let arena={offers:null,offersLoading:false,kind:"trade",to:"",give:null,want:nul
   guildTeamDetails:{},guildTeamKey:"",guildTeamLoadingKey:"",guildProfile:null,guildProfileName:""};
 let social={data:null,loading:false,error:""};
 let publicPlayer=null;
-let adm={unlocked:false,code:"",cardResults:null,card:null,stats:null,target:"",players:null,searchTimer:null,bannedPlayers:null,banTarget:"",banReason:"",banDuration:"24"};
+let adm={unlocked:false,code:"",cardResults:null,card:null,stats:null,target:"",players:null,searchTimer:null,bannedPlayers:null,banTarget:"",banReason:"",banDuration:"24",giftHistory:null,giftAudience:"one"};
+let mailboxMarkingRead=false;
+let mailboxNotifiedIds=new Set();
 let openState=null;          // ouverture animée en cours
 let pickerCb=null;           // callback du sélecteur de carte
 let teamSel=null;            // sélecteur d'équipe global PvP / GDG en cours
@@ -2113,13 +2145,20 @@ function refreshDerivedAfterState(){
   if(currentPage==="arena"){ensureTeamCards();ensureMyCards();}
   if(currentPage==="guilds")ensureGuildTeamDetails();
 }
+function showMailboxNotices(){
+  if(!me||!me.meta||!me.meta.mailbox)return;
+  const fresh=(me.meta.mailbox.items||[]).filter(x=>x&&x.status==="pending"&&!x.read&&!mailboxNotifiedIds.has(x.id));
+  fresh.forEach(x=>mailboxNotifiedIds.add(x.id));
+  if(fresh.length===1)toast("🎁 Nouveau cadeau dans ta boîte notifications : "+(fresh[0].label||fresh[0].title||"cadeau")+" — accepte-le là-bas !","gold");
+  else if(fresh.length>1)toast("🎁 "+fresh.length+" nouveaux cadeaux dans ta boîte notifications — accepte-les là-bas !","gold");
+}
 function applyData(d,opts){
   opts=opts||{};
   const derivedBefore=me?derivedStateKey(me.state):"";
   if(d&&Array.isArray(d.cards))d.cards.forEach(c=>{if(c&&c.id)cardCache[c.id]=c;});
   if(d&&d.chosen&&typeof d.chosen==="object"&&d.chosen.id)cardCache[d.chosen.id]=d.chosen;
   if(window.applyGameTheme){const th=(d&&d.theme)||(d&&d.meta&&d.meta.theme);if(th)applyGameTheme(th);}
-  if(d&&d.state){me={username:d.username||(me&&me.username),state:d.state,score:d.score,meta:d.meta||(me&&me.meta)};normalizeState();showGuildNotices();}
+  if(d&&d.state){me={username:d.username||(me&&me.username),state:d.state,score:d.score,meta:d.meta||(me&&me.meta)};normalizeState();showGuildNotices();showMailboxNotices();}
   const derivedChanged=!!(d&&d.state&&derivedStateKey(me.state)!==derivedBefore);
   if(derivedChanged)invalidateDerivedCaches();
   if(d&&d.message&&!opts.silent)toast(d.message,"success");
@@ -2162,6 +2201,12 @@ function normalizeState(){
   m.holidayGift=(m.holidayGift&&typeof m.holidayGift==="object")?m.holidayGift:null;
   m.newYearGift=(m.newYearGift&&typeof m.newYearGift==="object")?m.newYearGift:null;
   m.calendar=(m.calendar&&typeof m.calendar==="object")?m.calendar:null;
+  m.mailbox=(m.mailbox&&typeof m.mailbox==="object")?m.mailbox:{items:[],pending:0,unread:0,badge:0,claimed:0};
+  m.mailbox.items=Array.isArray(m.mailbox.items)?m.mailbox.items:[];
+  m.mailbox.pending=m.mailbox.items.filter(x=>x&&x.status==="pending").length;
+  m.mailbox.unread=m.mailbox.items.filter(x=>x&&x.status==="pending"&&!x.read).length;
+  m.mailbox.badge=m.mailbox.pending;
+  m.mailbox.claimed=m.mailbox.items.filter(x=>x&&x.status==="claimed").length;
   if(m.pass){m.pass.quests=Array.isArray(m.pass.quests)?m.pass.quests:[];
     m.pass.levels=Array.isArray(m.pass.levels)?m.pass.levels:[];}
   s.guildNotices=Array.isArray(s.guildNotices)?s.guildNotices:[];
@@ -2222,8 +2267,13 @@ function titleBadgeHTML(p){
   return '<span class="titlebadge'+(t.adminOnly||t.id==="admin"?" admin":"")+'">'
     +esc(t.icon||"🏷️")+" "+esc(t.label)+"</span>";
 }
+function passBadgeHTML(p){
+  const active=p===true||!!(p&&typeof p==="object"&&(p.passPremium===true||p.premium===true));
+  return active?'<span class="passbadge" title="Pass premium actif">🔥 PASS</span>':"";
+}
+function myPassBadgeHTML(){return passBadgeHTML(!!(me&&M().pass&&M().pass.premium));}
 function nameWithTitleHTML(p){
-  return esc(summaryName(p))+titleBadgeHTML(p);
+  return esc(summaryName(p))+titleBadgeHTML(p)+passBadgeHTML(p);
 }
 function parseTime(v){
   if(v===null||v===undefined||v==="")return 0;
@@ -2249,7 +2299,7 @@ function statusHTML(p){
 }
 function playerNameBtn(p){
   const un=(p&&p.username)||"";
-  const badge=un===me.username?titleBadgeHTML(myTitle()):titleBadgeHTML(p);
+  const badge=(un===me.username?titleBadgeHTML(myTitle())+myPassBadgeHTML():titleBadgeHTML(p)+passBadgeHTML(p));
   if(!un||un===me.username)return '<b>'+esc(summaryName(p))+'</b>'+badge+(un===me.username?" (toi)":"");
   return '<button class="namebtn" data-act="player-profile" data-username="'+esc(un)+'">'+esc(summaryName(p))+'</button>'+badge;
 }
@@ -2610,6 +2660,7 @@ const PAGES=[
   {id:"arena",icon:"swords",label:"Arène"},
   {id:"guilds",icon:"shield",label:"Guildes"},
   {id:"friends",icon:"users",label:"Amis"},
+  {id:"mailbox",icon:"bell",label:"Notifications & cadeaux"},
   {id:"quests",icon:"target",label:"Quêtes"},
   {id:"pass",icon:"flame",label:"Pass de saison"},
   {id:"profile",icon:"user",label:"Profil"},
@@ -2621,6 +2672,7 @@ function menuBadge(id){
   if(id==="arena")return pendingOffersCount();
   if(id==="guilds")return (socialData().guildRequestsIn||[]).length;
   if(id==="home"){const at=M().dailyAvailableAt;return (!at||at<=Date.now())?1:0;}
+  if(id==="mailbox")return (M().mailbox&&M().mailbox.pending)||0;
   if(id==="quests")return unseenDoneQuests();
   if(id==="pass"&&M().pass){
     const p=M().pass;
@@ -2643,7 +2695,7 @@ function renderMenu(keepPanel){
     '<div class="menu-head"><button class="menu-me" data-act="player-profile" data-username="'+esc(me.username)+'" aria-label="Voir mon profil public">'
     +avatarHTML(S().avatar,"avatar-md",displayName())
     +'<span class="grow"><span class="mn">'+esc(displayName())+'</span>'
-    +(titleBadgeHTML(myTitle())?'<br>'+titleBadgeHTML(myTitle()):'')
+    +((titleBadgeHTML(myTitle())||myPassBadgeHTML())?'<br>'+titleBadgeHTML(myTitle())+myPassBadgeHTML():'')
     +'<br><span class="small muted">@'+esc(me.username)+' · '+esc(M().grade||"Dresseur")+'</span>'
     +'<br><span class="small"><span class="yellow"><b>'+fmt(S().coins)+'</b> pièces</span>'
     +' · <b>'+fmt(M().counts.packs)+'</b> boosters</span></span></button>'
@@ -2652,7 +2704,7 @@ function renderMenu(keepPanel){
       const n=menuBadge(pg.id);
       return '<button class="menu-item'+(currentPage===pg.id?" on":"")+'" data-act="go" data-page="'+pg.id+'">'
         +(IC[pg.icon]||"")+'<span class="grow">'+pg.label+'</span>'
-        +(n?'<span class="menu-badge'+(pg.id==="home"||pg.id==="quests"||pg.id==="pass"?" gold":"")+'">'+(n>99?"99":n)+'</span>':"")
+        +(n?'<span class="menu-badge'+(pg.id==="home"||pg.id==="quests"||pg.id==="pass"||pg.id==="mailbox"?" gold":"")+'">'+(n>99?"99":n)+'</span>':"")
         +'</button>';
     }).join("")
     +'<button class="menu-item" data-act="fullscreen" aria-pressed="'+(isFullscreen()?"true":"false")+'">'
@@ -2666,7 +2718,8 @@ function openMenu(){renderMenu();$("menuOverlay").classList.remove("hidden");}
 function closeMenu(){const o=$("menuOverlay");if(o)o.classList.add("hidden");}
 function renderHeader(){
   if(!me)return;
-  $("hWho").innerHTML='<span class="hname">'+esc(displayName())+'</span>'+titleBadgeHTML(myTitle());
+  $("hWho").innerHTML='<span class="hname">'+esc(displayName())+'</span>'+titleBadgeHTML(myTitle())+myPassBadgeHTML();
+  renderMailboxBtn();
   const hs=$("hStreak"),hsn=$("hStreakN");
   if(hs){hs.title="Série quotidienne : "+fmt(S().streak||0)+" jour(s) — elle augmente chaque jour";
     hs.setAttribute("aria-label","Série de "+fmt(S().streak||0)+" jour(s)");}
@@ -2707,6 +2760,7 @@ function goPage(page){
   if(page==="friends"){renderFriends();loadSocial();}
   if(page==="arena")renderArena();
   if(page==="guilds"){renderGuilds();scrollChatBottom();}
+  if(page==="mailbox"){renderMailbox();markMailboxRead();}
   if(page==="quests")setTimeout(()=>{markQuestsSeen();renderMenu();},600);
   if(page==="pass")requestAnimationFrame(()=>scrollPassTrack());
   observeLazy($("page-"+page));
@@ -2715,7 +2769,7 @@ function renderAll(){
   if(!me)return;
   renderHeader();renderMenu();
   renderHome();renderShop();renderCollectionPage();renderArena();renderGuilds();
-  renderFriends();renderQuests();renderPass();renderProfile();renderSettings();
+  renderFriends();renderMailbox();renderQuests();renderPass();renderProfile();renderSettings();
   observeLazy(document);
 }
 
@@ -2770,7 +2824,7 @@ async function submitAuth(e){
     const d=await api(authMode==="register"?"/api/register":"/api/login",
       authMode==="register"?{username,password,acceptRules:true}:{username,password});
     token=d.token||"";localStorage.setItem("token",token);
-    me={username:d.username,state:d.state,score:d.score,meta:d.meta};normalizeState();
+    me={username:d.username,state:d.state,score:d.score,meta:d.meta};normalizeState();showMailboxNotices();
     if(window.applyGameTheme&&d.meta&&d.meta.theme)applyGameTheme(d.meta.theme);
     await loadCatalog();
     enterApp();
@@ -2796,7 +2850,7 @@ function enterApp(){
   setTimeout(()=>maybeShowNewYearGift(),450);
 }
 function logout(silent){
-  stopLiveRefresh();closeGlobalChat();globalChat.messages=[];globalChat.unread=0;globalChat.lastSeenId="";globalChat.loaded=false;globalChat.pending=[];globalChat.showRules=false;globalChat.renderedSig="";globalChat.rulesRendered=null;
+  stopLiveRefresh();closeGlobalChat();globalChat.messages=[];globalChat.unread=0;mailboxNotifiedIds=new Set();globalChat.lastSeenId="";globalChat.loaded=false;globalChat.pending=[];globalChat.showRules=false;globalChat.renderedSig="";globalChat.rulesRendered=null;
   token="";me=null;localStorage.removeItem("token");
   coll.cards=null;coll.album=null;coll.wishCards=null;arena.offers=null;arena.teamCards=null;
   arena.battle=null;arena.tradePlayer=null;social.data=null;social.error="";publicPlayer=null;closeMenu();
@@ -5400,6 +5454,100 @@ function renderFriends(){
 }
 
 /* ---------------- Quêtes, succès, saison ---------------- */
+
+/* ---------------- Boîte notifications / cadeaux ---------------- */
+function mailboxData(){return (me&&M().mailbox)||{items:[],pending:0,unread:0,badge:0,claimed:0};}
+function renderMailboxBtn(){
+  const btn=$("mailboxBtn");if(!btn)return;
+  const n=me?mailboxData().pending:0;
+  btn.innerHTML=IC.bell+(n?'<span id="mailboxBadge">'+(n>99?"99+":fmt(n))+'</span>':"");
+  btn.title=n?("Boîte notifications — "+fmt(n)+" cadeau"+(n>1?"x":"")+" à accepter"):"Boîte notifications et cadeaux";
+  btn.setAttribute("aria-label",btn.title);
+}
+function mailDateTime(ts){
+  if(!ts)return "";
+  const d=new Date(ts);if(isNaN(d))return "";
+  return d.toLocaleString("fr-FR",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+}
+function mailRewardsHTML(item){
+  const r=item.rewards||{};let chips="";
+  if(r.passPremium)chips+='<span class="mailreward">🔥 Pass premium offert</span>';
+  if(r.passPoints)chips+='<span class="mailreward">🔥 '+fmt(r.passPoints)+' points de pass</span>';
+  if(r.coins)chips+='<span class="mailreward">🪙 '+fmt(r.coins)+' pièces</span>';
+  (r.packs||[]).forEach(pk=>{
+    chips+='<span class="mailreward">🎒 '+fmt(pk.qty)+' booster'+(pk.qty>1?"s":"")+' '+esc(pk.setName||pk.setId)+'</span>';
+  });
+  (r.cards||[]).forEach(c=>{
+    const card=c.card||{id:c.cardId,name:c.cardId};
+    if(card&&card.id)cardCache[card.id]=card;
+    chips+='<span class="mailreward">🃏 '+fmt(c.qty)+' × '+esc(card.name||c.cardId)+'</span>';
+  });
+  if(r.title)chips+='<span class="mailreward">🏷️ Titre '+esc(r.title.icon||"")+' '+esc(r.title.label||"")+'</span>';
+  if(!chips)chips='<span class="mailreward">💌 Message</span>';
+  let cards="";
+  const cardItems=(r.cards||[]).filter(c=>c.card&&c.card.id);
+  if(cardItems.length)cards='<div class="mailcards">'+cardItems.map(c=>pokeHTML(c.card)).join("")+'</div>';
+  return '<div class="mailrewards">'+chips+'</div>'+cards;
+}
+function mailGiftHTML(item,adminView){
+  const pending=item.status==="pending";
+  const status=pending?(item.read?"⏳ À accepter":"🔴 Nouveau — à accepter"):"✅ Accepté";
+  let meta="";
+  if(adminView){
+    meta="À <b>"+esc(item.toDisplayName||item.to)+"</b> (@"+esc(item.to)+")"
+      +(item.audience==="all"?" · envoi à tous":"")
+      +" · envoyé par "+esc(item.fromDisplayName||item.from)+" le "+esc(mailDateTime(item.sentAt));
+  }else{
+    meta="De <b>"+esc(item.fromDisplayName||item.from)+"</b> · reçu le "+esc(mailDateTime(item.sentAt));
+  }
+  if(item.readAt)meta+=" · lu le "+esc(mailDateTime(item.readAt));
+  if(item.claimedAt)meta+=" · accepté le "+esc(mailDateTime(item.claimedAt));
+  return '<article class="mailgift '+(pending?"pending":"claimed")+'">'
+    +'<div class="mailgift-head"><div class="mailgift-icon">'+(pending?"🎁":"✅")+'</div>'
+    +'<div style="flex:1;min-width:0"><div class="mailgift-title">'+esc(item.title||"Cadeau Glyphonyx")+'</div>'
+    +'<div class="mailgift-meta">'+meta+'</div></div>'
+    +'<span class="chip '+(pending?"gold":"")+'">'+status+'</span></div>'
+    +(item.message?'<p class="mailgift-msg">'+esc(item.message)+'</p>':"")
+    +mailRewardsHTML(item)
+    +(!adminView&&pending?'<div class="btnrow" style="margin-top:12px"><button class="btn" data-act="mailbox-claim" data-id="'+esc(item.id)+'">🎁 Accepter le cadeau</button></div>':"")
+    +'</article>';
+}
+function renderMailbox(){
+  const el=$("page-mailbox");if(!el||!me)return;
+  const box=mailboxData();
+  const pending=box.items.filter(x=>x.status==="pending");
+  const history=box.items.filter(x=>x.status==="claimed");
+  let h='<div class="hero"><h1>🔔 Notifications &amp; cadeaux</h1>'
+    +'<p>Les cadeaux envoyés par l’équipe Glyphonyx arrivent ici. '
+    +'Accepte-les pour recevoir pièces, boosters, cartes ou même le Pass premium gratuit.</p>'
+    +'<div class="chiprow"><span class="chip gold">🎁 '+fmt(pending.length)+' à accepter</span>'
+    +'<span class="chip">🔴 '+fmt(box.unread)+' non lu'+(box.unread>1?"s":"")+'</span>'
+    +'<span class="chip">✅ '+fmt(history.length)+' accepté'+(history.length>1?"s":"")+'</span></div></div>';
+  h+='<div class="panel"><h2>🎁 Cadeaux à accepter</h2>';
+  h+=pending.length?pending.map(x=>mailGiftHTML(x,false)).join("")
+    :'<p class="muted">Aucun cadeau en attente. Quand l’équipe t’en enverra un, il apparaîtra ici avec un badge 🔴.</p>';
+  h+='</div><div class="panel"><h2>🧾 Historique des cadeaux reçus</h2>';
+  h+=history.length?history.map(x=>mailGiftHTML(x,false)).join("")
+    :'<p class="muted">Aucun cadeau accepté pour le moment. Ton historique restera visible ici.</p>';
+  h+='</div>';
+  el.innerHTML=h;
+  renderMailboxBtn();
+}
+async function markMailboxRead(){
+  if(!me||mailboxMarkingRead||!mailboxData().unread)return;
+  mailboxMarkingRead=true;
+  try{
+    const d=await api("/api/mailbox/read",{});
+    applyData(d,{silent:true});
+  }catch(e){/* le badge à accepter reste visible */}
+  mailboxMarkingRead=false;
+}
+async function claimMailboxGift(id,btn){
+  if(btn){btn.disabled=true;btn.textContent="⏳ Réclamation…";}
+  const d=await act("/api/mailbox/claim",{id});
+  if(!d&&btn){btn.disabled=false;btn.textContent="🎁 Accepter le cadeau";}
+  if(d)renderMailbox();
+}
 function renderQuests(){
   if(!me)return;
   const s=S(),m=M();
@@ -5642,7 +5790,7 @@ function renderPublicProfile(pl){
   let h='<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">'
     +avatarHTML(pl,"avatar-lg")
     +'<div style="flex:1;min-width:0">'
-    +'<div style="font-size:1.5rem;font-weight:900;overflow-wrap:anywhere">'+esc(summaryName(pl))+titleBadgeHTML(pl)+'</div>'
+    +'<div style="font-size:1.5rem;font-weight:900;overflow-wrap:anywhere">'+esc(summaryName(pl))+titleBadgeHTML(pl)+passBadgeHTML(pl)+'</div>'
     +'<div class="muted">@'+esc(pl.username||"")+(pl.grade?' · 🏅 '+esc(pl.grade):"")
     +(guild?' · <button class="namebtn" data-act="guild-open" data-name="'+esc(guild)+'">'
         +esc((pl.guildMotif&&pl.guildMotif.icon)||"🛡️")+" "+esc(guild)+'</button>'
@@ -5738,12 +5886,13 @@ function renderProfile(){
   let h='<div class="panel"><div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">'
     +avatarHTML(s.avatar,"avatar-lg",displayName())
     +'<div style="flex:1;min-width:0">'
-    +'<div style="font-size:1.5rem;font-weight:900;overflow-wrap:anywhere">'+esc(displayName())+titleBadgeHTML(myTitle())+'</div>'
+    +'<div style="font-size:1.5rem;font-weight:900;overflow-wrap:anywhere">'+esc(displayName())+titleBadgeHTML(myTitle())+myPassBadgeHTML()+'</div>'
     +'<div class="muted">@'+esc(me.username)+' · 🏅 '+esc(m.grade||"Dresseur")
     +(s.guild?' · <button class="namebtn" data-act="guild-open" data-name="'+esc(s.guild)+'">'
         +esc(guildMotifOf(myGuildInfo()||{}).icon||"🛡️")+" "+esc(s.guild)+'</button>'
         +(myGuildInfo()&&myGuildInfo().myRole&&myGuildInfo().myRole!=="member"?" "+guildRoleChip(myGuildInfo().myRole):""):"")+'</div>'
-    +'<div style="margin-top:5px"><span class="status on"><i></i>Connecté</span></div>'
+    +'<div style="margin-top:5px"><span class="status on"><i></i>Connecté</span>'
+    +(M().pass&&M().pass.premium?' <span class="chip gold">🔥 Pass premium actif</span>':'')+'</div>'
     +'</div></div>'
     +'<h3>Choisis ton avatar</h3>'
     +'<p class="small muted" style="margin:0">Il s’affiche dans le menu, les classements, tes amis et le chat de guilde.</p>'
@@ -5900,6 +6049,58 @@ async function loadAdmBanned(){
   }catch(e){adm.bannedPlayers=[];}
   const el=$("admBannedList");if(el)el.innerHTML=admBannedHTML();
 }
+
+function admGiftHistoryHTML(){
+  const h=adm.giftHistory;
+  if(h===null)return '<p class="muted small">⏳ Chargement de l’historique des envois…</p>';
+  const items=Array.isArray(h.items)?h.items:[];
+  let out='<div class="chiprow"><span class="chip">📬 '+fmt(h.total||items.length)+' envoi'+((h.total||items.length)>1?"s":"")+'</span>'
+    +'<span class="chip gold">⏳ '+fmt(h.pending||0)+' en attente</span>'
+    +'<span class="chip">🔴 '+fmt(h.unread||0)+' non lu'+((h.unread||0)>1?"s":"")+'</span>'
+    +'<span class="chip">✅ '+fmt(h.claimed||0)+' accepté'+((h.claimed||0)>1?"s":"")+'</span></div>';
+  if(!items.length)return out+'<p class="muted small">Aucun cadeau envoyé pour le moment.</p>';
+  return out+'<div class="mailhistory">'+items.map(x=>mailGiftHTML(x,true)).join("")+'</div>';
+}
+async function loadAdmGiftHistory(){
+  try{
+    const d=await api("/api/admin",{code:adm.code,action:"giftHistory"});
+    adm.giftHistory=d.giftHistory||{items:[],total:0,pending:0,claimed:0,unread:0};
+  }catch(e){adm.giftHistory={items:[],total:0,pending:0,claimed:0,unread:0};}
+  const el=$("admGiftHistory");if(el)el.innerHTML=admGiftHistoryHTML();
+}
+async function admSendGift(btn){
+  const audience=($("admGiftAudience")||{}).value==="all"?"all":"one";
+  adm.giftAudience=audience;
+  const target=(($("admTarget")||{}).value||adm.target||"").trim();
+  if(audience==="one")adm.target=target;
+  const coins=Math.max(0,parseInt(($("admGiftCoins")||{}).value,10)||0);
+  const packQty=Math.max(0,parseInt(($("admGiftPackQty")||{}).value,10)||0);
+  const setId=($("admGiftSet")||{}).value||"";
+  const cardQty=Math.max(0,parseInt(($("admGiftCardQty")||{}).value,10)||0);
+  const includeCard=!!(($("admGiftCardCheck")||{}).checked&&adm.card&&cardQty>0);
+  const rewards={
+    coins,
+    packs:packQty&&setId?[{setId,qty:packQty}]:[],
+    cards:includeCard?[{cardId:adm.card.id,qty:cardQty}]:[],
+    passPremium:!!(($("admGiftPass")||{}).checked),
+    passPoints:Math.max(0,parseInt(($("admGiftPassPoints")||{}).value,10)||0)
+  };
+  const title=(($("admGiftTitle")||{}).value||"").trim();
+  const message=(($("admGiftMessage")||{}).value||"").trim();
+  const hasReward=!!(rewards.coins||rewards.packs.length||rewards.cards.length||rewards.passPremium||rewards.passPoints);
+  if(!hasReward&&!message){toast("Choisis au moins une récompense ou écris un message.","error");return;}
+  const who=audience==="all"?"tous les joueurs":(target||"toi-même");
+  const ok=await confirmModal("📬 Envoyer ce cadeau ?",
+    "Envoyer ce cadeau à <b>"+esc(who)+"</b> ?<br>Il apparaîtra dans sa boîte notifications et il devra l’accepter pour recevoir les récompenses.",
+    "📬 Oui, envoyer");
+  if(!ok){renderAdmPanel();return;}
+  if(btn){btn.disabled=true;btn.textContent="⏳ Envoi…";}
+  const d=await admAction({action:"sendGift",audience,target,title,message,rewards});
+  if(d){
+    adm.giftHistory=d.giftHistory||adm.giftHistory;
+    renderAdmPanel();
+  }else if(btn){btn.disabled=false;btn.textContent="📬 Envoyer dans la boîte cadeaux";}
+}
 function renderAdmPanel(){
   openModal('<h2>🛠️ Panneau ADM</h2>'
     +'<p class="muted small">'+admTargetLabel()+'</p>'
@@ -5912,6 +6113,28 @@ function renderAdmPanel(){
     +'<datalist id="admTargetList">'+(adm.players||M().leaderboard||[]).map(pl=>'<option value="'+esc(pl.username)+'">'+esc(pl.displayName||pl.username)+'</option>').join("")+'</datalist>'
     +'<div id="admTargetResults">'+admPlayersHTML()+'</div>'
     +'<p class="muted small" style="margin:8px 0 0">Choisis un joueur, puis donne-lui pièces, boosters ou une carte ci-dessous. Laisse vide pour te donner à toi-même.</p></div>'
+    /* Boîte notifications / cadeaux : envoi + historique ADM */
+    +'<div class="admbox wide"><h3>📬 Boîte notifications &amp; cadeaux</h3>'
+    +'<p class="muted small" style="margin:0">Envoie un cadeau au joueur choisi ci-dessus, à toi-même si le champ est vide, ou à tous les joueurs. '
+    +'Le joueur reçoit une notification avec badge et doit accepter le cadeau dans sa boîte pour recevoir les récompenses.</p>'
+    +'<label class="f" for="admGiftAudience">Destinataire du cadeau</label>'
+    +'<select id="admGiftAudience"><option value="one"'+(adm.giftAudience!=="all"?" selected":"")+'>👤 Le joueur choisi ci-dessus (vide = moi-même)</option>'
+    +'<option value="all"'+(adm.giftAudience==="all"?" selected":"")+'>🌍 Tous les joueurs</option></select>'
+    +'<input type="text" id="admGiftTitle" maxlength="100" placeholder="🎁 Titre du cadeau" value="🎁 Cadeau Glyphonyx">'
+    +'<textarea id="admGiftMessage" maxlength="500" rows="3" placeholder="💌 Message pour le joueur (optionnel)"></textarea>'
+    +'<label class="f" for="admGiftCoins">🪙 Pièces</label><input type="number" id="admGiftCoins" value="0" min="0" step="100">'
+    +'<label class="f" for="admGiftSet">🎒 Booster offert</label>'
+    +'<select id="admGiftSet">'+admSets().map(s=>'<option value="'+esc(s.id)+'"'+(s.id===shop.setId?" selected":"")+'>'+esc(s.name)+(s.rare?" ⭐ rare":"")+'</option>').join("")+'</select>'
+    +'<input type="number" id="admGiftPackQty" value="0" min="0" placeholder="Quantité de boosters (0 = aucun)">'
+    +'<label class="admcheck"><input type="checkbox" id="admGiftPass"> 🔥 Offrir le Pass premium gratuitement</label>'
+    +'<label class="f" for="admGiftPassPoints">🔥 Points de pass offerts</label><input type="number" id="admGiftPassPoints" value="0" min="0" step="100">'
+    +'<label class="admcheck"><input type="checkbox" id="admGiftCardCheck"'+(adm.card?"":" disabled")+'> 🃏 Inclure la carte choisie ci-dessous'
+    +(adm.card?' : <b>'+esc(adm.card.name||adm.card.id)+'</b>':' (cherche et choisis d’abord une carte dans « Carte précise »)')+'</label>'
+    +'<input type="number" id="admGiftCardQty" value="1" min="0" placeholder="Quantité de cette carte">'
+    +'<div class="btnrow" style="margin-top:8px"><button class="btn" data-act="adm-gift-send">📬 Envoyer dans la boîte cadeaux</button></div>'
+    +'<h3 style="margin-top:16px">🧾 Historique des cadeaux envoyés</h3>'
+    +'<div class="btnrow" style="margin:0 0 8px"><button class="btn alt small" data-act="adm-gift-history">🔄 Actualiser l’historique</button></div>'
+    +'<div id="admGiftHistory">'+admGiftHistoryHTML()+'</div></div>'
     /* Thème global du jeu pour tous les joueurs */
     +'<div class="admbox wide"><h3>🎨 Thème du jeu (tous les joueurs)</h3>'
     +'<p class="muted small" style="margin:0">Choisis la décoration de tout le jeu : fond, chargement, guirlande et couleurs. '
@@ -6000,6 +6223,7 @@ function renderAdmPanel(){
   if(inp)inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();searchAdmCard();}});
   bindAdmTarget();
   if(adm.bannedPlayers===null)loadAdmBanned();
+  if(adm.giftHistory===null)loadAdmGiftHistory();
 }
 function admCardResultsHTML(){
   const r=adm.cardResults;
@@ -6043,6 +6267,8 @@ async function admAction(payload){
       const el=$("admStats");if(el)el.innerHTML=admStatsHTML();}
     if(d&&Array.isArray(d.bannedPlayers)){adm.bannedPlayers=d.bannedPlayers;
       const el=$("admBannedList");if(el)el.innerHTML=admBannedHTML();}
+    if(d&&d.giftHistory){adm.giftHistory=d.giftHistory;
+      const el=$("admGiftHistory");if(el)el.innerHTML=admGiftHistoryHTML();}
     applyData(d);
     if(d&&d.state&&$("admStats")!==null&&adm.unlocked){
       /* rafraîchir l'en-tête du panneau sans perdre les champs */
@@ -6233,6 +6459,7 @@ document.addEventListener("click",async e=>{
       break;}
     case "guild-chat-send":sendGuildChat();break;
     case "global-chat-toggle":toggleGlobalChat();break;
+    case "mailbox-claim":claimMailboxGift(el.dataset.id,el);break;
     case "global-chat-close":closeGlobalChat();break;
     case "global-chat-send":sendGlobalChat();break;
     case "global-chat-delete":deleteGlobalChatMessage(el.dataset.id);break;
@@ -6375,7 +6602,7 @@ document.addEventListener("click",async e=>{
     case "reset-confirm":confirmReset();break;
     case "adm-open":openAdm();break;
     case "adm-verify":verifyAdm();break;
-    case "adm-lock":adm.unlocked=false;adm.code="";adm.target="";adm.players=null;adm.bannedPlayers=null;closeModal();if(globalChat.open)renderGlobalChatPanel(true);toast("Panneau ADM verrouillé 🔒");break;
+    case "adm-lock":adm.unlocked=false;adm.code="";adm.target="";adm.players=null;adm.bannedPlayers=null;adm.giftHistory=null;closeModal();if(globalChat.open)renderGlobalChatPanel(true);toast("Panneau ADM verrouillé 🔒");break;
     case "adm-target-pick":{
       adm.target=el.dataset.name||"";
       const inp=$("admTarget");if(inp)inp.value=adm.target;
@@ -6393,6 +6620,8 @@ document.addEventListener("click",async e=>{
       searchAdmPlayers();
       const cards=$("admCardResults");if(cards){cards.innerHTML=admCardResultsHTML();observeLazy(cards);}
       break;}
+    case "adm-gift-send":admSendGift(el);break;
+    case "adm-gift-history":adm.giftHistory=null;{const h=$("admGiftHistory");if(h)h.innerHTML=admGiftHistoryHTML();}loadAdmGiftHistory();break;
     case "adm-coins":{
       const amt=Math.abs(parseInt($("admCoins").value,10)||0)*parseInt(el.dataset.sign,10);
       if(!amt){toast("Entre un nombre de pièces.","error");break;}
@@ -6566,7 +6795,7 @@ function renderCurrentPageLive(){
   const chatBox=$("guildChatBox");
   const chatNearBottom=!chatBox||chatBox.scrollHeight-chatBox.scrollTop-chatBox.clientHeight<=120;
   const renders={home:renderHome,shop:renderShop,collection:renderCollectionPage,
-    arena:renderArena,guilds:renderGuilds,friends:renderFriends,quests:renderQuests,
+    arena:renderArena,guilds:renderGuilds,friends:renderFriends,mailbox:renderMailbox,quests:renderQuests,
     pass:renderPass,profile:renderProfile,settings:renderSettings};
   const fn=renders[currentPage];
   if(fn)fn();
@@ -6651,7 +6880,7 @@ async function liveRefresh(reason){
     }
     const derivedBefore=derivedStateKey(S());
     me={username:dMe.username,state:dMe.state,score:dMe.score,meta:dMe.meta||me.meta};
-    normalizeState();showGuildNotices();
+    normalizeState();showGuildNotices();showMailboxNotices();
     if(me.meta&&me.meta.version)noteVersion(me.meta.version);
     const derivedChanged=derivedStateKey(S())!==derivedBefore;
     if(derivedChanged)invalidateDerivedCaches();
