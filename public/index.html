@@ -1467,6 +1467,20 @@ header#topbar .minichip{background:rgba(10,12,40,.88)!important;
 .authcard .game-logo{width:118px;height:118px;margin:0 auto 10px}
 .menu-foot .game-logo{width:58px;height:58px;margin:2px auto 6px}
 @media(max-width:560px){.boot-logo .game-logo{width:50px;height:50px}.authcard .game-logo{width:104px;height:104px}}
+/* Badges quantité / numéros (capture Nyx 21/12, sac boosters ×2) :
+   l'ombre de texte globale écrasait les chiffres sombres sur fond
+   jaune. Badges nets, sans ombre, chiffres alignés, jamais compressés. */
+.countbadge,.offbadge,.passquest-badge,.menu-badge,.menubtn .mbadge,
+#globalChatBadge,.newbadge,.teambadge,.passnode,.passquest .diff{
+  text-shadow:none;font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap}
+.countbadge{display:inline-flex;align-items:center;justify-content:center;flex:none;
+  min-height:24px;padding:3px 10px;font-size:.88rem;letter-spacing:.01em;
+  background:linear-gradient(180deg,#ffe082,#ffcb05);color:#231a00;
+  border:1px solid rgba(122,92,0,.55)}
+.offbadge{display:inline-flex;align-items:center;min-height:24px;padding:3px 10px}
+.passquest-badge{display:inline-flex;align-items:center;min-height:26px}
+.menu-badge,.menubtn .mbadge,#globalChatBadge{line-height:1}
+@media(max-width:700px){.countbadge{font-size:.82rem;padding:2px 8px;min-height:22px}}
 </style>
 <link rel="preload" as="image" href="/noel.webp">
 <script>
