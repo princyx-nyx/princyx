@@ -1252,6 +1252,39 @@ main,footer,#authWrap{position:relative;z-index:1}
   .holiday-gift-pack{animation:none}
 }
 
+/* ---------- Cadeau du Nouvel An : 🎉 puis 3 cartes face cachée ---------- */
+.newyear-modal{text-align:center;overflow:hidden}
+.newyear-modal h2{margin-right:0}
+.newyear-party{font-size:6.2rem;line-height:1.15;margin:10px 0 2px;display:inline-block;
+  filter:drop-shadow(0 18px 22px rgba(0,0,0,.45));animation:newYearBob 1.6s ease-in-out infinite alternate}
+@keyframes newYearBob{from{transform:translateY(4px) rotate(-3deg) scale(.98)}to{transform:translateY(-7px) rotate(3deg) scale(1.04)}}
+.newyear-stage.unwrapping .newyear-party{animation:holidayGiftShake .16s ease-in-out 5 alternate}
+.newyear-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 6px}
+.newyear-card{border:0;padding:0;background:none;cursor:pointer;min-width:0;perspective:800px;
+  animation:holidayGiftReveal .6s cubic-bezier(.2,.9,.3,1.25) both}
+.newyear-card:nth-child(2){animation-delay:.14s}
+.newyear-card:nth-child(3){animation-delay:.28s}
+.newyear-flip{position:relative;width:100%;aspect-ratio:63/88;transform-style:preserve-3d;
+  transition:transform .65s cubic-bezier(.3,.7,.3,1.15)}
+.newyear-card.revealed{cursor:default}
+.newyear-card.revealed .newyear-flip{transform:rotateY(180deg)}
+.newyear-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  border-radius:13px;overflow:hidden}
+.newyear-face.back{transform:rotateY(180deg)}
+.newyear-face .cardback{border-width:3px;border-radius:13px}
+.newyear-face .poke{height:100%;padding:5px;border-radius:13px;cursor:default}
+.newyear-face .poke:hover{transform:none}
+.newyear-face .poke .nm{font-size:.78rem;margin-top:5px;white-space:normal}
+.newyear-face .poke .sub{font-size:.68rem}
+.newyear-face .cardimg{border-radius:9px}
+@media(max-width:430px){.newyear-party{font-size:5rem}.newyear-cards{gap:7px}
+  .newyear-face .poke .nm{font-size:.68rem}.newyear-face .poke .sub{font-size:.6rem}}
+@media(prefers-reduced-motion:reduce){
+  .newyear-party,.newyear-card{animation:none}
+  .newyear-stage.unwrapping .newyear-party{animation:none}
+  .newyear-flip{transition-duration:.01s}
+}
+
 /* Annonces des mises à jour à l'accueil : à côté du plus beau tirage sur
    ordinateur, au-dessus sur mobile. */
 .home-best-news{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);
@@ -1831,6 +1864,10 @@ let teamSel=null;            // sélecteur d'équipe global PvP / GDG en cours
 let confirmCb=null;
 let holidayGiftShownKey="";
 let holidayGiftClaiming=false;
+let newYearGiftShownKey="";
+let newYearGiftClaiming=false;
+let newYearGiftCards=[];
+let newYearGiftRevealed=new Set();
 let globalChat={open:false,messages:[],pending:[],online:0,loading:false,sending:false,error:"",
   unread:0,lastSeenId:"",loaded:false,timer:null,rules:null,showRules:false,renderedSig:"",rulesRendered:null};
 const GLOBAL_CHAT_VISIBLE_MAX=30; /* seuls les 30 derniers messages sont visibles */
@@ -1976,6 +2013,8 @@ function normalizeState(){
   m.titles=Array.isArray(m.titles)?m.titles:[];
   m.pass=(m.pass&&typeof m.pass==="object")?m.pass:null;
   m.holidayGift=(m.holidayGift&&typeof m.holidayGift==="object")?m.holidayGift:null;
+  m.newYearGift=(m.newYearGift&&typeof m.newYearGift==="object")?m.newYearGift:null;
+  m.calendar=(m.calendar&&typeof m.calendar==="object")?m.calendar:null;
   if(m.pass){m.pass.quests=Array.isArray(m.pass.quests)?m.pass.quests:[];
     m.pass.levels=Array.isArray(m.pass.levels)?m.pass.levels:[];}
   s.guildNotices=Array.isArray(s.guildNotices)?s.guildNotices:[];
@@ -2607,7 +2646,7 @@ function enterApp(){
   renderAll();goPage(currentPage||"home");showGuildNotices();
   loadShowcase();loadSocial(true);loadOffers(true);loadGlobalChat();scheduleGlobalChatPoll();
   startLiveRefresh();
-  setTimeout(()=>maybeShowHolidayGift(),450);
+  setTimeout(()=>maybeShowNewYearGift(),450);
 }
 function logout(silent){
   stopLiveRefresh();closeGlobalChat();globalChat.messages=[];globalChat.unread=0;globalChat.lastSeenId="";globalChat.loaded=false;globalChat.pending=[];globalChat.showRules=false;globalChat.renderedSig="";globalChat.rulesRendered=null;
@@ -2648,6 +2687,11 @@ function questsBlock(list,title){
    Pour ajouter une annonce : copie un bloc ci-dessous en haut de la liste,
    change id/date/icon/title/summary/details. La plus récente en premier. */
 const ANNOUNCEMENTS=[
+  {id:"cadeau-nouvel-an",date:"21/12",icon:"🎉",title:"Cadeau du Nouvel An",
+   summary:"Le 1er janvier, un cadeau surprise pour tous les joueurs.",
+   details:["Le 1er janvier, chaque joueur reçoit un cadeau 🎉 à ouvrir, une seule fois.",
+     "Dedans : 3 cartes GX shiny face cachée de Destinées Occultes Coffre Étincelant, à révéler une par une.",
+     "Les 3 cartes rejoignent directement ta collection."]},
   {id:"legendaires-secretes",date:"20/12",icon:"🌟",title:"Cartes légendaires secrètes",
    summary:"Les Mew RGB et le Dracaufeu 1re édition sont les plus rares du jeu.",
    details:["Nouvelle rareté Légendaire secrète, au-dessus des Hyper rares.",
@@ -2712,6 +2756,13 @@ function renderHome(){
   const dailyAt=m.dailyAvailableAt||0;
   const dailyReady=!dailyAt||dailyAt<=now;
   let h="";
+  if(m.newYearGift&&m.newYearGift.available){
+    h+='<div class="panel"><h2>🎉 Cadeau du Nouvel An</h2>'
+      +'<p class="muted">Bonne année ! Ton cadeau du <b>1er janvier</b> t’attend : '
+      +'<b>3 cartes GX shiny face cachée</b> de Destinées Occultes Coffre Étincelant, à révéler une par une.'
+      +(m.newYearGift.simulated?' <b class="yellow">(date simulée ADM, test)</b>':"")+'</p>'
+      +'<button class="btn" style="width:100%" data-act="new-year-gift-show">🎉 Ouvrir mon cadeau du Nouvel An</button></div>';
+  }
   if(m.holidayGift&&m.holidayGift.available){
     h+='<div class="panel"><h2>🎁 Cadeau des fêtes</h2>'
       +'<p class="muted">Première connexion du jour : un <b>pack McDonald’s au hasard</b> t’attend dans ton cadeau. '
@@ -3583,6 +3634,90 @@ async function pickDraw(choice,btn){
 }
 
 
+/* ---------------- Cadeau du Nouvel An ----------------
+   Le serveur décide de l'éligibilité (1er janvier 2027 Europe/Paris, ou
+   date simulée ADM pour le compte qui l'a réglée), donne les 3 cartes GX
+   shiny et verrouille l'anti-double. Le client montre le 🎉, puis les
+   3 cartes face cachée à révéler une par une (ou toutes d'un coup). */
+function newYearGiftInfo(){return me&&M()?M().newYearGift:null;}
+function maybeShowNewYearGift(){
+  const g=newYearGiftInfo();
+  if(!me||!g||!g.available||newYearGiftClaiming){maybeShowHolidayGift();return;}
+  const key=me.username+":"+(g.effectiveDate||g.date||"");
+  if(newYearGiftShownKey===key)return;
+  if(openState||pickerCb||teamSel||confirmCb||$("tutoGuide"))return;
+  const mr=$("modalRoot");if(mr&&mr.children.length)return;
+  newYearGiftShownKey=key;
+  showNewYearGift();
+}
+function showNewYearGift(){
+  const g=newYearGiftInfo();
+  if(!g||!g.available)return;
+  openModal('<div class="newyear-modal"><h2>🎉 Cadeau du Nouvel An</h2>'
+    +'<p class="holiday-gift-note">Bonne année ! Tous les joueurs reçoivent ce cadeau le <b>1er janvier</b> : '
+    +'ouvre-le pour découvrir <b>3 cartes GX shiny face cachée</b> de Destinées Occultes Coffre Étincelant.'
+    +(g.simulated?'<br><b class="yellow">Date simulée ADM : cadeau réel, une seule fois.</b>':"")+'</p>'
+    +'<div class="newyear-stage" id="newYearStage" aria-hidden="true">'
+    +'<span class="newyear-party">🎉</span></div>'
+    +'<div class="btnrow" style="justify-content:center">'
+    +'<button class="btn" id="newYearClaimBtn" data-act="new-year-gift-claim" style="font-size:1.08rem;padding:14px 24px">🎉 Ouvrir mon cadeau</button>'
+    +'<button class="btn ghost" data-act="new-year-gift-later">Plus tard</button>'
+    +'</div></div>');
+}
+async function claimNewYearGift(){
+  if(newYearGiftClaiming)return;
+  newYearGiftClaiming=true;
+  const stage=$("newYearStage"),btn=$("newYearClaimBtn");
+  if(stage)stage.classList.add("unwrapping");
+  if(btn){btn.disabled=true;btn.textContent="🎉 Ouverture…";}
+  const started=Date.now();
+  try{
+    const d=await api("/api/new-year-gift/claim",{});
+    const wait=Math.max(0,1150-(Date.now()-started));
+    if(wait)await new Promise(r=>setTimeout(r,wait));
+    applyData(d,{silent:true});
+    newYearGiftCards=Array.isArray(d.cards)?d.cards:[];
+    newYearGiftCards.forEach(c=>{if(c&&c.id)cardCache[c.id]=c;});
+    newYearGiftRevealed=new Set();
+    renderNewYearReveal();
+  }catch(e){
+    toast(e.message,"error");
+    closeModal();
+    try{const d=await api("/api/me");applyData(d,{silent:true});}catch(_){}
+  }finally{
+    newYearGiftClaiming=false;
+  }
+}
+function renderNewYearReveal(){
+  const total=newYearGiftCards.length, done=newYearGiftRevealed.size;
+  openModal('<div class="newyear-modal"><h2>🎉 Bonne année !</h2>'
+    +'<p class="holiday-gift-note">'+(done<total
+      ?'3 cartes face cachée t’attendent : <b>appuie sur chacune</b> pour la révéler !'
+      :'Tes 3 cartes GX shiny sont dans ta collection ✨')+'</p>'
+    +'<div class="newyear-cards">'
+    +newYearGiftCards.map(function(c,i){
+      const rev=newYearGiftRevealed.has(i);
+      return '<button type="button" class="newyear-card'+(rev?" revealed":"")+'" data-act="new-year-reveal" data-i="'+i+'"'
+        +' aria-label="'+(rev?esc(c.name||"Carte révélée"):"Carte face cachée, appuie pour révéler")+'">'
+        +'<span class="newyear-flip" style="display:block">'
+        +'<span class="newyear-face" style="display:block"><span class="cardback"><span class="cb-t">GLYPHONYX</span><span class="ball2"></span><span class="cb-b">🎉</span></span></span>'
+        +'<span class="newyear-face back" style="display:block"><span class="poke '+rarityClass(c)+'" style="display:block">'
+        +(c.isNew?'<span class="newbadge">NOUVELLE</span>':"")
+        +cardImgHTML(c)
+        +'<span class="nm" style="display:block">'+esc(c.name||"")+'</span>'
+        +'<span class="sub" style="display:block">'+esc(rarityLabel(c))+(c.setName?"<br>"+esc(c.setName):"")+'</span>'
+        +'</span></span>'
+        +'</span></button>';
+    }).join("")
+    +'</div>'
+    +'<div class="btnrow" style="justify-content:center">'
+    +(done<total
+      ?'<button class="btn alt" data-act="new-year-reveal-all">✨ Tout révéler</button>'
+      :'<button class="btn" data-act="new-year-gift-done">✅ Génial !</button>')
+    +'</div></div>');
+  observeLazy($("modalRoot"));
+}
+
 /* ---------------- Cadeau quotidien des fêtes ----------------
    Le serveur décide de l'éligibilité (décembre -> 3 janvier, Europe/Paris),
    tire le pack McDo au hasard et verrouille l'anti-double. Le client ne
@@ -3592,6 +3727,8 @@ function holidayGiftInfo(){return me&&M()?M().holidayGift:null;}
 function maybeShowHolidayGift(){
   const g=holidayGiftInfo();
   if(!me||!g||!g.available||holidayGiftClaiming)return;
+  const nyg=newYearGiftInfo();
+  if(nyg&&nyg.available)return; /* le cadeau du Nouvel An passe d'abord */
   const key=me.username+":"+g.date;
   if(holidayGiftShownKey===key)return;
   if(openState||pickerCb||teamSel||confirmCb||$("tutoGuide"))return;
@@ -5639,6 +5776,21 @@ function renderAdmPanel(){
         return '<button class="btn small'+(cur?" on":"")+'" data-act="adm-theme" data-theme="'+o[0]+'" aria-pressed="'+(cur?"true":"false")+'">'+o[1]+'</button>';
       }).join("")
     +'</div></div>'
+    /* Calendrier simulé : tester le cadeau du Nouvel An */
+    +'<div class="admbox wide"><h3>📅 Calendrier (test Nouvel An)</h3>'
+    +'<p class="muted small" style="margin:0">Avance la date <b>pour ton compte seulement</b> pour tester le cadeau du 1er janvier : '
+    +'les autres joueurs restent à la vraie date, et le reste du jeu aussi. '
+    +'Attention : un cadeau réclamé pendant le test est réel et ne sera pas redonné le 1er janvier.</p>'
+    +'<p class="muted small" style="margin:8px 0 0">Date réelle : <b>'+esc((M().calendar&&M().calendar.realDate)||"")+'</b>'
+    +((M().calendar&&M().calendar.simulated)
+      ?' · <b class="yellow">Date simulée : '+esc(M().calendar.simulatedDate)+'</b>'
+      :' · aucune simulation en cours')+'</p>'
+    +'<input type="date" id="admSimDate" value="'+esc((M().calendar&&M().calendar.simulatedDate)||"2027-01-01")+'">'
+    +'<div class="btnrow" style="margin-top:6px">'
+    +'<button class="btn small" data-act="adm-sim-jan1">🎉 Avancer au 1er janvier</button>'
+    +'<button class="btn alt small" data-act="adm-sim-date">📅 Appliquer la date choisie</button>'
+    +'<button class="btn ghost small" data-act="adm-sim-clear">↩️ Revenir à la date normale</button>'
+    +'</div></div>'
     /* Bannissement du jeu */
     +'<div class="admbox wide"><h3>🚫 Bannir un joueur du jeu</h3>'
     +'<input type="search" id="admBanTarget" autocomplete="off" placeholder="👤 Pseudo du joueur à bannir…" value="'+esc(adm.banTarget||adm.target||"")+'">'
@@ -5951,6 +6103,16 @@ document.addEventListener("click",async e=>{
       const id=el.dataset.id;
       if(openAnnouncements.has(id))openAnnouncements.delete(id);else openAnnouncements.add(id);
       renderHome();observeLazy($("page-home"));break;}
+    case "new-year-gift-show":showNewYearGift();break;
+    case "new-year-gift-claim":claimNewYearGift();break;
+    case "new-year-gift-later":closeModal();setTimeout(()=>maybeShowHolidayGift(),350);break;
+    case "new-year-reveal":{
+      const i=parseInt(el.dataset.i,10);
+      if(!newYearGiftRevealed.has(i)){newYearGiftRevealed.add(i);renderNewYearReveal();}
+      break;}
+    case "new-year-reveal-all":
+      newYearGiftCards.forEach((c,i)=>newYearGiftRevealed.add(i));renderNewYearReveal();break;
+    case "new-year-gift-done":closeModal();setTimeout(()=>maybeShowHolidayGift(),350);break;
     case "holiday-gift-show":showHolidayGift();break;
     case "holiday-gift-claim":claimHolidayGift();break;
     case "holiday-gift-later":closeModal();break;
@@ -6121,6 +6283,12 @@ document.addEventListener("click",async e=>{
     case "adm-ban":admBanPlayer();break;
     case "adm-unban":admUnbanPlayer(el.dataset.username,el.dataset.display);break;
     case "adm-theme":admAction({action:"setTheme",theme:el.dataset.theme}).then(function(d){if(d)renderAdmPanel();});break;
+    case "adm-sim-jan1":admAction({action:"setSimulatedDate",date:"2027-01-01"}).then(function(d){if(d)renderAdmPanel();});break;
+    case "adm-sim-date":{
+      const inp=$("admSimDate");const date=inp?inp.value:"";
+      if(!date){toast("Choisis une date.","error");break;}
+      admAction({action:"setSimulatedDate",date}).then(function(d){if(d)renderAdmPanel();});break;}
+    case "adm-sim-clear":admAction({action:"clearSimulatedDate"}).then(function(d){if(d)renderAdmPanel();});break;
     case "adm-timers":admAction({action:"resetTimers"});break;
     case "adm-stats":admAction({action:"stats"});break;
     case "confirm-yes":{
@@ -6364,7 +6532,7 @@ async function liveRefresh(reason){
     if(dSocial&&Array.isArray(dSocial.globalChat))setGlobalChatMessages(dSocial.globalChat,undefined,{});
     applyLiveRender(derivedChanged);
     if(derivedChanged)refreshDerivedAfterState();
-    maybeShowHolidayGift();
+    maybeShowNewYearGift();
   }catch(e){
     /* Hors-ligne / serveur injoignable : silencieux, on réessaiera plus tard */
     live.failures=Math.min(live.failures+1,4);
