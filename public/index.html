@@ -2209,8 +2209,8 @@ body::before,body::after{filter:none!important}
    Structure et infos inchangées : avatar, pseudo, badges Admin/PASS/👑+,
    @pseudo · grade, pièces · boosters, bouton fermer. */
 html[data-theme="noel"] #menuPanel::before{display:none}
-.menu-head{position:relative;align-items:flex-start;gap:12px;min-height:208px;
-  padding:38px 16px 14px 24px;margin-bottom:14px;border:2px solid #ffcb05;border-radius:20px;
+.menu-head{position:relative;align-items:flex-start;gap:12px;min-height:216px;
+  padding:16px 14px;margin-bottom:14px;border:2px solid #ffcb05;border-radius:20px;
   background:
     linear-gradient(180deg,rgba(8,12,38,.62) 0%,rgba(8,12,38,.34) 42%,rgba(8,12,38,.58) 100%),
     url("/menu-noel.webp") 60% center/cover no-repeat,
@@ -2220,19 +2220,55 @@ html[data-theme="noel"] #menuPanel::before{display:none}
   border-radius:15px;pointer-events:none}
 .menu-head::after{content:"✦";position:absolute;top:1px;left:50%;transform:translateX(-50%);
   color:#ffd83d;font-size:.82rem;line-height:1;text-shadow:0 0 8px rgba(255,216,61,.9);pointer-events:none}
-/* Disposition calquée sur la capture Princeleonidas : avatar en haut à
-   gauche, colonne de texte à droite en lignes explicites (pseudo, badge
-   titre dessous, @ · grade, pièces · boosters avec retour à la ligne). */
-.menu-head .menu-me{position:relative;z-index:1;align-items:flex-start;gap:12px;width:100%}
-.menu-head .grow{display:block;line-height:1.42}
-.menu-head .avatar-md{width:46px;height:46px;flex:none;margin-top:1px;border:2.5px solid #ffd83d;
+/* Cadre en 3 lignes de texte (demande Nyx 21/12) :
+   1) pseudo + titre + PASS + 👑+ si présent, sur la même ligne ;
+   2) @pseudo · grade ; 3) pièces · boosters.
+   Les 3 lignes prennent toute la largeur du cadre (avatar au-dessus à
+   gauche, bouton ✕ au-dessus à droite) : à côté de l'avatar, la colonne
+   restante est trop étroite pour tenir pseudo long + 3 badges en une
+   ligne lisible. Taille compacte automatique (classes posées par
+   renderMenu) quand pseudo + badges sont longs, pour ne jamais passer
+   à la ligne ni tronquer. */
+.menu-head .menu-me{position:relative;z-index:1;display:grid;width:100%;
+  grid-template-columns:54px minmax(0,1fr);
+  grid-template-areas:"avatar ." "line1 line1" "details details";
+  column-gap:12px;row-gap:11px;align-items:center}
+.menu-head .grow{display:contents}
+.menu-head .avatar-md{grid-area:avatar;width:54px;height:54px;flex:none;margin:0;border:2.5px solid #ffd83d;
   box-shadow:0 0 0 2px rgba(120,72,0,.75),0 6px 16px rgba(0,0,0,.55)}
-.menu-head .mn{display:block;padding-right:34px;margin-bottom:11px;font-size:1.18rem;line-height:1.16;letter-spacing:.01em;color:#fff}
-.menu-head .menu-badges{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 7px}
-.menu-head .titlebadge,.menu-head .passbadge,.menu-head .plusbadge{margin:0;font-size:.78rem;line-height:1.25;padding:3px 11px;vertical-align:middle}
-.menu-head .small{display:block;font-size:.96rem;line-height:1.5;letter-spacing:0;color:#fff;font-weight:750;text-shadow:0 1px 3px rgba(0,0,0,.95),0 2px 10px rgba(0,0,0,.8)}
+.menu-head .menu-line1{grid-area:line1;display:flex;align-items:center;gap:7px;
+  flex-wrap:nowrap;min-width:0;white-space:nowrap}
+.menu-head .mn{display:block;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;padding-right:0;margin:0;font-size:1.18rem;line-height:1.2;letter-spacing:.01em;color:#fff}
+.menu-head .menu-badges{display:flex;flex-wrap:nowrap;gap:5px;margin:0;flex:none}
+.menu-head .titlebadge,.menu-head .passbadge,.menu-head .plusbadge{margin:0;font-size:.76rem;line-height:1.25;padding:3px 9px;vertical-align:middle;white-space:nowrap}
+.menu-head .menu-details{grid-area:details;display:block;min-width:0}
+.menu-head .small{display:block;font-size:.93rem;line-height:1.62;letter-spacing:0;color:#fff;font-weight:750;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  text-shadow:0 1px 3px rgba(0,0,0,.95),0 2px 10px rgba(0,0,0,.8)}
 .menu-head .small.muted{color:#eef1ff}
-.menu-head>.iconbtn{position:absolute;top:10px;right:10px;z-index:2;width:32px;height:32px;
+.menu-head.menu-compact .menu-line1{gap:5px}
+.menu-head.menu-compact .menu-badges{gap:4px}
+.menu-head.menu-compact .mn{font-size:1rem}
+.menu-head.menu-compact .titlebadge,.menu-head.menu-compact .passbadge,.menu-head.menu-compact .plusbadge{font-size:.66rem;padding:2px 6px}
+.menu-head.menu-compact .small{font-size:.88rem}
+.menu-head.menu-xcompact .menu-line1{gap:5px}
+.menu-head.menu-xcompact .menu-badges{gap:4px}
+.menu-head.menu-xcompact .mn{font-size:.9rem}
+.menu-head.menu-xcompact .titlebadge,.menu-head.menu-xcompact .passbadge,.menu-head.menu-xcompact .plusbadge{font-size:.61rem;padding:1px 5px}
+.menu-head.menu-xcompact .small{font-size:.84rem}
+/* Sur PC le menu est plus large : pas besoin de la taille compacte. */
+body:not(.view-mobile) .menu-head.menu-compact .mn,
+body:not(.view-mobile) .menu-head.menu-xcompact .mn{font-size:1.18rem}
+body:not(.view-mobile) .menu-head.menu-compact .titlebadge,
+body:not(.view-mobile) .menu-head.menu-compact .passbadge,
+body:not(.view-mobile) .menu-head.menu-compact .plusbadge,
+body:not(.view-mobile) .menu-head.menu-xcompact .titlebadge,
+body:not(.view-mobile) .menu-head.menu-xcompact .passbadge,
+body:not(.view-mobile) .menu-head.menu-xcompact .plusbadge{font-size:.76rem;padding:3px 9px}
+body:not(.view-mobile) .menu-head.menu-compact .small,
+body:not(.view-mobile) .menu-head.menu-xcompact .small{font-size:.93rem}
+.menu-head>.iconbtn{position:absolute;top:14px;right:12px;z-index:2;width:32px;height:32px;
   background:none;border:0;color:#fff;font-size:1.15rem;
   text-shadow:0 1px 3px rgba(0,0,0,.9)}
 html[data-theme="nouvelan"] .menu-head{background-image:
@@ -3422,17 +3458,28 @@ function renderMenu(keepPanel){
      ne se reconstruit que si quelque chose d'affiché a changé. */
   const menuSig=[me.username,currentPage,total,S().coins,M().counts.packs,S().avatar,
     displayName(),M().grade,JSON.stringify(myTitle()),plusAccess(),JSON.stringify(myPlusStyle()),
+    !!(M().pass&&M().pass.premium),
     PAGES.map(pg=>menuBadge(pg.id)).join(",")].join("|");
   if(menuSig===menuRenderSig&&panel.innerHTML)return;
   menuRenderSig=menuSig;
+  /* Cadre du menu en 3 lignes : 1) pseudo + titre + PASS + 👑+ si présent,
+     2) @pseudo · grade, 3) pièces · boosters. Taille compacte si la
+     1re ligne est longue, pour qu'elle tienne sans passer à la ligne. */
+  const menuTitle=myTitle();
+  const menuBadges=titleBadgeHTML(menuTitle)+myPassBadgeHTML()+myPlusBadgeHTML();
+  const menuLine1Units=displayName().length*1.15
+    +((menuTitle&&menuTitle.label)?menuTitle.label.length+3:0)
+    +((M().pass&&M().pass.premium)?7:0)+(plusAccess()?4:0);
+  const menuHeadCls=menuLine1Units>32?" menu-xcompact":menuLine1Units>26?" menu-compact":"";
   panel.innerHTML=
-    '<div class="menu-head"><button class="menu-me" data-act="player-profile" data-username="'+esc(me.username)+'" aria-label="Voir mon profil public">'
+    '<div class="menu-head'+menuHeadCls+'"><button class="menu-me" data-act="player-profile" data-username="'+esc(me.username)+'" aria-label="Voir mon profil public">'
     +myAvatarHTML("avatar-md")
-    +'<span class="grow"><span class="mn">'+myNameHTML()+'</span>'
-    +((titleBadgeHTML(myTitle())||myPassBadgeHTML()||myPlusBadgeHTML())?'<span class="menu-badges">'+titleBadgeHTML(myTitle())+myPassBadgeHTML()+myPlusBadgeHTML()+'</span>':'')
+    +'<span class="grow"><span class="menu-line1"><span class="mn">'+myNameHTML()+'</span>'
+    +(menuBadges?'<span class="menu-badges">'+menuBadges+'</span>':'')
+    +'</span><span class="menu-details">'
     +'<span class="small muted">@'+esc(me.username)+' · '+esc(M().grade||"Dresseur")+'</span>'
     +'<span class="small"><span class="yellow"><b>'+fmt(S().coins)+'</b> pièces</span>'
-    +' · <b>'+fmt(M().counts.packs)+'</b> boosters</span></span></button>'
+    +' · <b>'+fmt(M().counts.packs)+'</b> boosters</span></span></span></button>'
     +'<button class="iconbtn" data-act="menu-close" aria-label="Fermer le menu">✕</button></div>'
     +PAGES.map(pg=>{
       const n=menuBadge(pg.id);
