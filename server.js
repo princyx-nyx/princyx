@@ -374,6 +374,19 @@ const glyphonyxPlusGranted = state => !!(state && state.glyphonyxPlus && state.g
 const hasGlyphonyxPlus = player => !!player &&
   (isGameAdminUsername(player.username) || glyphonyxPlusGranted(player.state));
 const glyphonyxPlusNames = players => new Set((players || []).filter(hasGlyphonyxPlus).map(x => x.username));
+/* Personnalisation Glyphonyx+ : couleur de bulle chat (hex libre validé)
+   + cadre/icône autour de la PDP (liste fermée). Réservé débloqués/admins,
+   recalculé côté serveur à l'affichage : visible par les autres, et
+   disparaît si le joueur est reverrouillé. */
+const PLUS_FRAMES = new Set(['crown','rainbow','galaxy','fire','ice','nature','lightning','heart','star','pokeball']);
+const normalizePlusColor = v => /^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v).toLowerCase() : '#ffcb05';
+const normalizePlusFrame = v => PLUS_FRAMES.has(String(v || '')) ? String(v) : 'crown';
+const plusStyle = player => {
+  if (!hasGlyphonyxPlus(player)) return null;
+  const g = (player.state && player.state.glyphonyxPlus) || {};
+  return { chatColor: normalizePlusColor(g.chatColor), frame: normalizePlusFrame(g.frame) };
+};
+const glyphonyxPlusStyles = players => new Map((players || []).filter(hasGlyphonyxPlus).map(x => [x.username, plusStyle(x)]));
 const glyphonyxPlusView = player => {
   const adminAccess = isGameAdminUsername(player && player.username);
   const granted = glyphonyxPlusGranted(player && player.state);
@@ -383,6 +396,9 @@ const glyphonyxPlusView = player => {
   const dailyClaimed = active && g.dailyClaimedDate === date;
   const dailySet = dailyClaimed && g.dailySetId ? SETS.find(x => x.id === g.dailySetId) : null;
   return { test: true, unlocked: active, active, adminAccess, granted,
+    style: active ? plusStyle(player) : null,
+    chatColor: active ? normalizePlusColor(g.chatColor) : null,
+    frame: active ? normalizePlusFrame(g.frame) : null,
     grantedAt: granted && Number.isFinite(+g.grantedAt) ? +g.grantedAt : null,
     grantedBy: granted && g.grantedBy ? String(g.grantedBy) : null,
     daily: { date, coins: PLUS_DAILY_COINS, packCount: 1,
@@ -1139,7 +1155,7 @@ function newState() {
     quests: { date: dayKey(), week: weekKey(), progress: {}, weeklyProgress: 0, claimed: [] },
     achievements: [], albumRewards: {}, bestPull: null, pulls: [], pass: null,
     stats: { bestRank: 0, wishesGranted: 0 }, guildNotices: [], ban: null,
-    glyphonyxPlus: { unlocked: false, grantedAt: null, grantedBy: null, dailyClaimedDate: null, dailySetId: null, weeklyGiftWeek: null }
+    glyphonyxPlus: { unlocked: false, grantedAt: null, grantedBy: null, dailyClaimedDate: null, dailySetId: null, weeklyGiftWeek: null, chatColor: '#ffcb05', frame: 'crown' }
   };
 }
 function migrate(p) {
@@ -1172,7 +1188,9 @@ function migrate(p) {
     grantedBy: s.glyphonyxPlus.grantedBy ? String(s.glyphonyxPlus.grantedBy).slice(0, 24) : null,
     dailyClaimedDate: /^\d{4}-\d{2}-\d{2}$/.test(s.glyphonyxPlus.dailyClaimedDate || '') ? s.glyphonyxPlus.dailyClaimedDate : null,
     dailySetId: s.glyphonyxPlus.dailySetId ? String(s.glyphonyxPlus.dailySetId).slice(0, 40) : null,
-    weeklyGiftWeek: /^\d{4}-\d{2}-\d{2}$/.test(s.glyphonyxPlus.weeklyGiftWeek || '') ? s.glyphonyxPlus.weeklyGiftWeek : null };
+    weeklyGiftWeek: /^\d{4}-\d{2}-\d{2}$/.test(s.glyphonyxPlus.weeklyGiftWeek || '') ? s.glyphonyxPlus.weeklyGiftWeek : null,
+    chatColor: normalizePlusColor(s.glyphonyxPlus.chatColor),
+    frame: normalizePlusFrame(s.glyphonyxPlus.frame) };
   if (!s.holidayGift || typeof s.holidayGift !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(s.holidayGift.date || '') || typeof s.holidayGift.setId !== 'string') s.holidayGift = null;
   if (!s.newYearGift || typeof s.newYearGift !== 'object' || Array.isArray(s.newYearGift) || !Number.isFinite(+s.newYearGift.at)) s.newYearGift = null;
   if (!Array.isArray(s.pulls)) s.pulls = [];
@@ -1592,7 +1610,7 @@ function guildSummary(record, members, viewer, offers, bannedNames) {
     name: record.to_user, motif, motifId: motif.id,
     joinMode: mode.id, joinModeLabel: mode.label, joinModeIcon: mode.icon, joinModeDesc: mode.desc,
     leader: leader ? leader.username : null, leaderName: leader ? (leader.state.displayName || leader.username) : null, leaderGameAdmin: leader ? isGameAdminUsername(leader.username) : false,
-    leaderGlyphonyxPlus: leader ? hasGlyphonyxPlus(leader) : false,
+    leaderGlyphonyxPlus: leader ? hasGlyphonyxPlus(leader) : false, leaderPlusStyle: leader ? plusStyle(leader) : null,
     avatar: leader ? (leader.state.avatar || 'pikachu') : 'pikachu',
     deputies: (pl.deputies || []).filter(u => !hidden.has(u) && members.some(x => x.username === u)),
     members: members.length, membersOnline: members.filter(isOnline).length,
@@ -1692,12 +1710,12 @@ function playerSummary(x, record) {
     avatar: x.state.avatar || 'pikachu', title: titleSummary(x.state), online: isOnline(x), lastSeen: x.state.lastSeen || 0,
     guild: x.state.guild || null,
     guildMotif: motif, guildRole: record ? guildRoleOf(record, x.username) : (x.state.guildRole || null),
-    cards: distinct(x.state), grade: grade(x.state), passPremium: hasPremiumPass(x.state), gameAdmin: isGameAdminUsername(x.username), glyphonyxPlus: hasGlyphonyxPlus(x)
+    cards: distinct(x.state), grade: grade(x.state), passPremium: hasPremiumPass(x.state), gameAdmin: isGameAdminUsername(x.username), glyphonyxPlus: hasGlyphonyxPlus(x), plusStyle: plusStyle(x)
   };
 }
-const fallbackSummary = u => ({ username: u, displayName: u, avatar: 'pikachu', title: titleSummary({ title: 'debutant' }), online: false, lastSeen: 0, guild: null, guildMotif: null, guildRole: null, cards: 0, grade: GRADES[0][1], passPremium: false, gameAdmin: isGameAdminUsername(u), glyphonyxPlus: isGameAdminUsername(u) });
+const fallbackSummary = u => ({ username: u, displayName: u, avatar: 'pikachu', title: titleSummary({ title: 'debutant' }), online: false, lastSeen: 0, guild: null, guildMotif: null, guildRole: null, cards: 0, grade: GRADES[0][1], passPremium: false, gameAdmin: isGameAdminUsername(u), glyphonyxPlus: isGameAdminUsername(u), plusStyle: isGameAdminUsername(u) ? { chatColor: '#ffcb05', frame: 'crown' } : null });
 const byOnlineThenName = (a, b) => (b.online - a.online) || String(a.displayName).localeCompare(String(b.displayName), 'fr');
-function guildChatView(offers, guild, bannedNames, plusNames) {
+function guildChatView(offers, guild, bannedNames, plusStyles) {
   if (!guild) return [];
   const hidden = bannedNames || new Set();
   return offers.filter(o => o.kind === 'guildchat' && o.to_user === guild && !hidden.has(o.from_user))
@@ -1709,8 +1727,10 @@ function guildChatView(offers, guild, bannedNames, plusNames) {
       displayName: (o.payload && o.payload.displayName) || o.from_user,
       avatar: (o.payload && o.payload.avatar) || 'pikachu',
       title: (o.payload && o.payload.title) || null, gameAdmin: isGameAdminUsername(o.from_user),
-      glyphonyxPlus: plusNames ? plusNames.has(o.from_user)
+      glyphonyxPlus: plusStyles ? plusStyles.has(o.from_user)
         : !!((o.payload && o.payload.glyphonyxPlus) || isGameAdminUsername(o.from_user)),
+      plusStyle: plusStyles ? (plusStyles.get(o.from_user) || null)
+        : ((o.payload && o.payload.plusStyle) || (isGameAdminUsername(o.from_user) ? { chatColor: '#ffcb05', frame: 'crown' } : null)),
       guildMotif: (o.payload && o.payload.guildMotif) || null,
       guildRole: (o.payload && o.payload.guildRole) || null,
       created_at: o.created_at
@@ -1727,7 +1747,7 @@ const GLOBAL_CHAT_RULES = [
   'Pas de pub ni de liens',
   'Pas d’infos personnelles (nom, adresse, école, téléphone…)'
 ];
-function globalChatView(offers, bannedNames, plusNames) {
+function globalChatView(offers, bannedNames, plusStyles) {
   const hidden = bannedNames || new Set();
   return (offers || []).filter(o => o.kind === 'globalchat' && o.status !== 'deleted' &&
       !(o.payload && o.payload.deleted) && !hidden.has(o.from_user))
@@ -1739,8 +1759,10 @@ function globalChatView(offers, bannedNames, plusNames) {
       displayName: (o.payload && o.payload.displayName) || o.from_user,
       avatar: (o.payload && o.payload.avatar) || 'pikachu',
       title: (o.payload && o.payload.title) || null, gameAdmin: isGameAdminUsername(o.from_user),
-      glyphonyxPlus: plusNames ? plusNames.has(o.from_user)
+      glyphonyxPlus: plusStyles ? plusStyles.has(o.from_user)
         : !!((o.payload && o.payload.glyphonyxPlus) || isGameAdminUsername(o.from_user)),
+      plusStyle: plusStyles ? (plusStyles.get(o.from_user) || null)
+        : ((o.payload && o.payload.plusStyle) || (isGameAdminUsername(o.from_user) ? { chatColor: '#ffcb05', frame: 'crown' } : null)),
       guild: (o.payload && o.payload.guild) || null,
       guildMotif: (o.payload && o.payload.guildMotif) || null,
       created_at: o.created_at
@@ -1751,7 +1773,7 @@ async function globalChatPayload(p) {
   if (!players.some(x => x.username === p.username)) players.push(p);
   const offers = await getOffers();
   return {
-    globalChat: globalChatView(offers, bannedUsernameSet(players), glyphonyxPlusNames(players)),
+    globalChat: globalChatView(offers, bannedUsernameSet(players), glyphonyxPlusStyles(players)),
     rules: GLOBAL_CHAT_RULES,
     rulesAccepted: true, // accès direct : règles acceptées à l’inscription, comptes existants sans re-acceptation
     online: visiblePlayers(players).filter(isOnline).length,
@@ -1796,7 +1818,7 @@ async function buildSocial(p) {
     .map(o => guildRequestView(o, byName, records));
   return {
     friends, requestsIn, requestsOut, players: playersList,
-    guildChat: guildChatView(offers, guild, bannedNames, glyphonyxPlusNames(players)), globalChat: globalChatView(offers, bannedNames, glyphonyxPlusNames(players)), globalChatRulesAccepted: true, guildMembers,
+    guildChat: guildChatView(offers, guild, bannedNames, glyphonyxPlusStyles(players)), globalChat: globalChatView(offers, bannedNames, glyphonyxPlusStyles(players)), globalChatRulesAccepted: true, guildMembers,
     guild: myGuild, myGuild, guildRequestsIn, guildRequestsOut,
     guildMotifs: GUILD_MOTIFS, guildJoinModes: GUILD_JOIN_MODES,
     guildWar: guildWarSchedule()
@@ -2167,7 +2189,7 @@ function teamCandidates(p, owners) {
       out.push({
         card: publicCard(c), owner: owner.username,
         ownerName: owner.state.displayName || owner.username,
-        avatar: owner.state.avatar || 'pikachu',
+        avatar: owner.state.avatar || 'pikachu', glyphonyxPlus: hasGlyphonyxPlus(owner), plusStyle: plusStyle(owner),
         mine: owner.username === p.username, power: cardPower(c)
       });
     }
@@ -2434,7 +2456,7 @@ const server = http.createServer(async (req, res) => {
         team: [...new Set(ts.team || [])].filter(id => ts.collection[id] > 0 && byId.has(id)).slice(0, 3).map(id => publicCard(byId.get(id))),
         isFriend: (s.friends || []).includes(target.username),
         friendPending: pending ? (pending.from_user === p.username ? 'out' : 'in') : null,
-        duelsWon: ts.duelsWon || 0, duelsLost: ts.duelsLost || 0, passPremium: hasPremiumPass(ts), gameAdmin: isGameAdminUsername(target.username), glyphonyxPlus: hasGlyphonyxPlus(target)
+        duelsWon: ts.duelsWon || 0, duelsLost: ts.duelsLost || 0, passPremium: hasPremiumPass(ts), gameAdmin: isGameAdminUsername(target.username), glyphonyxPlus: hasGlyphonyxPlus(target), plusStyle: plusStyle(target)
       } });
     }
     if (url.pathname === '/api/guild/chat') {
@@ -2444,10 +2466,10 @@ const server = http.createServer(async (req, res) => {
       const chatPlayers = (await getPlayers()).map(x => x.username === p.username ? p : x);
       const { records: chatRecords } = await syncGuilds(chatPlayers);
       const chatRecord = chatRecords.get(s.guild);
-      await putOffer({ id: crypto.randomUUID(), from_user: p.username, to_user: s.guild, kind: 'guildchat', payload: { text, displayName: s.displayName || p.username, avatar: s.avatar || 'pikachu', title: titleSummary(s), glyphonyxPlus: hasGlyphonyxPlus(p), guildMotif: chatRecord ? guildMotifById(chatRecord.payload.motif) : null, guildRole: chatRecord ? guildRoleOf(chatRecord, p.username) : null }, status: 'sent', created_at: new Date().toISOString() });
+      await putOffer({ id: crypto.randomUUID(), from_user: p.username, to_user: s.guild, kind: 'guildchat', payload: { text, displayName: s.displayName || p.username, avatar: s.avatar || 'pikachu', title: titleSummary(s), glyphonyxPlus: hasGlyphonyxPlus(p), plusStyle: plusStyle(p), guildMotif: chatRecord ? guildMotifById(chatRecord.payload.motif) : null, guildRole: chatRecord ? guildRoleOf(chatRecord, p.username) : null }, status: 'sent', created_at: new Date().toISOString() });
       progress(p, 'guildchat', 1, events);
       const offers = await getOffers();
-      return done({ message: 'Message envoyé dans le chat de guilde', guildChat: guildChatView(offers, s.guild, bannedUsernameSet(chatPlayers), glyphonyxPlusNames(chatPlayers)) });
+      return done({ message: 'Message envoyé dans le chat de guilde', guildChat: guildChatView(offers, s.guild, bannedUsernameSet(chatPlayers), glyphonyxPlusStyles(chatPlayers)) });
     }
     if (url.pathname === '/api/chat/rules' && req.method === 'POST') {
       /* Compatibilité anciens clients : plus aucun blocage, les règles
@@ -2486,7 +2508,7 @@ const server = http.createServer(async (req, res) => {
         id: crypto.randomUUID(), from_user: p.username, to_user: 'global', kind: 'globalchat',
         payload: {
           text, displayName: s.displayName || p.username, avatar: s.avatar || 'pikachu',
-          title: titleSummary(s), glyphonyxPlus: hasGlyphonyxPlus(p), guild: s.guild || null,
+          title: titleSummary(s), glyphonyxPlus: hasGlyphonyxPlus(p), plusStyle: plusStyle(p), guild: s.guild || null,
           guildMotif: chatRecord ? guildMotifById(chatRecord.payload.motif) : null
         },
         status: 'sent', created_at: new Date().toISOString()
@@ -2516,7 +2538,7 @@ const server = http.createServer(async (req, res) => {
         oppTeam = battleTeam(opp.state);
         if (!oppTeam.length) return send(res, 400, { error: 'Cet adversaire n’a pas encore de cartes' });
         const online = isOnline(opp);
-        opponent = { username: opp.username, displayName: opp.state.displayName || opp.username, avatar: opp.state.avatar || 'pikachu', title: titleSummary(opp.state), online, botSubstitute: !online, gameAdmin: isGameAdminUsername(opp.username) };
+        opponent = { username: opp.username, displayName: opp.state.displayName || opp.username, avatar: opp.state.avatar || 'pikachu', title: titleSummary(opp.state), online, botSubstitute: !online, gameAdmin: isGameAdminUsername(opp.username), glyphonyxPlus: hasGlyphonyxPlus(opp), plusStyle: plusStyle(opp) };
         message = online
           ? `⚔️ Duel contre ${opponent.displayName} (en ligne) !`
           : `🤖 ${opponent.displayName} est hors ligne : un bot joue à sa place avec son équipe.`;
@@ -2645,6 +2667,23 @@ const server = http.createServer(async (req, res) => {
         cards: granted.cards,
         mailboxClaimed: mailGiftView(gift)
       });
+    }
+    if (url.pathname === '/api/plus/style' || url.pathname === '/api/glyphonyx-plus/style') {
+      /* Personnalisation Glyphonyx+ : couleur bulle chat + cadre PDP.
+         Débloqués/admins uniquement ; validation stricte serveur. */
+      if (!hasGlyphonyxPlus(p))
+        return send(res, 403, { error: '👑 La personnalisation est réservée aux membres Glyphonyx+ : 🔒 Bientôt...' });
+      if (b.chatColor !== undefined) {
+        if (!/^#[0-9a-f]{6}$/i.test(String(b.chatColor || '')))
+          return send(res, 400, { error: 'Couleur invalide : choisis une couleur dans la palette.' });
+        s.glyphonyxPlus.chatColor = normalizePlusColor(b.chatColor);
+      }
+      if (b.frame !== undefined) {
+        if (!PLUS_FRAMES.has(String(b.frame || '')))
+          return send(res, 400, { error: 'Cadre inconnu : choisis un cadre dans la liste.' });
+        s.glyphonyxPlus.frame = normalizePlusFrame(b.frame);
+      }
+      return done({ message: '👑 Personnalisation Glyphonyx+ enregistrée !', plusStyle: plusStyle(p) });
     }
     if (url.pathname === '/api/plus/claim-daily' || url.pathname === '/api/glyphonyx-plus/claim-daily') {
       /* Récompense quotidienne Glyphonyx+ (test) : 500 pièces + 1 booster
