@@ -226,7 +226,19 @@ let local = { players: [], offers: [] };
 try { local = JSON.parse(fs.readFileSync(localFile, 'utf8')); } catch {}
 const saveLocal = () => { if (!SB) { try { fs.writeFileSync(localFile, JSON.stringify(local)); } catch {} } };
 
+const readCache = { players: null, offers: null };
+function invalidateReadCache() { readCache.players = null; readCache.offers = null; }
+async function cachedRead(kind, loader) {
+  const now = Date.now();
+  const hit = readCache[kind];
+  if (hit && now - hit.at < 1200) return structuredClone(await hit.promise);
+  const promise = loader();
+  readCache[kind] = { at: now, promise };
+  try { return structuredClone(await promise); }
+  catch (e) { if (readCache[kind] && readCache[kind].promise === promise) readCache[kind] = null; throw e; }
+}
 async function sb(table, method = 'GET', body, query = '') {
+  if (method !== 'GET') invalidateReadCache();
   const r = await fetch(`${SB}/rest/v1/${table}${query}`, {
     method,
     headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'return=representation,resolution=merge-duplicates' },
@@ -236,7 +248,10 @@ async function sb(table, method = 'GET', body, query = '') {
   if (!r.ok) throw new Error('Supabase ' + r.status + ' ' + t.slice(0, 200));
   return t ? JSON.parse(t) : [];
 }
-async function getPlayers() { const a = SB ? await sb('players', 'GET', null, '?select=*') : local.players; a.forEach(p => migrate(p)); return a; }
+async function getPlayers() {
+  const a = SB ? await cachedRead('players', () => sb('players', 'GET', null, '?select=*')) : local.players;
+  a.forEach(p => migrate(p)); return a;
+}
 async function getPlayer(u) {
   const a = SB ? await sb('players', 'GET', null, `?username=eq.${encodeURIComponent(u)}&select=*`) : local.players.filter(p => p.username === u);
   if (a[0]) migrate(a[0]);
@@ -247,7 +262,7 @@ async function putPlayer(p) {
   if (SB) await sb('players', 'POST', p, '?on_conflict=username');
   else { const i = local.players.findIndex(x => x.username === p.username); i < 0 ? local.players.push(p) : local.players[i] = p; saveLocal(); }
 }
-async function getOffers() { return SB ? sb('offers', 'GET', null, '?select=*&order=created_at.desc') : local.offers; }
+async function getOffers() { return SB ? cachedRead('offers', () => sb('offers', 'GET', null, '?select=*&order=created_at.desc')) : local.offers; }
 /* offers.id est un uuid côté Supabase : tout id déterministe doit être
    formaté en uuid valide (version 5, variante RFC 4122), sinon
    Postgres rejette l'insert (22P02) et bloque même la connexion. */
@@ -272,6 +287,7 @@ async function insertOfferOnce(o) {
     if (local.offers.some(x => x.id === o.id)) return false;
     local.offers.unshift(o); saveLocal(); return true;
   }
+  invalidateReadCache();
   const r = await fetch(`${SB}/rest/v1/offers`, {
     method: 'POST',
     headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'return=representation' },
@@ -292,6 +308,7 @@ async function deleteOffer(id) {
     if (i >= 0) { local.offers.splice(i, 1); saveLocal(); }
     return;
   }
+  invalidateReadCache();
   const r = await fetch(`${SB}/rest/v1/offers?id=eq.${encodeURIComponent(id)}`, {
     method: 'DELETE',
     headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'return=representation' }
