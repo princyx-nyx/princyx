@@ -200,21 +200,36 @@ async function insertOfferOnce(o) {
    migration Supabase. Défaut 'noel' tant que l'ADM n'a rien choisi. */
 const GAME_THEMES = ['noel', 'nouvelan', 'normal'];
 const GAME_THEME_LABELS = { noel: '🎄 Noël', nouvelan: '🎆 Nouvel An', normal: '✨ Normal' };
-function themeFromOffers(offers) {
+function gameSettingsFromOffers(offers) {
   const rec = (offers || []).find(o => o.kind === 'gamesettings' && o.to_user === 'global');
-  const t = rec && rec.payload && rec.payload.theme;
+  return (rec && rec.payload && typeof rec.payload === 'object') ? rec.payload : {};
+}
+function themeFromOffers(offers) {
+  const t = gameSettingsFromOffers(offers).theme;
   return GAME_THEMES.includes(t) ? t : 'noel';
 }
-async function getGameTheme() {
-  try { return themeFromOffers(await getOffers()); } catch { return 'noel'; }
+async function getGameSettings() {
+  try { return gameSettingsFromOffers(await getOffers()); } catch { return {}; }
 }
-async function setGameTheme(theme, by) {
-  return putOffer({
+async function getGameTheme() {
+  const settings = await getGameSettings();
+  return GAME_THEMES.includes(settings.theme) ? settings.theme : 'noel';
+}
+/* Fusionne le réglage modifié dans le payload existant : changer le thème
+   ne doit pas effacer la date simulée ADM, et inversement. */
+async function saveGameSettings(patch, by) {
+  const current = await getGameSettings();
+  const payload = { ...current, ...patch, updatedAt: Date.now(), updatedBy: by || null };
+  await putOffer({
     id: deterministicUuid('gamesettings:global'),
     from_user: by || 'admin', to_user: 'global', kind: 'gamesettings', status: 'active',
-    payload: { theme, updatedAt: Date.now(), updatedBy: by || null },
+    payload,
     created_at: new Date().toISOString()
   });
+  return payload;
+}
+async function setGameTheme(theme, by) {
+  return saveGameSettings({ theme }, by);
 }
 
 const hash = (p, s) => crypto.scryptSync(String(p), s, 32).toString('hex');
@@ -490,6 +505,52 @@ function holidayGiftView(s, now = new Date()) {
   const set = claimed ? SETS.find(x => x.id === s.holidayGift.setId) : null;
   return { active: true, date, available: !claimed, claimed, set: holidayGiftSetView(set) };
 }
+/* ---------- Cadeau du Nouvel An + calendrier simulé ADM ----------
+   Le 1er janvier 2027 (Europe/Paris), chaque joueur reçoit une seule fois
+   un cadeau 🎉 contenant 3 cartes GX shiny de Destinées Occultes Coffre
+   Étincelant (sma), face cachée à révéler dans le jeu :
+   Amphinobi-GX SV56, Artikodin-GX SV54 et Altaria-GX SV77.
+   Anti-double : marqueur dans l'état (conservé au reset du compte) +
+   insert unique dans offers, comme le cadeau des fêtes.
+   Calendrier simulé : l'ADM peut avancer la date pour tester le cadeau,
+   puis revenir à la date normale. La simulation est persistée serveur
+   dans gamesettings, mais elle ne s'applique qu'au compte ADM qui l'a
+   réglée : les autres joueurs ne reçoivent rien en avance, et le reste
+   du jeu (quotidien, pass, quêtes…) garde la vraie date. Attention : un
+   cadeau réclamé pendant le test est réel et compte pour le 1er janvier. */
+const NEW_YEAR_GIFT_DATE = '2027-01-01';
+const NEW_YEAR_GIFT_CARD_IDS = ['sma-SV56', 'sma-SV54', 'sma-SV77'];
+function parisDateKey(now = new Date()) {
+  const p = parisParts(now);
+  return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
+}
+function validDateKey(value) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));
+  if (!m) return false;
+  const y = +m[1], mo = +m[2], d = +m[3];
+  if (y < 2026 || y > 2035 || mo < 1 || mo > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d;
+}
+function simulatedDateFor(username, settings) {
+  if (!settings || settings.simulatedBy !== username) return null;
+  return validDateKey(settings.simulatedDate) ? settings.simulatedDate : null;
+}
+function calendarView(username, settings = {}, now = new Date()) {
+  const realDate = parisDateKey(now);
+  const simulatedDate = simulatedDateFor(username, settings);
+  return { realDate, simulatedDate, simulated: !!simulatedDate, effectiveDate: simulatedDate || realDate };
+}
+function newYearGiftView(s, username, settings = {}, now = new Date()) {
+  const cal = calendarView(username, settings, now);
+  const claimed = !!(s.newYearGift && typeof s.newYearGift === 'object');
+  const active = cal.effectiveDate >= NEW_YEAR_GIFT_DATE;
+  return {
+    active, available: active && !claimed, claimed,
+    date: NEW_YEAR_GIFT_DATE, effectiveDate: cal.effectiveDate, simulated: cal.simulated,
+    cardCount: NEW_YEAR_GIFT_CARD_IDS.length
+  };
+}
 function passSeason(now = new Date()) {
   const firstStart = parisToUtc(2026, 12, 20), firstEnd = parisToUtc(2027, 1, 1);
   if (now.getTime() < firstEnd) {
@@ -736,7 +797,7 @@ function newState() {
   return {
     coins: 300, packs: {}, collection: {}, wishlist: [], lastDaily: 0, streak: 0, lastDraw: 0,
     opened: 0, team: [], guildTeam: [], guild: null, guildLeader: null, guildRole: null, season: 0, seasonKey: monthKey(), discount: 0, event: null,
-    pity: 0, displayName: '', avatar: 'pikachu', title: 'debutant', unlockedTitles: ['none', 'debutant'], friends: [], lastSeen: 0, lastPvp: 0, tutorialRewardClaimed: false, holidayGift: null,
+    pity: 0, displayName: '', avatar: 'pikachu', title: 'debutant', unlockedTitles: ['none', 'debutant'], friends: [], lastSeen: 0, lastPvp: 0, tutorialRewardClaimed: false, holidayGift: null, newYearGift: null,
     duelsWon: 0, duelsLost: 0, trades: 0, draws: 0, questsDone: 0, globalChatRulesAcceptedAt: 0,
     quests: { date: dayKey(), week: weekKey(), progress: {}, weeklyProgress: 0, claimed: [] },
     achievements: [], albumRewards: {}, bestPull: null, pulls: [], pass: null,
@@ -767,6 +828,7 @@ function migrate(p) {
   if (!Number.isFinite(s.lastPvp)) s.lastPvp = 0;
   s.tutorialRewardClaimed = s.tutorialRewardClaimed === true;
   if (!s.holidayGift || typeof s.holidayGift !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(s.holidayGift.date || '') || typeof s.holidayGift.setId !== 'string') s.holidayGift = null;
+  if (!s.newYearGift || typeof s.newYearGift !== 'object' || Array.isArray(s.newYearGift) || !Number.isFinite(+s.newYearGift.at)) s.newYearGift = null;
   if (!Array.isArray(s.pulls)) s.pulls = [];
   if (!s.albumRewards || typeof s.albumRewards !== 'object') s.albumRewards = {};
   if (!s.packs || typeof s.packs !== 'object') s.packs = {};
@@ -791,10 +853,12 @@ function priceFor(s, typed, setId) {
   if (s.discount) price *= 1 - Math.min(90, Math.max(0, s.discount)) / 100;
   return Math.round(price);
 }
-function eventsList(s) {
+function eventsList(s, username, settings) {
   const ev = [];
   if (isWeekend()) ev.push({ label: 'Week-end Chromatique', desc: 'Chances Chromatique / Radieux ×2 et boutique −20 % tout le week-end.' });
   ev.push({ label: 'Type du jour : ' + typeOfDay(), desc: 'Le quotidien offre un booster ' + typeOfDay() + ' en plus.' });
+  const nyg = newYearGiftView(s, username, settings);
+  if (nyg.available) ev.push({ label: 'Cadeau du Nouvel An', desc: '🎉 Ton cadeau du 1er janvier t’attend : 3 cartes GX shiny face cachée à révéler !' });
   const hg = holidayGiftView(s);
   if (hg.active) ev.push({ label: 'Cadeau des fêtes', desc: hg.available ? 'Un pack McDonald’s au hasard t’attend aujourd’hui : déballe ton cadeau !' : 'Pack McDonald’s du jour déjà récupéré, reviens demain pour le prochain cadeau.' });
   if (s.discount) ev.push({ label: 'Remise −' + s.discount + ' %', desc: 'Remise active à la boutique.' });
@@ -1434,7 +1498,7 @@ async function meta(p) {
   const result = {
     grade: grade(s), quests: questView(s), achievements: achievementView(s),
     season: { key: s.seasonKey, points: s.season || 0, rank: seasonBoard.findIndex(x => x.username === p.username) + 1 || null, endsAt: ends.getTime() },
-    events: eventsList(s),
+    events: eventsList(s, p.username, gameSettingsFromOffers(offers)),
     dailyAvailableAt: (s.lastDaily || 0) + 20 * 3600e3, drawAvailableAt: (s.lastDraw || 0) + 12 * 3600e3,
     typeOfDay: typeOfDay(), weekend: isWeekend(),
     discountPct: (isWeekend() ? 20 : 0) + (s.discount || 0),
@@ -1448,6 +1512,8 @@ async function meta(p) {
     guildWar: guildWarSchedule(),
     guildWeekKey: parisWeekKey(),
     avatars: AVATARS, titles: titleView(s), title: titleSummary(s), pass: passView(s), holidayGift: holidayGiftView(s),
+    newYearGift: newYearGiftView(s, p.username, gameSettingsFromOffers(offers)),
+    calendar: calendarView(p.username, gameSettingsFromOffers(offers)),
     theme: themeFromOffers(offers),
     version: APP_VERSION, serverTime: Date.now(),
     team: s.team || [], guildTeam: (s.guildTeam || []).filter(pick => !bannedNames.has(pick.owner))
@@ -2118,6 +2184,33 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/sell-preview') {
       return send(res, 200, sellPreview(s));
     }
+    if (url.pathname === '/api/new-year-gift/claim') {
+      const settings = await getGameSettings();
+      const view = newYearGiftView(s, p.username, settings);
+      if (!view.active)
+        return send(res, 400, { error: 'Le cadeau du Nouvel An arrive le 1er janvier 🎉', newYearGift: view });
+      if (view.claimed)
+        return send(res, 409, { error: 'Cadeau du Nouvel An déjà récupéré 🎉', newYearGift: view });
+      const cards = NEW_YEAR_GIFT_CARD_IDS.map(id => byId.get(id)).filter(Boolean);
+      if (cards.length !== NEW_YEAR_GIFT_CARD_IDS.length)
+        return send(res, 503, { error: 'Cadeau du Nouvel An indisponible pour le moment', newYearGift: view });
+      /* Verrou anti-double : un seul insert gagne, même en cas de double
+         clic ou de deux appareils connectés en même temps. */
+      const locked = await insertOfferOnce({
+        id: `newyear-gift:${p.username}`, from_user: p.username, to_user: p.username,
+        kind: 'newyeargift',
+        payload: { date: NEW_YEAR_GIFT_DATE, effectiveDate: view.effectiveDate, simulated: view.simulated, cardIds: NEW_YEAR_GIFT_CARD_IDS },
+        status: 'claimed', created_at: new Date().toISOString()
+      });
+      if (!locked)
+        return send(res, 409, { error: 'Cadeau du Nouvel An déjà récupéré 🎉', newYearGift: newYearGiftView(s, p.username, settings) });
+      const added = addCards(p, cards, events);
+      s.newYearGift = { date: NEW_YEAR_GIFT_DATE, effectiveDate: view.effectiveDate, simulated: view.simulated, cardIds: NEW_YEAR_GIFT_CARD_IDS.slice(), at: Date.now() };
+      return done({
+        message: '🎉 Bonne année ! Tes 3 cartes GX shiny sont dans ta collection !',
+        cards: added, newYearGift: newYearGiftView(s, p.username, settings)
+      });
+    }
     if (url.pathname === '/api/holiday-gift/claim') {
       const date = holidayGiftDate();
       if (!date) return send(res, 400, { error: 'Le cadeau des fêtes n’est disponible qu’en décembre et jusqu’au 3 janvier' });
@@ -2700,7 +2793,7 @@ const server = http.createServer(async (req, res) => {
         const { offers, records } = await syncGuilds(players);
         await leaveGuildInternal(p, players, offers, records);
       }
-      const keep = { avatar: s.avatar, friends: s.friends, lastSeen: Date.now(), tutorialRewardClaimed: s.tutorialRewardClaimed === true, holidayGift: s.holidayGift || null, globalChatRulesAcceptedAt: s.globalChatRulesAcceptedAt || 0, pass: s.pass, ban: s.ban || null, guildNotices: s.guildNotices || [],
+      const keep = { avatar: s.avatar, friends: s.friends, lastSeen: Date.now(), tutorialRewardClaimed: s.tutorialRewardClaimed === true, holidayGift: s.holidayGift || null, newYearGift: s.newYearGift || null, globalChatRulesAcceptedAt: s.globalChatRulesAcceptedAt || 0, pass: s.pass, ban: s.ban || null, guildNotices: s.guildNotices || [],
         ...(s.title === 'admin' ? { title: 'admin', unlockedTitles: ['none', 'debutant'] } : {}) };
       p.state = newState(); p.state.displayName = p.username;
       Object.assign(p.state, keep);
@@ -2812,6 +2905,25 @@ const server = http.createServer(async (req, res) => {
         if (!GAME_THEMES.includes(theme)) return send(res, 400, { error: 'Thème inconnu : choisis Noël, Nouvel An ou Normal' });
         await setGameTheme(theme, p.username);
         return done({ theme, message: `🎨 Thème du jeu : ${GAME_THEME_LABELS[theme]} pour tous les joueurs !` });
+      }
+      /* Calendrier simulé (test du cadeau du Nouvel An) : avancer la date
+         pour son propre compte seulement, ou revenir à la date normale.
+         Persisté serveur dans gamesettings, protégé par le code ADM. */
+      if (b.action === 'setSimulatedDate' || b.action === 'simulateDate' || b.action === 'clearSimulatedDate' || b.action === 'resetCalendar') {
+        const clearing = b.action === 'clearSimulatedDate' || b.action === 'resetCalendar' || !b.date;
+        if (!clearing && !validDateKey(b.date))
+          return send(res, 400, { error: 'Date invalide : choisis une vraie date (AAAA-MM-JJ)' });
+        const settings = await saveGameSettings(
+          clearing ? { simulatedDate: null, simulatedBy: null }
+                   : { simulatedDate: String(b.date), simulatedBy: p.username },
+          p.username);
+        const cal = calendarView(p.username, settings);
+        return done({
+          calendar: cal, newYearGift: newYearGiftView(s, p.username, settings),
+          message: clearing
+            ? `📅 Calendrier revenu à la date normale (${cal.realDate})`
+            : `📅 Date simulée pour ton compte : ${cal.simulatedDate} (les autres joueurs restent à la vraie date)`
+        });
       }
       /* Destinataire : vide (ou son propre pseudo) = moi-même, par défaut.
          Sinon, le don est appliqué à l'état sauvegardé de ce joueur. */
