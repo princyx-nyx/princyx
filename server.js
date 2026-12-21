@@ -1856,6 +1856,7 @@ function guildChatView(offers, guild, bannedNames, profiles) {
           : ((o.payload && o.payload.plusStyle) || (isGameAdminUsername(o.from_user) ? { chatColor: '#ffcb05', frame: 'crown' } : null)),
         guildMotif: (profile && profile.guildMotif) || (o.payload && o.payload.guildMotif) || null,
         guildRole: profile ? profile.guildRole : ((o.payload && o.payload.guildRole) || null),
+        clientId: (o.payload && o.payload.clientId) || null,
         created_at: o.created_at
       };
     });
@@ -1895,6 +1896,7 @@ function globalChatView(offers, bannedNames, profiles) {
         guildMotif: (profile && profile.guildMotif)
           || (guild && o.payload && guild === o.payload.guild ? o.payload.guildMotif : null)
           || null,
+        clientId: (o.payload && o.payload.clientId) || null,
         created_at: o.created_at
       };
     });
@@ -2523,7 +2525,7 @@ const server = http.createServer(async (req, res) => {
       if (!s.unlockedTitles.includes(t.id))
         return send(res, 403, { error: t.passOnly ? `Titre verrouillé : ${t.condition}` : `Titre verrouillé : ${t.condition} (${(t.metric(s) || 0).toLocaleString('fr')} / ${t.target.toLocaleString('fr')} ${t.unit})` });
       s.title = t.id;
-      return done({ message: t.id === 'none' ? 'Titre retiré : rien ne s’affichera à côté de ton pseudo.' : `Titre ${t.icon} ${t.label} équipé !` });
+      return doneLight({ title: t.id, message: t.id === 'none' ? 'Titre retiré : rien ne s’affichera à côté de ton pseudo.' : `Titre ${t.icon} ${t.label} équipé !` });
     }
     if (url.pathname === '/api/social') return send(res, 200, await buildSocial(p));
     if (url.pathname === '/api/friend') {
@@ -2539,7 +2541,7 @@ const server = http.createServer(async (req, res) => {
           return send(res, 409, { error: 'Une demande d’ami est déjà en attente entre vous' });
         await putOffer({ id: crypto.randomUUID(), from_user: p.username, to_user: to.username, kind: 'friend', payload: {}, status: 'pending', created_at: new Date().toISOString() });
         await putPlayer(p);
-        return done({ message: `Demande d’ami envoyée à ${to.state.displayName || to.username} !`, social: await buildSocial(p) });
+        return doneLight({ message: `Demande d’ami envoyée à ${to.state.displayName || to.username} !`, friendAction: action, username: to.username });
       }
       if (action === 'accept' || action === 'refuse') {
         const offers = await getOffers();
@@ -2557,7 +2559,7 @@ const server = http.createServer(async (req, res) => {
         } else o.status = 'refused';
         await putOffer(o);
         await putPlayer(p);
-        return done({ message: action === 'accept' ? `🤝 ${from ? (from.state.displayName || from.username) : o.from_user} est maintenant ton ami !` : 'Demande refusée', social: await buildSocial(p) });
+        return doneLight({ message: action === 'accept' ? `🤝 ${from ? (from.state.displayName || from.username) : o.from_user} est maintenant ton ami !` : 'Demande refusée', friendAction: action, username: o.from_user });
       }
       if (action === 'remove') {
         const other = await getPlayer(String(b.username || '').trim());
@@ -2567,7 +2569,7 @@ const server = http.createServer(async (req, res) => {
         other.state.friends = (other.state.friends || []).filter(u => u !== p.username);
         await putPlayer(other);
         await putPlayer(p);
-        return done({ message: `${other.state.displayName || other.username} retiré de tes amis`, social: await buildSocial(p) });
+        return doneLight({ message: `${other.state.displayName || other.username} retiré de tes amis`, friendAction: action, username: other.username });
       }
       return send(res, 400, { error: 'Action ami inconnue' });
     }
@@ -2607,13 +2609,20 @@ const server = http.createServer(async (req, res) => {
       const text = String(b.message || '').trim();
       if (!s.guild) return send(res, 400, { error: 'Rejoins une guilde pour discuter' });
       if (text.length < 1 || text.length > 300) return send(res, 400, { error: 'Message de 1 à 300 caractères' });
-      const chatPlayers = (await getPlayers()).map(x => x.username === p.username ? p : x);
-      const { records: chatRecords } = await syncGuilds(chatPlayers);
-      const chatRecord = chatRecords.get(s.guild);
-      await putOffer({ id: crypto.randomUUID(), from_user: p.username, to_user: s.guild, kind: 'guildchat', payload: { text, displayName: s.displayName || p.username, avatar: s.avatar || 'pikachu', title: titleSummary(s), glyphonyxPlus: hasGlyphonyxPlus(p), plusStyle: plusStyle(p), guildMotif: chatRecord ? guildMotifById(chatRecord.payload.motif) : null, guildRole: chatRecord ? guildRoleOf(chatRecord, p.username) : null }, status: 'sent', created_at: new Date().toISOString() });
+      /* Réponse légère : le client affiche déjà le message en optimiste,
+         pas besoin de reconstruire joueurs/guildes/chat complet. */
+      const chatId = crypto.randomUUID();
+      const chatAt = new Date().toISOString();
+      const clientId = typeof b.clientId === 'string' ? b.clientId.slice(0, 64) : null;
+      await putOffer({ id: chatId, from_user: p.username, to_user: s.guild, kind: 'guildchat', payload: { text, clientId, displayName: s.displayName || p.username, avatar: s.avatar || 'pikachu', title: titleSummary(s), glyphonyxPlus: hasGlyphonyxPlus(p), plusStyle: plusStyle(p) }, status: 'sent', created_at: chatAt });
       progress(p, 'guildchat', 1, events);
-      const offers = await getOffers();
-      return done({ message: 'Message envoyé dans le chat de guilde', guildChat: guildChatView(offers, s.guild, bannedUsernameSet(chatPlayers), chatProfiles(chatPlayers, chatRecords)) });
+      return doneLight({ message: 'Message envoyé dans le chat de guilde', events, chatMessage: {
+        id: chatId, from_user: p.username, to_user: s.guild, guild: s.guild,
+        text, message: text, displayName: s.displayName || p.username,
+        avatar: s.avatar || 'pikachu', title: titleSummary(s),
+        gameAdmin: isGameAdminUsername(p.username),
+        glyphonyxPlus: hasGlyphonyxPlus(p), plusStyle: plusStyle(p),
+        clientId, created_at: chatAt } });
     }
     if (url.pathname === '/api/chat/rules' && req.method === 'POST') {
       /* Compatibilité anciens clients : plus aucun blocage, les règles
@@ -2632,32 +2641,39 @@ const server = http.createServer(async (req, res) => {
       if (/(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|fr|net|org|io|gg|xyz)\b)/i.test(text))
         return send(res, 400, { error: 'Pas de pub ni de liens dans le chat du jeu.' });
       const offersBefore = await getOffers();
-      /* Anti-spam simple : 2 s entre deux messages, 5 par minute,
-         pas le même message répété dans les 30 s. */
+      /* Anti-spam simple : 0,7 s entre deux messages, 8 par minute,
+         pas le même message répété dans les 5 s. Le client envoie en
+         file séquentielle et affiche chaque message tout de suite. */
       const nowMs = Date.now();
       const mine = offersBefore.filter(o => o.kind === 'globalchat' && o.from_user === p.username && o.status !== 'deleted')
         .sort((a, b2) => String(b2.created_at).localeCompare(String(a.created_at)));
       const lastAt = mine.length ? Date.parse(mine[0].created_at) || 0 : 0;
-      if (nowMs - lastAt < 2000)
-        return send(res, 429, { error: 'Doucement ! Attends 2 secondes entre deux messages.' });
-      if (mine.filter(o => nowMs - (Date.parse(o.created_at) || 0) < 60000).length >= 5)
+      if (nowMs - lastAt < 700)
+        return send(res, 429, { error: 'Doucement ! Attends un instant entre deux messages.' });
+      if (mine.filter(o => nowMs - (Date.parse(o.created_at) || 0) < 60000).length >= 8)
         return send(res, 429, { error: 'Trop de messages : attends un peu avant de réécrire.' });
-      if (mine.some(o => nowMs - (Date.parse(o.created_at) || 0) < 30000 &&
+      if (mine.some(o => nowMs - (Date.parse(o.created_at) || 0) < 5000 &&
           String((o.payload && o.payload.text) || '').toLowerCase() === text.toLowerCase()))
         return send(res, 429, { error: 'Message déjà envoyé à l’instant.' });
-      const chatPlayers = (await getPlayers()).map(x => x.username === p.username ? p : x);
-      const { records: chatRecords } = await syncGuilds(chatPlayers);
-      const chatRecord = s.guild ? chatRecords.get(s.guild) : null;
+      /* Réponse légère : confirmation du seul message envoyé, le client
+         l'a déjà affiché en optimiste (clientId = correspondance exacte). */
+      const chatId = crypto.randomUUID();
+      const chatAt = new Date().toISOString();
+      const clientId = typeof b.clientId === 'string' ? b.clientId.slice(0, 64) : null;
       await putOffer({
-        id: crypto.randomUUID(), from_user: p.username, to_user: 'global', kind: 'globalchat',
+        id: chatId, from_user: p.username, to_user: 'global', kind: 'globalchat',
         payload: {
-          text, displayName: s.displayName || p.username, avatar: s.avatar || 'pikachu',
-          title: titleSummary(s), glyphonyxPlus: hasGlyphonyxPlus(p), plusStyle: plusStyle(p), guild: s.guild || null,
-          guildMotif: chatRecord ? guildMotifById(chatRecord.payload.motif) : null
+          text, clientId, displayName: s.displayName || p.username, avatar: s.avatar || 'pikachu',
+          title: titleSummary(s), glyphonyxPlus: hasGlyphonyxPlus(p), plusStyle: plusStyle(p), guild: s.guild || null
         },
-        status: 'sent', created_at: new Date().toISOString()
+        status: 'sent', created_at: chatAt
       });
-      return send(res, 200, { message: 'Message envoyé', ...(await globalChatPayload(p)) });
+      return send(res, 200, { ok: true, message: 'Message envoyé', chatMessage: {
+        id: chatId, from_user: p.username, text, message: text,
+        displayName: s.displayName || p.username, avatar: s.avatar || 'pikachu',
+        title: titleSummary(s), gameAdmin: isGameAdminUsername(p.username),
+        glyphonyxPlus: hasGlyphonyxPlus(p), plusStyle: plusStyle(p),
+        guild: s.guild || null, clientId, created_at: chatAt } });
     }
     if (url.pathname === '/api/pvp') {
       const mode = b.mode === 'online' ? 'online' : b.mode === 'bot' ? 'bot' : null;
@@ -2778,7 +2794,7 @@ const server = http.createServer(async (req, res) => {
         o.payload = o.payload && typeof o.payload === 'object' ? o.payload : {};
         if (!o.payload.readAt) { o.payload.readAt = now; await putOffer(o); changed++; }
       }
-      return done({ mailboxRead: changed });
+      return doneLight({ mailboxRead: changed });
     }
     if (url.pathname === '/api/mailbox/claim') {
       const id = String(b.id || b.giftId || '').trim();
@@ -2973,7 +2989,7 @@ const server = http.createServer(async (req, res) => {
       const id = String(b.cardId || '');
       if (!byId.has(id)) return send(res, 400, { error: 'Carte inconnue' });
       s.wishlist = s.wishlist.includes(id) ? s.wishlist.filter(x => x !== id) : [...s.wishlist, id].slice(0, 25);
-      return done({ message: s.wishlist.includes(id) ? '💫 Ajoutée à tes souhaits' : 'Retirée de tes souhaits' });
+      return doneLight({ message: s.wishlist.includes(id) ? '💫 Ajoutée à tes souhaits' : 'Retirée de tes souhaits', wishlist: s.wishlist });
     }
     if (url.pathname === '/api/team-pool') {
       const mode = url.searchParams.get('mode') || 'pvp';
@@ -3020,7 +3036,7 @@ const server = http.createServer(async (req, res) => {
               return send(res, 400, { error: 'Tu ne possèdes pas une des cartes choisies' });
           }
           s.team = picks.map(x => x.cardId);
-          return done({ message: '⚔️ Équipe PvP mise à jour' });
+          return doneLight({ message: '⚔️ Équipe PvP mise à jour' });
         }
         if (!s.guild) return send(res, 400, { error: 'Rejoins une guilde pour choisir ton équipe de guerre de guildes' });
         const allP = (await getPlayers()).map(x => x.username === p.username ? p : x);
@@ -3040,11 +3056,11 @@ const server = http.createServer(async (req, res) => {
         record.payload.guildTeam = picks;
         await saveGuildRecord(record);
         s.guildTeam = picks;
-        return done({ message: '🏰 Équipe de guerre de guildes mise à jour pour toute la guilde' });
+        return doneLight({ message: '🏰 Équipe de guerre de guildes mise à jour pour toute la guilde' });
       }
       // Ancien format, inchangé : {cardIds}
       s.team = (Array.isArray(b.cardIds) ? b.cardIds : []).filter(id => s.collection[id] > 0).slice(0, 3);
-      return done({ message: '⚔️ Équipe mise à jour' });
+      return doneLight({ message: '⚔️ Équipe mise à jour' });
     }
     if (url.pathname === '/api/guild' && req.method === 'GET') {
       const name = String(url.searchParams.get('name') || '').trim().slice(0, 24);
@@ -3102,7 +3118,7 @@ const server = http.createServer(async (req, res) => {
         await putOffer(record);
         await cancelGuildJoinRequests(offers, o => o.from_user === p.username);
         const motif = guildMotifById(record.payload.motif);
-        return done({ message: `🏰 Guilde ${motif.icon} « ${name} » créée, tu en es le chef !` });
+        return doneLight({ message: `🏰 Guilde ${motif.icon} « ${name} » créée, tu en es le chef !` });
       }
       if (action === 'join' || action === 'request') {
         if (s.guild) return send(res, 400, { error: 'Tu es déjà dans une guilde' });
@@ -3126,20 +3142,20 @@ const server = http.createServer(async (req, res) => {
             payload: { guild: name, displayName: s.displayName || p.username, avatar: s.avatar || 'pikachu' },
             status: 'pending', created_at: new Date().toISOString()
           });
-          return done({ message: `✉️ Demande envoyée à « ${name} » : le chef ou un bras droit doit l’accepter (2 000 pièces à l’acceptation).` });
+          return doneLight({ message: `✉️ Demande envoyée à « ${name} » : le chef ou un bras droit doit l’accepter (2 000 pièces à l’acceptation).` });
         }
         s.coins -= GUILD_JOIN_COST;
         s.guild = name; s.guildLeader = record.payload.leader; s.guildRole = 'member';
         s.guildTeam = normalizeGuildTeam(record.payload.guildTeam);
         await cancelGuildJoinRequests(offers, o => o.from_user === p.username);
-        return done({ message: `🏰 Tu as rejoint ${guildMotifById(record.payload.motif).icon} « ${name} » !` });
+        return doneLight({ message: `🏰 Tu as rejoint ${guildMotifById(record.payload.motif).icon} « ${name} » !` });
       }
       if (action === 'cancelRequest') {
         const o = offers.find(x => x.kind === 'guildjoin' && x.status === 'pending' &&
           x.from_user === p.username && (!name || x.to_user === name) && (!b.id || x.id === b.id));
         if (!o) return send(res, 400, { error: 'Aucune demande en attente pour cette guilde' });
         o.status = 'cancelled'; await putOffer(o);
-        return done({ message: `Demande pour « ${o.to_user} » annulée.` });
+        return doneLight({ message: `Demande pour « ${o.to_user} » annulée.` });
       }
       if (action === 'acceptRequest' || action === 'refuseRequest') {
         const err = requireManager();
@@ -3151,7 +3167,7 @@ const server = http.createServer(async (req, res) => {
         if (applicant && isGameBanned(applicant)) return send(res, 400, { error: 'Demande introuvable ou déjà traitée' });
         if (action === 'refuseRequest') {
           o.status = 'refused'; await putOffer(o);
-          return done({ message: `Demande de ${applicant ? (applicant.state.displayName || applicant.username) : o.from_user} refusée.` });
+          return doneLight({ message: `Demande de ${applicant ? (applicant.state.displayName || applicant.username) : o.from_user} refusée.` });
         }
         if (!applicant) return send(res, 404, { error: 'Joueur introuvable' });
         if (applicant.state.guild) {
@@ -3172,7 +3188,7 @@ const server = http.createServer(async (req, res) => {
         await putPlayer(applicant);
         o.status = 'accepted'; await putOffer(o);
         await cancelGuildJoinRequests(offers, x => x.from_user === applicant.username);
-        return done({ message: `✅ ${applicant.state.displayName || applicant.username} rejoint « ${s.guild} » !` });
+        return doneLight({ message: `✅ ${applicant.state.displayName || applicant.username} rejoint « ${s.guild} » !` });
       }
       if (action === 'setMotif') {
         const err = requireManager();
@@ -3181,7 +3197,7 @@ const server = http.createServer(async (req, res) => {
         if (!motif) return send(res, 400, { error: 'Motif inconnu' });
         myRecord.payload.motif = motif.id;
         await saveGuildRecord(myRecord);
-        return done({ message: `${motif.icon} Motif de la guilde : ${motif.label}` });
+        return doneLight({ message: `${motif.icon} Motif de la guilde : ${motif.label}` });
       }
       if (action === 'setJoinMode') {
         const err = requireLeader();
@@ -3191,7 +3207,7 @@ const server = http.createServer(async (req, res) => {
         myRecord.payload.joinMode = mode.id;
         await saveGuildRecord(myRecord);
         if (mode.id === 'closed') await cancelGuildJoinRequests(offers, o => o.to_user === s.guild);
-        return done({ message: `${mode.icon} Guilde « ${s.guild} » : ${mode.label.toLowerCase()}. ${mode.desc}` });
+        return doneLight({ message: `${mode.icon} Guilde « ${s.guild} » : ${mode.label.toLowerCase()}. ${mode.desc}` });
       }
       if (action === 'appointDeputy' || action === 'removeDeputy') {
         const err = requireLeader();
@@ -3211,7 +3227,7 @@ const server = http.createServer(async (req, res) => {
           target.state.guildRole = 'deputy';
           await saveGuildRecord(myRecord);
           await putPlayer(target);
-          return done({ message: `🛡️ ${target.state.displayName || target.username} devient bras droit de « ${s.guild} » !` });
+          return doneLight({ message: `🛡️ ${target.state.displayName || target.username} devient bras droit de « ${s.guild} » !` });
         }
         if (!deputies.includes(target.username))
           return send(res, 400, { error: `${target.state.displayName || target.username} n’est pas bras droit` });
@@ -3219,7 +3235,7 @@ const server = http.createServer(async (req, res) => {
         target.state.guildRole = 'member';
         await saveGuildRecord(myRecord);
         await putPlayer(target);
-        return done({ message: `${target.state.displayName || target.username} n’est plus bras droit.` });
+        return doneLight({ message: `${target.state.displayName || target.username} n’est plus bras droit.` });
       }
       if (action === 'kickMember' || action === 'kick' || action === 'expelMember' ||
           action === 'banMember' || action === 'guildBan') {
@@ -3266,7 +3282,7 @@ const server = http.createServer(async (req, res) => {
         await putPlayer(target);
         await saveGuildRecord(myRecord);
         await cancelGuildJoinRequests(offers, o => o.from_user === target.username && o.to_user === guildName);
-        return done({
+        return doneLight({
           message: ban ? `🚫 ${targetDisplay} a été banni de « ${guildName} » : il ne pourra plus la rejoindre ni demander à la rejoindre.`
                        : `🚪 ${targetDisplay} a été expulsé de « ${guildName} ».`,
           kicked: target.username, bannedFromGuild: ban ? target.username : null
@@ -3283,12 +3299,12 @@ const server = http.createServer(async (req, res) => {
         if (!entry || (entryPlayer && isGameBanned(entryPlayer))) return send(res, 404, { error: 'Ce joueur n’est pas banni de ta guilde' });
         myRecord.payload.banned = banned.filter(x => x !== entry);
         await saveGuildRecord(myRecord);
-        return done({ message: `✅ ${entry.displayName || entry.username} n’est plus banni de « ${s.guild} » : il peut de nouveau la rejoindre.`, unbannedFromGuild: entry.username });
+        return doneLight({ message: `✅ ${entry.displayName || entry.username} n’est plus banni de « ${s.guild} » : il peut de nouveau la rejoindre.`, unbannedFromGuild: entry.username });
       }
       if (action === 'leave') {
         if (!s.guild) return send(res, 400, { error: 'Tu n’es pas dans une guilde' });
         const message = await leaveGuildInternal(p, players, offers, records);
-        return done({ message: message || 'Tu as quitté ta guilde' });
+        return doneLight({ message: message || 'Tu as quitté ta guilde' });
       }
       return send(res, 400, { error: 'Action de guilde inconnue' });
     }
@@ -3321,7 +3337,7 @@ const server = http.createServer(async (req, res) => {
       const o = { id: crypto.randomUUID(), from_user: p.username, to_user: to.username, kind, payload: { give: b.give || null, want: b.want || null }, status: 'pending', created_at: new Date().toISOString() };
       await putOffer(o);
       const byName = new Map([[p.username, p], [to.username, to]]);
-      return done({ offer: enrichOffer(o, byName, null), message: o.kind === 'duel' ? '⚔️ Défi envoyé !' : '🔁 Proposition d’échange envoyée !' });
+      return doneLight({ offer: enrichOffer(o, byName, null), message: o.kind === 'duel' ? '⚔️ Défi envoyé !' : '🔁 Proposition d’échange envoyée !' });
     }
     if (url.pathname === '/api/offer/respond') {
       const a = await getOffers();
@@ -3353,7 +3369,7 @@ const server = http.createServer(async (req, res) => {
       o.status = b.accept ? 'accepted' : 'refused';
       await putOffer(o);
       checkAchievements(p, events);
-      return done({ offer: o, message: o.payload.result || (b.accept ? 'Accepté' : 'Refusé') });
+      return doneLight({ offer: o, events, message: o.payload.result || (b.accept ? 'Accepté' : 'Refusé') });
     }
     if (url.pathname === '/api/tutorial/complete') {
       // Récompense de fin de tutoriel : 1 booster 30e Anniversaire, une seule fois par compte.
@@ -3492,7 +3508,7 @@ const server = http.createServer(async (req, res) => {
       const name = String(b.displayName || '').trim().slice(0, 24);
       if (name.length < 2) return send(res, 400, { error: 'Nom affiché : 2 caractères minimum' });
       s.displayName = name;
-      return done({ message: 'Nom affiché mis à jour' });
+      return doneLight({ message: 'Nom affiché mis à jour', displayName: name });
     }
     if (url.pathname === '/api/reset') {
       if (hash(String(b.password || ''), p.salt) !== p.pass_hash) return send(res, 403, { error: 'Mot de passe incorrect' });
