@@ -360,7 +360,7 @@ const PRICE = 400, PRICE_TYPED = 500;
 /* Admins du jeu (demande Nyx 21/12) : pseudo bleu partout.
    Basé sur le nom de COMPTE (unique), jamais sur le pseudo affiché
    modifiable, pour éviter toute usurpation de la distinction. */
-const GAME_ADMIN_USERNAMES = new Set(['nyx', 'princeleonidas']);
+const GAME_ADMIN_USERNAMES = new Set(['nyx', 'princeleonidas', 'test123']);
 const isGameAdminUsername = u => !!u && GAME_ADMIN_USERNAMES.has(String(u).trim().toLowerCase());
 const GRADES = [[0, 'Débutant'], [500, 'Collectionneur'], [2000, 'Chasseur de rares'], [6000, 'Expert TCG'], [15000, 'Maître collectionneur'], [40000, 'Légende Glyphonyx']];
 /* Avatars : vraies cartes TCGdex FR où le Pokémon est bien centré, recadrées
