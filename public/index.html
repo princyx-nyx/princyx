@@ -5689,6 +5689,12 @@ function renderPass(){
   const pct=p.level>=p.maxLevel?100:clamp(Math.round(100*(p.pointsInLevel||0)/(p.pointsPerLevel||100)),0,100);
   const claimableQuests=p.quests.filter(q=>q.claimable).length;
   const claimableRewards=p.levels.reduce((a,l)=>a+(l.free&&l.free.claimable?1:0)+(l.premium&&l.premium.claimable?1:0),0);
+  /* Récompenses récupérables une fois les points des quêtes terminées
+     ajoutés : c'est ce que « Tout récupérer » ramassera en un clic. */
+  const pointsAfterQuests=p.points+p.quests.filter(q=>q.claimable).reduce((a,q)=>a+(q.points||100),0);
+  const claimableAllRewards=p.levels.reduce((a,l)=>a
+    +(l.free&&!l.free.claimed&&!l.free.locked&&pointsAfterQuests>=l.pointsRequired?1:0)
+    +(l.premium&&!l.premium.claimed&&!l.premium.locked&&pointsAfterQuests>=l.pointsRequired?1:0),0);
   const oldTrack=el.querySelector(".passtrack-wrap");
   const oldScroll=oldTrack?oldTrack.scrollLeft:null;
   let h='<div class="hero passhero"><h1>🔥 '+esc(season.name||"Pass de saison")+'</h1>'
@@ -5705,8 +5711,9 @@ function renderPass(){
     +(p.level>=p.maxLevel?' — niveau maximum atteint, bravo ! 🎉'
       :' · encore '+fmt((p.pointsPerLevel||100)-(p.pointsInLevel||0))+' points pour le niveau '+(p.level+1))
     +'</p>'
-    +(claimableQuests||claimableRewards
-      ?'<p><b class="yellow">🎁 À réclamer : '+fmt(claimableQuests)+' quête(s) et '+fmt(claimableRewards)+' récompense(s) !</b></p>':"")
+    +(claimableQuests||claimableAllRewards
+      ?'<p><b class="yellow">🎁 À réclamer : '+fmt(claimableQuests)+' quête(s) et '+fmt(claimableAllRewards)+' récompense(s) !</b></p>'
+       +'<div class="btnrow"><button class="btn" data-act="pass-claim-all">🎁 Tout récupérer ('+fmt(claimableQuests+claimableAllRewards)+')</button></div>':"")
     +(p.premium
       ?'<p><b class="green">🔥 Pass premium actif</b> — toutes les récompenses premium atteintes sont réclamables.</p>'
       :'<div class="btnrow"><button class="btn" data-act="pass-buy">🔥 Acheter le Pass premium — '+fmt(p.price)+' pièces</button></div>'
@@ -6448,6 +6455,11 @@ document.addEventListener("click",async e=>{
       if(ok)await act("/api/pass/buy",{});
       break;}
     case "pass-quests-toggle":{passQuestsOpen=!passQuestsOpen;localStorage.setItem("princyx-pass-quests-open",passQuestsOpen?"1":"0");renderPass();break;}
+    case "pass-claim-all":{
+      el.disabled=true;el.textContent="⏳ Récupération…";
+      const d=await act("/api/pass/claim-all",{});
+      if(!d)renderPass();
+      break;}
     case "pass-quest-claim":await act("/api/pass/claim-quest",{questId:el.dataset.quest});break;
     case "pass-claim":await act("/api/pass/claim",{level:parseInt(el.dataset.level,10),track:el.dataset.track});break;
     case "player-profile":openPlayerProfile(el.dataset.username);break;
