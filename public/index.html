@@ -1063,61 +1063,12 @@ body.boot-lock{overflow:hidden}
 @keyframes bootWingFlap{from{transform:rotate(16deg)}to{transform:rotate(-24deg)}}
 .boot-dracaufeu .flame{transform-origin:9px 45px;animation:bootFlame .34s ease-in-out infinite alternate}
 @keyframes bootFlame{from{transform:scale(.86) rotate(-5deg)}to{transform:scale(1.14) rotate(6deg)}}
-/* Bulbizarre du Nouvel An (demande Nyx 21/12) : vraie image de l'avatar
-   Bulbizarre du jeu (carte sv03.5/001, même recadrage rond que les
-   avatars), il COURT en avançant avec la barre lumière : rebonds,
-   balancement penché en avant, petites pattes qui pédalent dessous,
-   traînées de vitesse. Masqué hors thème Nouvel An, où il remplace
-   le mini Dracaufeu de Noël. */
-.boot-bulbizarre{display:none;position:absolute;bottom:17px;left:0;width:62px;height:62px;margin-left:-31px;
-  pointer-events:none;filter:drop-shadow(0 5px 8px rgba(0,0,0,.5));
-  animation:bootAdvance 5s linear forwards}
-@keyframes bootAdvance{from{left:0}to{left:100%}}
-/* Traînées de vitesse derrière lui */
-.boot-bulbizarre::before{content:"";position:absolute;right:96%;top:34%;width:34px;height:26px;
-  background:linear-gradient(90deg,transparent,rgba(255,216,61,.85)) 0 0/100% 3px no-repeat,
-    linear-gradient(90deg,transparent,rgba(255,92,168,.8)) 6px 10px/82% 3px no-repeat,
-    linear-gradient(90deg,transparent,rgba(157,139,255,.85)) 0 20px/92% 3px no-repeat;
-  border-radius:99px;animation:bootSpeedLines .38s ease-in-out infinite alternate}
-@keyframes bootSpeedLines{from{opacity:.35;transform:translateX(4px) scaleX(.8)}to{opacity:1;transform:translateX(-3px) scaleX(1.08)}}
-.boot-bulb-ball{position:relative;z-index:2;width:100%;height:100%;border-radius:50%;overflow:hidden;
-  background:linear-gradient(145deg,#63c7ad,#247a3d);color:#fff;font-weight:900;
-  display:flex;align-items:center;justify-content:center;
-  border:3px solid #ffd83d;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 18px rgba(255,216,61,.65),0 6px 14px rgba(0,0,0,.5);
-  transform-origin:50% 88%;animation:bootBulbRun .42s ease-in-out infinite}
-.boot-bulb-ball img{position:absolute;max-width:none;height:auto;
-  width:calc(1.9*100%);left:calc(50% - .5*1.9*100%);top:calc(50% - .3*1.9*137.5%)}
-/* Course : il reste droit, penché en avant, rebondit et s'écrase
-   légèrement à chaque appui (squash), jamais de roulade. */
-@keyframes bootBulbRun{
-  0%{transform:translateY(0) rotate(5deg) scale(1.04,.94)}
-  35%{transform:translateY(-9px) rotate(8deg) scale(.97,1.04)}
-  65%{transform:translateY(-3px) rotate(4deg) scale(1,1)}
-  100%{transform:translateY(0) rotate(5deg) scale(1.04,.94)}}
-/* Petites pattes turquoise qui pédalent sous l'avatar, en alternance */
-.boot-bulb-foot{position:absolute;z-index:1;bottom:-7px;width:17px;height:11px;border-radius:50% 50% 46% 46%;
-  background:linear-gradient(180deg,#7fd8c2,#2f9e7e);border:2px solid rgba(255,255,255,.75);
-  box-shadow:0 2px 5px rgba(0,0,0,.45);transform-origin:50% 18%}
-.boot-bulb-foot::after{content:"";position:absolute;right:1px;bottom:0;width:7px;height:4px;
-  border-radius:99px;background:#eafff6}
-.boot-bulb-foot.f1{left:12px;animation:bootFootStep .42s ease-in-out infinite}
-.boot-bulb-foot.f2{right:12px;animation:bootFootStep .42s ease-in-out -.21s infinite}
-@keyframes bootFootStep{
-  0%{transform:translate(5px,1px) rotate(18deg)}
-  50%{transform:translate(-6px,-4px) rotate(-24deg)}
-  100%{transform:translate(5px,1px) rotate(18deg)}}
-/* Ombre au sol qui pulse au rythme des rebonds */
-.boot-bulbizarre::after{content:"";position:absolute;z-index:0;left:14%;right:14%;bottom:-11px;height:8px;
-  border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.55),transparent 70%);
-  animation:bootShadowPulse .42s ease-in-out infinite}
-@keyframes bootShadowPulse{0%,100%{transform:scaleX(1);opacity:.9}35%{transform:scaleX(.72);opacity:.55}}
 .boot-text{margin-top:12px;color:#eef2ff;font-size:.95rem;font-weight:750;letter-spacing:.02em;
   text-shadow:0 2px 10px rgba(0,0,0,.65)}
-@media(min-width:760px){#bootSplash{align-items:center;background-position:center,center 32%,center}.boot-card{width:min(640px,92vw);padding:38px 40px 32px;border-radius:30px}.boot-logo{font-size:clamp(2.8rem,13vw,4.6rem)}.boot-logo .game-logo{width:78px;height:78px}.boot-fetes{font-size:1.3rem}.boot-bar-wrap{margin:54px 28px 0}.boot-bar{height:24px}.boot-dracaufeu{bottom:10px;width:78px;height:60px;margin-left:-39px}.boot-bulbizarre{bottom:23px;width:80px;height:80px;margin-left:-40px}.boot-bulb-foot{width:21px;height:13px;bottom:-8px}.boot-bulb-foot.f1{left:16px}.boot-bulb-foot.f2{right:16px}.boot-text{margin-top:16px;font-size:1.1rem}}
+@media(min-width:760px){#bootSplash{align-items:center;background-position:center,center 32%,center}.boot-card{width:min(640px,92vw);padding:38px 40px 32px;border-radius:30px}.boot-logo{font-size:clamp(2.8rem,13vw,4.6rem)}.boot-logo .game-logo{width:78px;height:78px}.boot-fetes{font-size:1.3rem}.boot-bar-wrap{margin:54px 28px 0}.boot-bar{height:24px}.boot-dracaufeu{bottom:10px;width:78px;height:60px;margin-left:-39px}.boot-text{margin-top:16px;font-size:1.1rem}}
 @media(prefers-reduced-motion:reduce){#bootSplash{transition:none}.boot-snow i{animation:none}
   .boot-bar i{animation-duration:.01s,0s}.boot-dracaufeu{animation-duration:.01s}
-  .boot-dracaufeu svg,.boot-dracaufeu .wing,.boot-dracaufeu .wing-far,.boot-dracaufeu .flame{animation:none}
-  .boot-bulbizarre{animation-duration:.01s}.boot-bulb-ball,.boot-bulb-foot,.boot-bulbizarre::before,.boot-bulbizarre::after{animation:none}}
+  .boot-dracaufeu svg,.boot-dracaufeu .wing,.boot-dracaufeu .wing-far,.boot-dracaufeu .flame{animation:none}}
 
 /* Infos compactes sous le header (capture Nyx 20/12 : vert -> rouge, en petit) */
 .infobar{max-width:48rem;margin:0 auto;padding:0 14px 8px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
@@ -1627,7 +1578,8 @@ html[data-theme="nouvelan"] #bootSplash{background:
   url("/nouvelan.webp") center center/cover no-repeat,
   linear-gradient(180deg,#191038,#100b2e)!important}
 /* Barre lumière du Nouvel An : dégradé or/rose/violet brillant qui
-   défile, halo lumineux, plus de sucre d'orge ni de Dracaufeu. */
+   défile, halo lumineux ; le mini Dracaufeu volant de Noël
+   avance au bout de la barre, comme à Noël. */
 html[data-theme="nouvelan"] .boot-bar{background:linear-gradient(90deg,rgba(255,216,61,.16),rgba(255,92,168,.14),rgba(123,92,255,.20));
   border-color:rgba(255,216,61,.75);
   box-shadow:0 0 16px rgba(255,216,61,.45),0 0 30px rgba(123,92,255,.35),inset 0 2px 5px rgba(0,0,0,.45)}
@@ -1636,9 +1588,6 @@ html[data-theme="nouvelan"] .boot-bar i{background:linear-gradient(90deg,#ffd83d
   box-shadow:0 0 14px rgba(255,216,61,.8),0 0 24px rgba(255,92,168,.55),inset 0 3px 4px rgba(255,255,255,.75),inset 0 -4px 6px rgba(80,20,140,.35);
   animation:bootFill 5s linear forwards,nyLightFlow 1.4s linear infinite}
 @keyframes nyLightFlow{from{background-position:0 0}to{background-position:220% 0}}
-html[data-theme="nouvelan"] .boot-dracaufeu{display:none}
-html[data-theme="nouvelan"] .boot-bulbizarre{display:block}
-html[data-theme="nouvelan"] .boot-bar-wrap{margin-top:70px}
 html[data-theme="nouvelan"] .boot-fetes::before,html[data-theme="nouvelan"] .boot-fetes::after{
   width:18px;height:18px;vertical-align:-4px;background-image:var(--ny-fw)}
 html[data-theme="nouvelan"] .xmas-garland{background-color:#160d38;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 144 26'%3E%3Cpath d='M-2 2.5Q34 15 72 4.5T146 2.5' fill='none' stroke='%236e5a33' stroke-width='1.15'/%3E%3Cpath d='M-2 5Q34 17 72 7T146 5' fill='none' stroke='%234a3d5e' stroke-width='.8' opacity='.75'/%3E%3Ccircle cx='10' cy='13.1' r='6.8' fill='%23ffd83d' opacity='.16'/%3E%3Cpath d='M10 7.2v2.4' stroke='%232b2440' stroke-width='1.1'/%3E%3Crect x='8.5' y='9.2' width='3' height='2.6' rx='.7' fill='%233a3358'/%3E%3Cellipse cx='10' cy='13.9' rx='2.7' ry='3.6' fill='%23ffd83d'/%3E%3Cellipse cx='8.9' cy='12.7' rx='0.9' ry='1.4' fill='%23ffffff' opacity='.85'/%3E%3Ccircle cx='28' cy='17.6' r='5.9' fill='%23ff8fc0' opacity='.16'/%3E%3Cpath d='M28 12.1v2.4' stroke='%232b2440' stroke-width='1.1'/%3E%3Crect x='26.5' y='14.1' width='3' height='2.6' rx='.7' fill='%233a3358'/%3E%3Cellipse cx='28' cy='18.4' rx='2.4' ry='3.1' fill='%23ff8fc0'/%3E%3Cellipse cx='27.1' cy='17.2' rx='0.8' ry='1.2' fill='%23ffffff' opacity='.85'/%3E%3Ccircle cx='46' cy='17.700000000000003' r='6.8' fill='%23b7a6ff' opacity='.16'/%3E%3Cpath d='M46 11.8v2.4' stroke='%232b2440' stroke-width='1.1'/%3E%3Crect x='44.5' y='13.8' width='3' height='2.6' rx='.7' fill='%233a3358'/%3E%3Cellipse cx='46' cy='18.5' rx='2.7' ry='3.6' fill='%23b7a6ff'/%3E%3Cellipse cx='44.9' cy='17.3' rx='0.9' ry='1.4' fill='%23ffffff' opacity='.85'/%3E%3Ccircle cx='64' cy='11.9' r='5.9' fill='%23fff3c4' opacity='.16'/%3E%3Cpath d='M64 6.4v2.4' stroke='%232b2440' stroke-width='1.1'/%3E%3Crect x='62.5' y='8.4' width='3' height='2.6' rx='.7' fill='%233a3358'/%3E%3Cellipse cx='64' cy='12.700000000000001' rx='2.4' ry='3.1' fill='%23fff3c4'/%3E%3Cellipse cx='63.1' cy='11.5' rx='0.8' ry='1.2' fill='%23ffffff' opacity='.85'/%3E%3Ccircle cx='82' cy='13.1' r='6.8' fill='%23ffb35c' opacity='.16'/%3E%3Cpath d='M82 7.2v2.4' stroke='%232b2440' stroke-width='1.1'/%3E%3Crect x='80.5' y='9.2' width='3' height='2.6' rx='.7' fill='%233a3358'/%3E%3Cellipse cx='82' cy='13.9' rx='2.7' ry='3.6' fill='%23ffb35c'/%3E%3Cellipse cx='80.9' cy='12.7' rx='0.9' ry='1.4' fill='%23ffffff' opacity='.85'/%3E%3Ccircle cx='100' cy='17.6' r='5.9' fill='%23ff6fa5' opacity='.16'/%3E%3Cpath d='M100 12.1v2.4' stroke='%232b2440' stroke-width='1.1'/%3E%3Crect x='98.5' y='14.1' width='3' height='2.6' rx='.7' fill='%233a3358'/%3E%3Cellipse cx='100' cy='18.4' rx='2.4' ry='3.1' fill='%23ff6fa5'/%3E%3Cellipse cx='99.1' cy='17.2' rx='0.8' ry='1.2' fill='%23ffffff' opacity='.85'/%3E%3Ccircle cx='118' cy='17.700000000000003' r='6.8' fill='%23ffd83d' opacity='.16'/%3E%3Cpath d='M118 11.8v2.4' stroke='%232b2440' stroke-width='1.1'/%3E%3Crect x='116.5' y='13.8' width='3' height='2.6' rx='.7' fill='%233a3358'/%3E%3Cellipse cx='118' cy='18.5' rx='2.7' ry='3.6' fill='%23ffd83d'/%3E%3Cellipse cx='116.9' cy='17.3' rx='0.9' ry='1.4' fill='%23ffffff' opacity='.85'/%3E%3Ccircle cx='134' cy='12.7' r='5.9' fill='%23ff8fc0' opacity='.16'/%3E%3Cpath d='M134 7.2v2.4' stroke='%232b2440' stroke-width='1.1'/%3E%3Crect x='132.5' y='9.2' width='3' height='2.6' rx='.7' fill='%233a3358'/%3E%3Cellipse cx='134' cy='13.5' rx='2.4' ry='3.1' fill='%23ff8fc0'/%3E%3Cellipse cx='133.1' cy='12.3' rx='0.8' ry='1.2' fill='%23ffffff' opacity='.85'/%3E%3Cpath d='M19 3.4l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z' fill='%23fff7dd' opacity='.9'/%3E%3Cpath d='M55 2.4l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z' fill='%23fff7dd' opacity='.9'/%3E%3Cpath d='M91 3.4l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z' fill='%23fff7dd' opacity='.9'/%3E%3Cpath d='M127 2.4l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z' fill='%23fff7dd' opacity='.9'/%3E%3C/svg%3E");
@@ -1880,7 +1829,6 @@ html[data-theme="normal"] footer::before{content:none;display:none}
         <path d="M63 30q5 2 9-1l-2 4q-4 1-7-3Z" fill="#fff7ec"/>
         <circle cx="60" cy="20" r="2.2" fill="#17365d"/><circle cx="60.8" cy="19.2" r=".8" fill="#fff"/>
       </svg></div>
-      <div class="boot-bulbizarre" aria-hidden="true"><span class="boot-bulb-foot f1"></span><span class="boot-bulb-foot f2"></span><div class="boot-bulb-ball">B<img src="https://assets.tcgdex.net/fr/sv/sv03.5/001/low.webp" alt="" onerror="this.remove()"></div></div>
     </div>
     <div class="boot-text">Chargement…</div>
   </div>
