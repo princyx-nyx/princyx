@@ -724,7 +724,7 @@ footer{padding-bottom:34px}
   padding:8px 11px;max-width:calc(100% - 48px);min-width:0;overflow-wrap:anywhere;line-height:1.4}
 .chatmsg.me{flex-direction:row-reverse}
 .chatmsg.me .bubble{background:rgba(255,203,5,.2);border-color:rgba(255,203,5,.5);border-radius:15px 4px 15px 15px}
-.chatmsg .who{font-size:.78rem;font-weight:900;color:var(--yellow)}
+.chatmsg .who{font-size:.78rem;font-weight:900;color:#fff}
 /* Admins du jeu (Nyx, Princeleonidas) : pseudo bleu partout */
 .admin-name,.namebtn.admin-name{color:#38b6ff!important;text-shadow:0 0 10px rgba(56,182,255,.45)}
 .namebtn.admin-name:hover{color:#7fd0ff!important}
@@ -944,6 +944,35 @@ footer{padding-bottom:34px}
 .plusperk{background:rgba(0,0,0,.24);border:1px solid rgba(255,227,122,.45);border-radius:17px;padding:14px;min-width:0}
 .plusperk h3{margin:0 0 6px}.plusperk p{margin:0;color:var(--muted);line-height:1.5}
 .pluspreview{font-weight:900;color:#ffe27a;text-shadow:0 0 12px rgba(255,203,5,.65)}
+/* Glyphonyx+ actif (test) : pseudo doré brillant, cadre doré, chat doré.
+   Admin + Glyphonyx+ : dégradé bleu admin -> doré, les deux distinctions. */
+.plus-name,.namebtn.plus-name{font-weight:900;color:#ffe27a!important;
+  background:linear-gradient(100deg,#ff9d05,#ffe27a 35%,#fff6c9 50%,#ffe27a 65%,#ff9d05);
+  background-size:200% 100%;-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;animation:plusShine 2.6s linear infinite;
+  filter:drop-shadow(0 0 5px rgba(255,203,5,.55))}
+.admin-name.plus-name,.namebtn.admin-name.plus-name{
+  background:linear-gradient(100deg,#38b6ff,#7fd0ff 30%,#ffe27a 55%,#fff6c9 70%,#ff9d05);
+  background-size:200% 100%;-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent}
+@keyframes plusShine{0%{background-position:0% 0}100%{background-position:200% 0}}
+#hWho.plus-name{color:#ffe27a}
+.avatar-ring.plus-frame{border-color:#ffe27a;
+  box-shadow:0 0 0 2px #ff9d05,0 0 0 4px rgba(255,227,122,.75),0 0 16px rgba(255,203,5,.75),0 5px 14px rgba(0,0,0,.45)}
+.avatar-ring.plus-frame::after{content:"👑";position:absolute;z-index:2;top:0;right:1px;
+  font-size:.62rem;line-height:1;text-shadow:0 1px 3px rgba(0,0,0,.8);pointer-events:none}
+.plus-profile-frame{border:2px solid rgba(255,227,122,.85)!important;
+  box-shadow:0 0 0 2px rgba(255,157,5,.45),0 0 26px rgba(255,203,5,.35)}
+.chatmsg.plus .bubble{background:linear-gradient(160deg,rgba(255,203,5,.30),rgba(255,157,5,.16));
+  border-color:rgba(255,227,122,.85);box-shadow:0 0 14px rgba(255,203,5,.30)}
+.chatmsg.plus.me .bubble{background:linear-gradient(160deg,rgba(255,203,5,.42),rgba(255,157,5,.22))}
+.chatmsg .plus-name,.chatmsg .namebtn.plus-name,
+.chatmsg .admin-name.plus-name,.chatmsg .namebtn.admin-name.plus-name{
+  background:linear-gradient(100deg,#ffb300,#ffe600 35%,#fff9c4 50%,#ffe600 65%,#ffb300);
+  background-size:200% 100%;-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;color:#ffe600!important;
+  filter:drop-shadow(0 0 6px rgba(255,230,0,.75))}
+@media(prefers-reduced-motion:reduce){.plus-name{animation:none}}
 #mailboxBtn{position:relative;flex:none}
 #mailboxBtn .icn{width:20px;height:20px}
 #mailboxBadge{position:absolute;z-index:3;top:-8px;right:-8px;background:#ff1744;color:#fff;font-size:.72rem;
@@ -2390,12 +2419,13 @@ function avatarImgURL(image){
 function avatarHTML(avatar,sizeCls,label){
   let id=avatar,name=label||"";
   if(avatar&&typeof avatar==="object"){id=avatar.avatar;name=name||avatar.displayName||avatar.username||"";}
+  const plusFrame=!!(avatar&&typeof avatar==="object"&&isPlusPlayer(avatar));
   const def=id?avatarDef(id):null;
   const shown=(def&&def.name)||name||"?";
   const initial=String(shown).trim().charAt(0).toUpperCase()||"?";
   const url=def?avatarImgURL(def.image):"";
   const pos=(def&&Array.isArray(def.pos))?def.pos:[.5,.3], zoom=(def&&def.zoom)||1.9;
-  return '<span class="avatar-ring '+(sizeCls||"avatar-sm")+'" title="'+esc(shown)+'" style="--az:'+zoom+';--ax:'+pos[0]+';--ay:'+pos[1]+'">'
+  return '<span class="avatar-ring '+(sizeCls||"avatar-sm")+(plusFrame?" plus-frame":"")+'" title="'+esc(shown)+(plusFrame?" · Glyphonyx+":"")+'" style="--az:'+zoom+';--ax:'+pos[0]+';--ay:'+pos[1]+'">'
     +esc(initial)
     +(url?'<img src="'+esc(url)+'" alt="'+esc(shown)+'" loading="lazy" onerror="this.remove()">':"")
     +'</span>';
@@ -2404,7 +2434,7 @@ function summaryName(p){return (p&&(p.displayName||p.username))||"?";}
 /* Admins du jeu : pseudo bleu. Le serveur envoie gameAdmin (basé sur le
    nom de compte unique) ; repli local sur le username uniquement,
    jamais sur le pseudo affiché modifiable. */
-const GAME_ADMIN_USERNAMES=new Set(["nyx","princeleonidas"]);
+const GAME_ADMIN_USERNAMES=new Set(["nyx","princeleonidas","test123"]);
 function isGameAdmin(p){
   if(!p)return false;
   if(typeof p==="object"&&p.gameAdmin===true)return true;
@@ -2413,9 +2443,13 @@ function isGameAdmin(p){
 }
 function adminNameHTML(p,name){
   const shown=name!==undefined?name:summaryName(p);
-  return isGameAdmin(p)?'<span class="admin-name">'+esc(shown)+'</span>':esc(shown);
+  const cls=(isGameAdmin(p)?"admin-name":"")+(isPlusPlayer(p)?(isGameAdmin(p)?" ":"")+"plus-name":"");
+  return cls?'<span class="'+cls+'">'+esc(shown)+'</span>':esc(shown);
 }
-function myNameHTML(){return adminNameHTML({username:me&&me.username,gameAdmin:!!(M()&&M().gameAdmin)},displayName());}
+function myNameHTML(){return adminNameHTML({username:me&&me.username,gameAdmin:!!(M()&&M().gameAdmin),glyphonyxPlus:plusAccess()},displayName());}
+function myAvatarHTML(sizeCls){
+  return avatarHTML({avatar:S().avatar,displayName:displayName(),username:me&&me.username,glyphonyxPlus:plusAccess()},sizeCls,displayName());
+}
 /* Titres : résumé {id,label,icon,adminOnly} venu du serveur, ou id du joueur courant */
 function titleList(){return (me&&M().titles)||[];}
 function myTitle(){
@@ -2444,9 +2478,16 @@ function plusAccess(){
   if(g)return g.unlocked===true||g.adminAccess===true||g.granted===true;
   return !!(me&&M().gameAdmin);
 }
+function isPlusPlayer(p){
+  if(p===true)return true;
+  if(!p||typeof p!=="object")return false;
+  if(p.glyphonyxPlus===true)return true;
+  if(p.glyphonyxPlus&&typeof p.glyphonyxPlus==="object"&&p.glyphonyxPlus.unlocked===true)return true;
+  if(me&&p.username&&p.username===me.username&&plusAccess())return true;
+  return isGameAdmin(p); /* admins : Glyphonyx+ actif d'office */
+}
 function plusBadgeHTML(p){
-  const active=p===true||!!(p&&typeof p==="object"&&p.glyphonyxPlus===true);
-  return active?'<span class="plusbadge" title="Glyphonyx+">👑 +</span>':"";
+  return isPlusPlayer(p)?'<span class="plusbadge" title="Glyphonyx+">👑 +</span>':"";
 }
 function myPlusBadgeHTML(){return plusAccess()?'<span class="plusbadge" title="Glyphonyx+">👑 +</span>':"";}
 function nameWithTitleHTML(p){
@@ -2478,7 +2519,7 @@ function playerNameBtn(p){
   const un=(p&&p.username)||"";
   const badge=(un===me.username?titleBadgeHTML(myTitle())+myPassBadgeHTML()+myPlusBadgeHTML():titleBadgeHTML(p)+passBadgeHTML(p)+plusBadgeHTML(p));
   if(!un||un===me.username)return '<b>'+adminNameHTML(p)+'</b>'+badge+(un===me.username?" (toi)":"");
-  return '<button class="namebtn'+(isGameAdmin(p)?" admin-name":"")+'" data-act="player-profile" data-username="'+esc(un)+'">'+esc(summaryName(p))+'</button>'+badge;
+  return '<button class="namebtn'+(isGameAdmin(p)?" admin-name":"")+(isPlusPlayer(p)?" plus-name":"")+'" data-act="player-profile" data-username="'+esc(un)+'">'+esc(summaryName(p))+'</button>'+badge;
 }
 function playerRowHTML(p,actions,sub,clickable){
   const un=(p&&p.username)||"";
@@ -2924,6 +2965,7 @@ function menuBadge(id){
   if(id==="guilds")return (socialData().guildRequestsIn||[]).length;
   if(id==="home"){const at=M().dailyAvailableAt;return (!at||at<=Date.now())?1:0;}
   if(id==="mailbox")return (M().mailbox&&M().mailbox.pending)||0;
+  if(id==="plus"){const g=plusInfo();return (g&&g.daily&&g.daily.available)?1:0;}
   if(id==="quests")return unseenDoneQuests();
   if(id==="pass"&&M().pass){
     const p=M().pass;
@@ -2944,7 +2986,7 @@ function renderMenu(keepPanel){
   if(keepPanel)return; // menu ouvert : badge à jour, panneau intact
   panel.innerHTML=
     '<div class="menu-head"><button class="menu-me" data-act="player-profile" data-username="'+esc(me.username)+'" aria-label="Voir mon profil public">'
-    +avatarHTML(S().avatar,"avatar-md",displayName())
+    +myAvatarHTML("avatar-md")
     +'<span class="grow"><span class="mn">'+myNameHTML()+'</span>'
     +((titleBadgeHTML(myTitle())||myPassBadgeHTML()||myPlusBadgeHTML())?'<br>'+titleBadgeHTML(myTitle())+myPassBadgeHTML()+myPlusBadgeHTML():'')
     +'<br><span class="small muted">@'+esc(me.username)+' · '+esc(M().grade||"Dresseur")+'</span>'
@@ -2959,7 +3001,7 @@ function renderMenu(keepPanel){
         :'<span class="menu-lock test">👑 TEST</span>';
       return '<button class="menu-item'+(currentPage===pg.id?" on":"")+(plusLocked?" locked":"")+'" data-act="go" data-page="'+pg.id+'"'+(plusLocked?' aria-label="Glyphonyx+, bientôt"':"")+'>'
         +(IC[pg.icon]||"")+'<span class="grow">'+pg.label+'</span>'+plusChip
-        +(n?'<span class="menu-badge'+(pg.id==="home"||pg.id==="quests"||pg.id==="pass"||pg.id==="mailbox"?" gold":"")+'">'+(n>99?"99":n)+'</span>':"")
+        +(n?'<span class="menu-badge'+(pg.id==="home"||pg.id==="quests"||pg.id==="pass"||pg.id==="mailbox"||pg.id==="plus"?" gold":"")+'">'+(n>99?"99":n)+'</span>':"")
         +'</button>';
     }).join("")
     +'<button class="menu-item" data-act="fullscreen" aria-pressed="'+(isFullscreen()?"true":"false")+'">'
@@ -2997,6 +3039,7 @@ function renderHeader(){
   if(!me)return;
   $("hWho").textContent=displayName();
   $("hWho").classList.toggle("admin-name",isGameAdmin({username:me.username,gameAdmin:!!(M()&&M().gameAdmin)}));
+  $("hWho").classList.toggle("plus-name",plusAccess());
   if($("hBadges"))$("hBadges").innerHTML=titleBadgeHTML(myTitle())+myPassBadgeHTML()+myPlusBadgeHTML();
   renderMailboxBtn();
   const hs=$("hStreak"),hsn=$("hStreakN");
@@ -3005,7 +3048,7 @@ function renderHeader(){
   if(hsn)hsn.textContent=fmt(S().streak||0);
   const g=String(M().grade||"Débutant");const ge=g.match(/^(\S+)\s+(.*)$/);
   const ha=$("hAvatar");
-  if(ha)ha.outerHTML=avatarHTML(S().avatar,"avatar-sm",displayName()).replace('class="avatar-ring','id="hAvatar" class="avatar-ring');
+  if(ha)ha.outerHTML=myAvatarHTML("avatar-sm").replace('class="avatar-ring','id="hAvatar" class="avatar-ring');
   if($("hGrade")){$("hGrade").textContent=(ge?ge[2]:g);$("hGrade").title="Grade "+(ge?ge[2]:g);}
   const ib=$("infoBar");
   if(ib){
@@ -4919,7 +4962,8 @@ function renderGuildProfile(g){
     +'<div class="small muted">Motif '+esc(m.icon||"")+" "+esc(m.label||"")
     +(g.rank?' · #'+fmt(g.rank)+' au classement de guerre':"")
     +' · '+esc(g.joinModeIcon||"")+" "+esc(g.joinModeLabel||"")+'</div>'
-    +'<div class="small muted">Chef : '+adminNameHTML({username:g.leader,gameAdmin:g.leaderGameAdmin===true},g.leaderName||g.leader||"?")
+    +'<div class="small muted">Chef : '+adminNameHTML({username:g.leader,gameAdmin:g.leaderGameAdmin===true,glyphonyxPlus:g.leaderGlyphonyxPlus===true},g.leaderName||g.leader||"?")
+    +plusBadgeHTML({username:g.leader,gameAdmin:g.leaderGameAdmin===true,glyphonyxPlus:g.leaderGlyphonyxPlus===true})
     +' · '+fmt(g.members||0)+' membre'+((g.members||0)>1?"s":"")
     +(g.membersOnline?' · '+fmt(g.membersOnline)+' en ligne':"")+'</div></div>'
     +'<div class="btnrow" style="margin:0">'+guildJoinBtnHTML(g)+'</div></div>'
@@ -5029,7 +5073,7 @@ function battleHTML(){
   let h='<div class="panel" id="battleResult" style="border-color:'+(win?"rgba(61,220,132,.7)":"rgba(255,90,110,.7)")+'">'
     +'<h2 style="text-align:center;margin-right:0">'+(win?"🏆 Victoire !":"💥 Défaite")+'</h2>'
     +'<div class="vshead">'
-    +'<div class="side">'+avatarHTML(S().avatar,"avatar-md",displayName())
+    +'<div class="side">'+myAvatarHTML("avatar-md")
     +'<div><b>'+myNameHTML()+'</b></div><div class="small muted">Ton équipe</div></div>'
     +'<div class="vs">VS</div>'
     +'<div class="side">'+avatarHTML(opp,"avatar-md")
@@ -5239,14 +5283,15 @@ function guildChatHTML(){
     const isMe=fromUser===me.username;
     const name=payload.displayName||msg.displayName||fromUser||"?";
     const summary={username:fromUser,displayName:name,
-      avatar:payload.avatar||msg.avatar,title:payload.title||msg.title||null,gameAdmin:msg.gameAdmin===true};
+      avatar:payload.avatar||msg.avatar,title:payload.title||msg.title||null,gameAdmin:msg.gameAdmin===true,
+      glyphonyxPlus:msg.glyphonyxPlus===true||(isMe&&plusAccess())};
     const when=parseTime(msg.created_at)
       ?new Date(parseTime(msg.created_at)).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})
       :"";
-    return '<div class="chatmsg'+(isMe?" me":"")+'"'+(msg.pending?' style="opacity:.65"':"")+'>'
+    return '<div class="chatmsg'+(isMe?" me":"")+(isPlusPlayer(summary)?" plus":"")+'"'+(msg.pending?' style="opacity:.65"':"")+'>'
       +avatarHTML(summary,"avatar-xs")
       +'<div class="bubble"><div class="who">'
-      +(isMe?adminNameHTML(summary,name)+titleBadgeHTML(myTitle()):playerNameBtn(summary))
+      +(isMe?adminNameHTML(summary,name)+titleBadgeHTML(myTitle())+myPlusBadgeHTML():playerNameBtn(summary))
       +(when?' <span class="when">'+esc(when)+'</span>':"")
       +'</div>'+esc(payload.text||msg.text||msg.message||"")+'</div></div>';
   }).join("");
@@ -5506,17 +5551,18 @@ function globalChatMsgHTML(msg){
   const fromUser=msg.from_user||"";
   const isMe=me&&fromUser===me.username;
   const name=msg.displayName||fromUser||"?";
-  const summary={username:fromUser,displayName:name,avatar:msg.avatar,title:msg.title||null,gameAdmin:msg.gameAdmin===true};
+  const summary={username:fromUser,displayName:name,avatar:msg.avatar,title:msg.title||null,gameAdmin:msg.gameAdmin===true,
+    glyphonyxPlus:msg.glyphonyxPlus===true||(isMe&&plusAccess())};
   const when=parseTime(msg.created_at)
     ?new Date(parseTime(msg.created_at)).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})
     :"";
   const guild=msg.guild?' <span class="when">· '+esc((msg.guildMotif&&msg.guildMotif.icon)||"🛡️")+" "+esc(msg.guild)+'</span>':"";
   const del=(adm.unlocked&&msg.id)
     ?'<div><button class="globalchat-del" data-act="global-chat-delete" data-id="'+esc(msg.id)+'">🗑️ Supprimer (ADM)</button></div>':"";
-  return '<div class="chatmsg'+(isMe?" me":"")+'">'
+  return '<div class="chatmsg'+(isMe?" me":"")+(isPlusPlayer(summary)?" plus":"")+'">'
     +avatarHTML(summary,"avatar-xs")
     +'<div class="bubble"><div class="who">'
-    +(isMe?adminNameHTML(summary,name)+titleBadgeHTML(myTitle()):playerNameBtn(summary))
+    +(isMe?adminNameHTML(summary,name)+titleBadgeHTML(myTitle())+myPlusBadgeHTML():playerNameBtn(summary))
     +(msg.pending?' <span class="when">envoi…</span>':when?' <span class="when">'+esc(when)+'</span>':"")+guild
     +'</div>'+esc(msg.text||msg.message||"")+del+'</div></div>';
 }
@@ -6107,28 +6153,53 @@ function renderPlus(){
     return;
   }
   const g=plusInfo()||{};
+  const daily=g.daily||{coins:500,packCount:1,available:true,claimed:false};
+  const weekly=g.weekly||{coins:2500,packCount:2,giftSent:false};
   const status=g.adminAccess&&!g.granted
-    ?"Accès direct admin — version test, réservée aux admins pour le moment."
-    :"Accès test débloqué par l’administration du jeu.";
+    ?"Accès direct admin — avantages actifs en test."
+    :"Accès test débloqué par l’administration du jeu — avantages actifs.";
+  const weeklyItem=((M().mailbox&&M().mailbox.items)||[])
+    .find(x=>x&&x.source==="glyphonyxPlusWeekly"&&(!weekly.week||x.week===weekly.week));
+  const weeklyState=weeklyItem&&weeklyItem.status==="claimed"
+    ?"✅ Cadeau de cette semaine déjà accepté. Le prochain arrivera la semaine prochaine."
+    :weeklyItem
+      ?"🎁 Ton cadeau de cette semaine t’attend dans ta boîte notifications & cadeaux : accepte-le là-bas."
+      :"🎁 Ton cadeau de cette semaine arrive dans ta boîte notifications & cadeaux.";
   const perks=[
-    ["👑","Badge Glyphonyx+","Le badge doré 👑 + à côté du pseudo, sur le profil et dans les classements."],
-    ["✨","Pseudo doré brillant","Aperçu test : <span class=\"pluspreview\">"+esc(displayName())+"</span> en doré avec couronne."],
-    ["🎴","Booster quotidien","Prévu : 1 booster offert chaque jour aux membres Glyphonyx+."],
-    ["🪙","Pièces bonus","Prévu : bonus de pièces régulier, en plus du quotidien normal."],
-    ["🖼️","Cadre de profil exclusif","Prévu : cadre doré autour de l’avatar et du profil public."],
-    ["💬","Chat coloré","Prévu : pseudo doré et messages mis en valeur dans le chat du jeu."],
-    ["🎨","Accès anticipé aux thèmes","Prévu : tester les nouveaux décors d’événements avant tout le monde."],
-    ["🎁","Récompenses hebdo","Prévu : cadeau chaque semaine dans la boîte notifications & cadeaux."]
+    ["👑","Badge Glyphonyx+","Actif : badge doré 👑 + à côté de ton pseudo, sur ton profil, dans les classements et le chat."],
+    ["✨","Pseudo doré brillant","Actif : "+myNameHTML()+" en doré brillant partout, jaune brillant dans le chat."],
+    ["🎴","Booster quotidien","Actif : 1 booster au hasard à récupérer chaque jour, ci-dessus."],
+    ["🪙","Pièces bonus","Actif : +"+fmt(daily.coins||500)+" pièces chaque jour avec ta récompense Glyphonyx+, en plus du quotidien normal."],
+    ["🖼️","Cadre de profil exclusif","Actif : cadre doré 👑 autour de ton avatar et de ton profil."],
+    ["💬","Chat coloré","Actif : pseudo jaune brillant et bulle dorée dans le chat du jeu et de guilde. Sans Glyphonyx+ ni grade spécial, le pseudo reste blanc."],
+    ["🎁","Récompenses hebdo","Actif : chaque semaine, +"+fmt(weekly.coins||2500)+" pièces et "+fmt(weekly.packCount||2)+" boosters dans ta boîte notifications & cadeaux."]
   ];
   el.innerHTML='<div class="hero plushero"><h1>'+IC.crown+' Glyphonyx+</h1>'
-    +'<p><b>Version test</b> — aucun paiement, rien à acheter pour le moment.</p>'
-    +'<div class="chiprow"><span class="chip gold">👑 TEST</span>'
-    +'<span class="chip">'+esc(status)+'</span></div></div>'
-    +'<div class="panel"><h2>✨ Avantages en préparation</h2>'
-    +'<p class="muted">Aperçu pour tester le rendu. Les avantages ci-dessous sont préparés, '
-    +'ils ne sont pas encore actifs en jeu et aucun prix n’est fixé.</p>'
+    +'<p><b>Version test active</b> — aucun paiement, rien à acheter pour le moment.</p>'
+    +'<div class="chiprow"><span class="chip gold">👑 TEST ACTIF</span>'
+    +'<span class="chip">'+esc(status)+'</span></div>'
+    +'<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:14px">'
+    +myAvatarHTML("avatar-lg")
+    +'<div style="font-size:1.45rem;font-weight:900;overflow-wrap:anywhere">'+myNameHTML()+myPlusBadgeHTML()+'</div></div></div>'
+    +'<div class="panel plus-profile-frame"><h2>🎁 Tes récompenses Glyphonyx+</h2>'
+    +'<h3>👑 Récompense du jour</h3>'
+    +(daily.claimed
+      ?'<p class="muted">✅ Déjà récupérée aujourd’hui'
+        +(daily.set&&daily.set.name?' : +'+fmt(daily.coins||500)+' pièces et 1 booster '+esc(daily.set.name):"")
+        +'. Reviens demain pour la prochaine !</p>'
+        +'<div class="btnrow"><button class="btn" disabled>✅ Récupérée aujourd’hui</button></div>'
+      :'<p class="muted">+'+fmt(daily.coins||500)+' pièces et 1 booster au hasard, une fois par jour.</p>'
+        +'<div class="btnrow"><button class="btn" data-act="plus-claim-daily">👑 Récupérer +'
+        +fmt(daily.coins||500)+' pièces et 1 booster</button></div>')
+    +'<h3 style="margin-top:20px">🎁 Récompense de la semaine</h3>'
+    +'<p class="muted">'+esc(weeklyState)+'<br>+'+fmt(weekly.coins||2500)+' pièces et '
+    +fmt(weekly.packCount||2)+' boosters chaque semaine.</p>'
+    +'<div class="btnrow"><button class="btn alt" data-act="go" data-page="mailbox">🔔 Ouvrir ma boîte cadeaux</button></div>'
+    +'</div>'
+    +'<div class="panel"><h2>✨ Avantages actifs</h2>'
+    +'<p class="muted">Ces avantages marchent déjà pour les admins et les joueurs débloqués en test. Aucun prix n’est fixé.</p>'
     +'<div class="plusgrid">'+perks.map(x=>'<div class="plusperk"><h3>'+x[0]+' '+esc(x[1])+'</h3><p>'+x[2]+'</p></div>').join("")+'</div>'
-    +'<p class="small muted" style="margin-top:14px">Pour les joueurs, l’onglet reste bloqué avec « Bientôt... ». '
+    +'<p class="small muted" style="margin-top:14px">Pour les autres joueurs, l’onglet reste bloqué avec « Bientôt... ». '
     +'Un joueur ne peut être débloqué que depuis le panneau ADM.</p></div>';
 }
 
@@ -6226,7 +6297,7 @@ function renderPublicProfile(pl){
   if(best&&best.id)cardCache[best.id]=best;
   const wish=Array.isArray(pl.wishlist)?pl.wishlist:[];
   const team=Array.isArray(pl.team)?pl.team:[];
-  let h='<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">'
+  let h='<div class="'+(isPlusPlayer(pl)?"plus-profile-frame":"")+'" style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;border-radius:18px;padding:12px">'
     +avatarHTML(pl,"avatar-lg")
     +'<div style="flex:1;min-width:0">'
     +'<div style="font-size:1.5rem;font-weight:900;overflow-wrap:anywhere">'+adminNameHTML(pl)+titleBadgeHTML(pl)+passBadgeHTML(pl)+plusBadgeHTML(pl)+'</div>'
@@ -6322,8 +6393,8 @@ async function pickAvatar(id){
 function renderProfile(){
   if(!me)return;
   const s=S(),m=M();
-  let h='<div class="panel"><div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">'
-    +avatarHTML(s.avatar,"avatar-lg",displayName())
+  let h='<div class="panel'+(plusAccess()?" plus-profile-frame":"")+'"><div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">'
+    +myAvatarHTML("avatar-lg")
     +'<div style="flex:1;min-width:0">'
     +'<div style="font-size:1.5rem;font-weight:900;overflow-wrap:anywhere">'+myNameHTML()+titleBadgeHTML(myTitle())+myPassBadgeHTML()+myPlusBadgeHTML()+'</div>'
     +'<div class="muted">@'+esc(me.username)+' · 🏅 '+esc(m.grade||"Dresseur")
@@ -6331,7 +6402,8 @@ function renderProfile(){
         +esc(guildMotifOf(myGuildInfo()||{}).icon||"🛡️")+" "+esc(s.guild)+'</button>'
         +(myGuildInfo()&&myGuildInfo().myRole&&myGuildInfo().myRole!=="member"?" "+guildRoleChip(myGuildInfo().myRole):""):"")+'</div>'
     +'<div style="margin-top:5px"><span class="status on"><i></i>Connecté</span>'
-    +(M().pass&&M().pass.premium?' <span class="chip gold">🔥 Pass premium actif</span>':'')+'</div>'
+    +(M().pass&&M().pass.premium?' <span class="chip gold">🔥 Pass premium actif</span>':'')
+    +(plusAccess()?' <span class="chip gold">👑 Glyphonyx+ actif (test)</span>':'')+'</div>'
     +'</div></div>'
     +'<h3>Choisis ton avatar</h3>'
     +'<p class="small muted" style="margin:0">Il s’affiche dans le menu, les classements, tes amis et le chat de guilde.</p>'
@@ -6366,7 +6438,7 @@ function renderProfile(){
           const c=typeof tp.card==="object"&&tp.card?tp.card:{id:tp.card,name:String(tp.card||"Carte")};
           return '<div>'+pokeHTML(c)
             +'<div class="small muted" style="text-align:center;margin-top:4px">par '
-            +(tp.username?playerNameBtn({username:tp.username,displayName:tp.displayName||tp.username,avatar:tp.avatar}):"")
+            +(tp.username?playerNameBtn({username:tp.username,displayName:tp.displayName||tp.username,avatar:tp.avatar,gameAdmin:tp.gameAdmin===true,glyphonyxPlus:tp.glyphonyxPlus===true,title:tp.title||null,passPremium:tp.passPremium===true}):"")
             +(tp.score?' · <span class="yellow">'+fmt(tp.score)+' pts</span>':"")+'</div></div>';
         }).join("")
       +'</div></div>';
@@ -6643,7 +6715,9 @@ function renderAdmPanel(){
     /* Glyphonyx+ test : déblocage joueur uniquement ici (ADM) */
     +'<div class="admbox"><h3>👑 Glyphonyx+ (test)</h3>'
     +'<p class="muted small" style="margin:0">Les admins y ont accès directement. '
-    +'Pour un joueur, débloque-le ici : son onglet Glyphonyx+ s’ouvrira, sans paiement. '
+    +'Pour un joueur, débloque-le ici : avantages actifs tout de suite '
+    +'(badge, pseudo doré, cadre, chat doré, 500 pièces + 1 booster par jour, '
+    +'cadeau hebdo dans sa boîte), sans paiement. '
     +'Sans déblocage, il voit seulement « 🔒 Bientôt... ».</p>'
     +'<div class="btnrow" style="margin-top:8px">'
     +'<button class="btn small" data-act="adm-plus" data-enabled="1">👑 Débloquer Glyphonyx+</button>'
@@ -6950,6 +7024,10 @@ document.addEventListener("click",async e=>{
     case "holiday-gift-keep":closeModal();goPage("shop");break;
     case "holiday-gift-open":{
       const key=el.dataset.id;packQty[key]=1;closeModal();openPack(key);break;}
+    case "plus-claim-daily":{
+      el.disabled=true;
+      await act("/api/plus/claim-daily",{});
+      break;}
     case "daily":{
       const d=await act("/api/daily",{});
       if(d&&!d.message)toast("🎁 Quotidien récupéré !","success");
