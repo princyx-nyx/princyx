@@ -2969,6 +2969,45 @@ body.view-mobile .topframe .hprofile[class*="deco-"] .hmeta{gap:4px;padding:4px 
 @media(max-width:380px){
  .topframe .hprofile[class*="deco-"] .hmeta{gap:3px;padding:3px 4px}
 }
+
+/* PDP bien placée dans le cercle de la déco (Nyx 21/12) :
+   les images A/B/C/D font 1792x448, soit un ratio exact de 4/1.
+   Le cadre prend ce ratio (plus d'étirement en ovale), et la PDP
+   est ronde, centrée sur le cercle mesuré de chaque modèle, au
+   diamètre du disque intérieur. L'ancien zoom x2.55 de l'image
+   est annulé : la PDP s'affiche entière, comme partout ailleurs. */
+.topframe .hprofile[class*="deco-"]{aspect-ratio:4/1;height:auto;min-height:0;
+  --pdp-x:13.6%;--pdp-y:49%;--pdp-d:16.2%}
+.topframe .hprofile.deco-a{--pdp-x:17.9%;--pdp-y:49.8%;--pdp-d:16.8%}
+.topframe .hprofile.deco-b{--pdp-x:13.6%;--pdp-y:49%;--pdp-d:16.2%}
+.topframe .hprofile.deco-c{--pdp-x:14.1%;--pdp-y:53.1%;--pdp-d:15.5%}
+.topframe .hprofile.deco-d{--pdp-x:14.2%;--pdp-y:53%;--pdp-d:17.3%}
+.topframe .hprofile[class*="deco-"] .avatar-ring{position:absolute;
+  left:var(--pdp-x);top:var(--pdp-y);width:var(--pdp-d);height:auto;
+  min-width:0;max-width:none;aspect-ratio:1;flex:none;z-index:3;
+  transform:translate(-50%,-50%);border:0!important;border-radius:50%;
+  overflow:hidden!important;background:transparent!important;
+  box-shadow:none!important}
+.topframe .hprofile[class*="deco-"] .avatar-ring::before{display:none!important;content:none!important}
+.topframe .hprofile[class*="deco-"] .avatar-ring img{position:absolute!important;
+  inset:0!important;width:100%!important;height:100%!important;display:block;
+  object-fit:cover!important;object-position:50% 36.4%!important;
+  transform:none!important;z-index:2!important}
+@media(max-width:700px){
+ .topframe .hprofile[class*="deco-"]{--deco-name:1.12rem;--deco-grade:7px;
+   --deco-bar:13px;--deco-badge:.55rem}
+ .topframe .hprofile[class*="deco-"] .hmeta{gap:3px;padding:2px 6px}
+}
+body.view-mobile .topframe .hprofile[class*="deco-"]{--deco-name:1.12rem;
+  --deco-grade:7px;--deco-bar:13px;--deco-badge:.55rem}
+body.view-mobile .topframe .hprofile[class*="deco-"] .hmeta{gap:3px;padding:2px 6px}
+body.view-mobile .topframe .hprofile[class*="deco-"]{aspect-ratio:4/1;height:auto;min-height:0}
+body.view-mobile .topframe .hprofile[class*="deco-"] .avatar-ring{width:var(--pdp-d);height:auto;min-width:0}
+@media(max-width:380px){
+ .topframe .hprofile[class*="deco-"]{--deco-name:1rem;--deco-grade:6.4px;
+   --deco-bar:12px;--deco-badge:.52rem}
+ .topframe .hprofile[class*="deco-"] .hmeta{gap:2px;padding:2px 4px}
+}
 </style>
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
