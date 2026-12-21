@@ -2676,6 +2676,57 @@ header#topbar{top:0!important}
   .topframe .hprofile .hbadges .passbadge,
   .topframe .hprofile .hbadges .plusbadge{font-size:.57rem;padding:1px 6px}
 }
+
+/* Correction Nyx 21/12 (vidéo superpositions + screens cadre doré) :
+   le haut n'est plus collant transparent : il défile avec la page,
+   donc plus rien ne passe dessous entre menu, cadre et pièces.
+   Bannière comme les screens : PDP RONDE couronne dorée qui
+   chevauche le bord gauche, pseudo, GRADE · NIVEAU, barre XP
+   dans le cadre, titre/badges dessous centrés. Fond du cadre
+   au choix dans le profil (data-framebg, sauvegardé serveur). */
+header#topbar{position:relative!important;top:auto!important;z-index:5;
+  background:transparent!important;border-bottom:0!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
+.topframe{overflow:visible}
+.topframe .infobar{flex-wrap:wrap;overflow:visible}
+.topframe .minichip{flex:0 1 auto;max-width:100%;white-space:normal}
+.topframe .hprofile{min-height:104px;padding:6px 0 4px}
+.topframe .hprofile .avatar-ring{left:4px;width:92px;height:92px;overflow:visible;
+  border:3.5px solid #ffd83d}
+.topframe .hprofile .avatar-ring::before{content:"";position:absolute;inset:-11px;z-index:0;
+  border-radius:50%;pointer-events:none;
+  background:repeating-conic-gradient(from 0deg,#1e6b3a 0 9deg,#ffd83d 9deg 12deg,#14532d 12deg 21deg,#2e8b57 21deg 30deg);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 10px),#000 calc(100% - 9px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 10px),#000 calc(100% - 9px));
+  filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))}
+.topframe .hmeta{min-height:100px;margin-left:48px;padding:11px 26px 12px 62px}
+.topframe .hprofile .hname{font-size:1.35rem}
+.topframe .hprofile .hg{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase}
+.topframe .hlevel{width:min(460px,100%);height:17px}
+.topframe .hprofile .hbadges{justify-content:center;margin-top:1px}
+html[data-framebg] .topframe .hmeta,html[data-framebg] .menu-head{
+  background-image:linear-gradient(90deg,rgba(8,12,38,.82),rgba(8,12,38,.40) 70%,rgba(8,12,38,.52)),
+    var(--frame-bg-img);background-position:center,78% 42%;background-size:auto,cover;background-repeat:no-repeat}
+.framebggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-top:10px}
+.framebgpick{position:relative;height:64px;border:2px solid var(--line);border-radius:14px;overflow:hidden;
+  background-size:cover;background-position:center 35%;color:#fff;cursor:pointer;padding:0}
+.framebgpick span{position:absolute;left:0;right:0;bottom:0;padding:3px 6px;font-size:.72rem;font-weight:900;
+  background:linear-gradient(transparent,rgba(5,7,26,.88));text-shadow:0 1px 2px #000;text-align:left}
+.framebgpick.on{border-color:var(--yellow);box-shadow:0 0 0 2px var(--yellow)}
+.pub-banner{border:2px solid #ffd83d;border-radius:20px;background-size:cover;background-position:center 38%;
+  box-shadow:inset 0 0 0 1px rgba(120,72,0,.85),0 6px 18px rgba(0,0,0,.45)}
+@media(max-width:560px){
+  .topframe .hprofile{min-height:94px}
+  .topframe .hprofile .avatar-ring{left:3px;width:80px;height:80px}
+  .topframe .hprofile .avatar-ring::before{inset:-9px}
+  .topframe .hmeta{min-height:90px;margin-left:42px;padding:9px 18px 10px 54px}
+  .topframe .hprofile .hname{font-size:1.18rem}
+}
+@media(max-width:380px){
+  .topframe .hprofile{min-height:86px}
+  .topframe .hprofile .avatar-ring{width:72px;height:72px}
+  .topframe .hmeta{min-height:82px;margin-left:38px;padding:8px 14px 9px 48px}
+}
 </style>
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
@@ -3120,6 +3171,33 @@ const PLUS_CHAT_PRESETS=[
   ["#ffcb05","Doré"],["#a855f7","Violet"],["#38b6ff","Bleu"],["#ff5fa2","Rose"],
   ["#3ddc84","Vert"],["#ff5252","Rouge"],["#2ee6c8","Turquoise"],["#ff9d05","Orange"],
   ["#f5f5f5","Blanc"],["#7c4dff","Indigo"]];
+/* Fonds du cadre de profil : choix dans le profil, sauvegardé
+   serveur (state.frameBg), visible en haut, menu et profil public.
+   "theme" = suit le thème du jeu (défaut). */
+const FRAME_BGS=[
+  {id:"theme",label:"🎨 Selon le thème",img:""},
+  {id:"noel",label:"🎄 Noël",img:"/menu-noel.webp"},
+  {id:"noel-scene",label:"🎅 Noël scène",img:"/noel.webp"},
+  {id:"nouvelan",label:"🎉 Nouvel An",img:"/nouvelan.webp"},
+  {id:"saintvalentin",label:"💖 Saint-Valentin",img:"/saintvalentin.webp"},
+  {id:"paques",label:"🐣 Pâques",img:"/paques.webp"},
+  {id:"printemps",label:"🌸 Printemps",img:"/printemps.webp"},
+  {id:"ete",label:"🏖️ Été",img:"/ete.webp"},
+  {id:"rentree",label:"🎒 Rentrée",img:"/rentree.webp"},
+  {id:"halloween",label:"🎃 Halloween",img:"/halloween.webp"},
+  {id:"blackfriday",label:"🖤 Black Friday",img:"/blackfriday.webp"}];
+function frameBgDef(id){return FRAME_BGS.find(f=>f.id===id)||FRAME_BGS[0];}
+function myFrameBg(){return frameBgDef(me&&S().frameBg).id;}
+function applyFrameBg(){
+  const def=frameBgDef(myFrameBg()),root=document.documentElement;
+  if(def.img){root.dataset.framebg=def.id;
+    root.style.setProperty("--frame-bg-img",'url("'+def.img+'")');}
+  else{delete root.dataset.framebg;root.style.removeProperty("--frame-bg-img");}
+}
+function frameBgStyle(id){
+  const def=frameBgDef(id);
+  return def.img?('background-image:linear-gradient(90deg,rgba(8,12,38,.84),rgba(8,12,38,.45) 70%,rgba(8,12,38,.55)),url("'+def.img+'")'):"";
+}
 function validPlusColor(v){return /^#[0-9a-f]{6}$/i.test(String(v||""))?String(v).toLowerCase():null;}
 function plusFrameDef(id){return PLUS_FRAMES.find(f=>f.id===id)||PLUS_FRAMES[0];}
 function plusStyleOf(p){
@@ -3870,10 +3948,10 @@ function renderHeader(){
   if(!me)return;
   const headerSig=[me.username,displayName(),S().avatar,S().coins,M().counts.packs,me.score,S().streak,S().pity,
     M().grade,M().typeOfDay,M().weekend,JSON.stringify(myTitle()),
-    plusAccess(),JSON.stringify(myPlusStyle()),!!(M().pass&&M().pass.premium),
+    plusAccess(),JSON.stringify(myPlusStyle()),myFrameBg(),!!(M().pass&&M().pass.premium),
     JSON.stringify((M().events||[]).map(e=>e.label))].join("|");
   if(headerSig===headerRenderSig&&$("hWho")){renderMailboxBtn();renderGlobalChatBtn();return;}
-  headerRenderSig=headerSig;
+  headerRenderSig=headerSig;applyFrameBg();
   $("hWho").textContent=displayName();
   $("hWho").classList.toggle("admin-name",isGameAdmin({username:me.username,gameAdmin:!!(M()&&M().gameAdmin)}));
   $("hWho").classList.toggle("plus-name",plusAccess());
@@ -3888,14 +3966,14 @@ function renderHeader(){
   const g=String(M().grade||"Débutant");const ge=g.match(/^(\S+)\s+(.*)$/);
   const ha=$("hAvatar");
   if(ha)ha.outerHTML=myAvatarHTML("avatar-sm").replace('class="avatar-ring','id="hAvatar" class="avatar-ring');
-  if($("hGrade")){$("hGrade").textContent=g;$("hGrade").title="Grade "+g;}
   const GRADE_STEPS=[[0,"Débutant"],[500,"Collectionneur"],[2000,"Chasseur de rares"],[6000,"Expert TCG"],[15000,"Maître collectionneur"],[40000,"Légende Glyphonyx"]];
   const gScore=Math.max(0,Number(me.score)||0);
   let gIdx=0;GRADE_STEPS.forEach((st,i)=>{if(gScore>=st[0])gIdx=i;});
   const gNext=GRADE_STEPS[gIdx+1];
   const gPct=gNext?clamp(Math.round(100*(gScore-GRADE_STEPS[gIdx][0])/(gNext[0]-GRADE_STEPS[gIdx][0])),0,100):100;
+  if($("hGrade")){$("hGrade").textContent="Grade "+g+" · Niveau "+(gIdx+1);$("hGrade").title="Grade "+g+" · Niveau "+(gIdx+1);}
   if($("hLevelFill"))$("hLevelFill").style.width=gPct+"%";
-  if($("hLevelText"))$("hLevelText").textContent=gNext?(fmt(gScore)+" / "+fmt(gNext[0])+" pts"):(fmt(gScore)+" pts");
+  if($("hLevelText"))$("hLevelText").textContent=gNext?(fmt(gScore)+" / "+fmt(gNext[0])+" XP"):(fmt(gScore)+" XP");
   if($("hLevel"))$("hLevel").setAttribute("aria-label","Grade "+g+", "+fmt(gScore)+" points"+(gNext?", prochain grade "+gNext[1]+" à "+fmt(gNext[0])+" points":", grade maximum"));
   const ib=$("infoBar");
   if(ib){
@@ -7523,7 +7601,7 @@ function renderPublicProfile(pl){
   if(best&&best.id)cardCache[best.id]=best;
   const wish=Array.isArray(pl.wishlist)?pl.wishlist:[];
   const team=Array.isArray(pl.team)?pl.team:[];
-  let h='<div class="'+(isPlusPlayer(pl)?"plus-profile-frame":"")+'" style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;border-radius:18px;padding:12px">'
+  let h='<div class="pub-banner '+(isPlusPlayer(pl)?"plus-profile-frame":"")+'" style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding:14px;'+frameBgStyle(pl.frameBg)+'">'
     +avatarHTML(pl,"avatar-lg")
     +'<div style="flex:1;min-width:0">'
     +'<div style="font-size:1.5rem;font-weight:900;overflow-wrap:anywhere">'+adminNameHTML(pl)+titleBadgeHTML(pl)+passBadgeHTML(pl)+plusBadgeHTML(pl)+'</div>'
@@ -7644,11 +7722,12 @@ let profileSaveRunning=false;
 const profileSavePending=new Map(); /* path -> dernier changement seulement */
 function profileSnapshot(){
   const st=myPlusStyle();
-  return {avatar:S().avatar||"",chatColor:st?st.chatColor:null,frame:st?st.frame:null};
+  return {avatar:S().avatar||"",chatColor:st?st.chatColor:null,frame:st?st.frame:null,frameBg:myFrameBg()};
 }
 function applyProfileSnapshot(snap){
   if(!snap||!me)return;
   S().avatar=snap.avatar;
+  if(snap.frameBg){S().frameBg=frameBgDef(snap.frameBg).id;applyFrameBg();}
   if(snap.chatColor&&snap.frame){
     if(S().glyphonyxPlus&&typeof S().glyphonyxPlus==="object"){
       S().glyphonyxPlus.chatColor=snap.chatColor;S().glyphonyxPlus.frame=snap.frame;
@@ -7677,6 +7756,8 @@ function patchProfileChangeDOM(){
     .forEach(b=>b.classList.toggle("on",!!st&&b.dataset.color===st.chatColor));
   document.querySelectorAll(".plusframepick")
     .forEach(b=>b.classList.toggle("on",!!st&&b.dataset.frame===st.frame));
+  document.querySelectorAll(".framebgpick")
+    .forEach(b=>b.classList.toggle("on",b.dataset.framebg===myFrameBg()));
   const colorInp=$("plusChatColor");
   if(colorInp&&st&&colorInp.value!==st.chatColor)colorInp.value=st.chatColor;
   const hw=$("hWho");
@@ -7702,6 +7783,7 @@ async function runProfileSaves(){
         if(!me||me.username!==username){profileSaveRunning=false;return;}
         const saved=Object.assign({},confirmedProfile||item.wanted);
         if(d&&typeof d.avatar==="string")saved.avatar=d.avatar;
+        if(d&&typeof d.frameBg==="string")saved.frameBg=frameBgDef(d.frameBg).id;
         if(d&&d.plusStyle){saved.chatColor=validPlusColor(d.plusStyle.chatColor)||saved.chatColor;
           saved.frame=plusFrameDef(d.plusStyle.frame).id;}
         confirmedProfile=saved;
@@ -7734,6 +7816,11 @@ function pickAvatar(id){
   if(!me||S().avatar===id)return;
   S().avatar=id;
   queueProfileSave("/api/avatar",{avatar:id});
+}
+function pickFrameBg(id){
+  if(!me||myFrameBg()===frameBgDef(id).id)return;
+  S().frameBg=frameBgDef(id).id;applyFrameBg();
+  queueProfileSave("/api/frame-bg",{frameBg:S().frameBg});
 }
 function pickPlusStyle(patch){
   if(!me||!plusAccess())return;
@@ -7770,6 +7857,13 @@ function renderProfile(){
         +'data-avatar="'+esc(a.id)+'" aria-label="Avatar '+esc(a.name||a.id)+'">'
         +avatarHTML(a.id,"avatar-md",a.name)
         +'<span class="an">'+esc(a.name||a.id)+'</span></button>').join("")
+    +'</div>'
+    +'<h3>🖼️ Fond du cadre de profil</h3>'
+    +'<p class="small muted" style="margin:0">Le fond de ta bannière en haut du jeu, dans le menu et sur ton profil public, vu par les autres joueurs.</p>'
+    +'<div class="framebggrid">'
+    +FRAME_BGS.map(f=>'<button class="framebgpick'+(myFrameBg()===f.id?" on":"")+'" data-act="framebg-pick" data-framebg="'+esc(f.id)+'" '
+        +(f.img?'style="background-image:url(\''+f.img+'\')"':"")
+        +' aria-label="Fond '+esc(f.label)+'"><span>'+(myFrameBg()===f.id?"✓ ":"")+esc(f.label)+'</span></button>').join("")
     +'</div>'
     +titlesHTML()
     +'</div>';
@@ -8285,6 +8379,7 @@ document.addEventListener("click",async e=>{
     case "menu-close":closeMenu();break;
     case "go-arena-tab":arena.tab=el.dataset.tab||"pvp";goPage("arena");renderArena();observeLazy($("page-arena"));break;
     case "avatar-pick":pickAvatar(el.dataset.avatar);break;
+    case "framebg-pick":pickFrameBg(el.dataset.framebg);break;
     case "title-pick":pickTitle(el.dataset.title);break;
     case "pass-buy":{
       const p=M().pass;
