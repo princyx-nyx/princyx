@@ -2163,7 +2163,7 @@ function simulateBattle(myCards, oppCards, myName, oppName, opts = {}) {
 }
 
 /* ---------- HTTP ---------- */
-function send(res, code, obj) { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); }
+function send(res, code, obj, cache) { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cache || 'no-store' }); res.end(JSON.stringify(obj)); }
 async function body(req) { let s = ''; for await (const c of req) { s += c; if (s.length > 1e6) throw new Error('Requête trop grande'); } return s ? JSON.parse(s) : {}; }
 async function auth(req) { const t = (req.headers.authorization || '').replace('Bearer ', ''); const u = readToken(t); return u ? getPlayer(u) : null; }
 const clampQty = (v, max) => Math.max(1, Math.min(max, Math.floor(+v) || 1));
@@ -2181,13 +2181,24 @@ const server = http.createServer(async (req, res) => {
         : fp.endsWith('.png') ? 'image/png'
         : /\.jpe?g$/i.test(fp) ? 'image/jpeg'
         : 'text/plain; charset=utf-8';
-      const cacheable = /^\/(noel\.webp|nouvelan\.webp|noel-(pc|mobile)\.css)$/.test(file);
-      res.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': cacheable ? 'public, max-age=31536000, immutable' : 'no-cache' });
+      const st = fs.statSync(fp);
+      const etag = '"' + st.size + '-' + Math.floor(st.mtimeMs) + '"';
+      /* Images/CSS : cache navigateur 1 jour + revalidation en arrière-plan
+         (pas immutable : un fond ou le logo peuvent être remplacés).
+         Page HTML : no-cache mais ETag, donc 304 sans retélécharger ~550 Ko
+         quand rien n'a changé. */
+      const asset = /\.(webp|png|jpe?g|css|webmanifest)$/i.test(file);
+      const cacheControl = asset ? 'public, max-age=86400, stale-while-revalidate=604800' : 'no-cache';
+      if (req.headers['if-none-match'] === etag) {
+        res.writeHead(304, { 'Cache-Control': cacheControl, ETag: etag });
+        return res.end();
+      }
+      res.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': cacheControl, ETag: etag, 'Content-Length': st.size });
       return fs.createReadStream(fp).pipe(res);
     }
     if (url.pathname === '/api/version') return send(res, 200, { version: APP_VERSION, serverTime: Date.now() });
     if (url.pathname === '/api/theme') return send(res, 200, { theme: await getGameTheme(), serverTime: Date.now() });
-    if (url.pathname === '/api/catalog') return send(res, 200, { sets: SETS });
+    if (url.pathname === '/api/catalog') return send(res, 200, { sets: SETS }, 'public, max-age=300, stale-while-revalidate=3600');
     if (url.pathname === '/api/cards') {
       const q = (url.searchParams.get('q') || '').toLowerCase(), set = url.searchParams.get('set');
       let a = set ? await ensureSet(set) : CARDS;
