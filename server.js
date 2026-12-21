@@ -386,7 +386,6 @@ const plusStyle = player => {
   const g = (player.state && player.state.glyphonyxPlus) || {};
   return { chatColor: normalizePlusColor(g.chatColor), frame: normalizePlusFrame(g.frame) };
 };
-const glyphonyxPlusStyles = players => new Map((players || []).filter(hasGlyphonyxPlus).map(x => [x.username, plusStyle(x)]));
 const glyphonyxPlusView = player => {
   const adminAccess = isGameAdminUsername(player && player.username);
   const granted = glyphonyxPlusGranted(player && player.state);
@@ -1715,26 +1714,49 @@ function playerSummary(x, record) {
 }
 const fallbackSummary = u => ({ username: u, displayName: u, avatar: 'pikachu', title: titleSummary({ title: 'debutant' }), online: false, lastSeen: 0, guild: null, guildMotif: null, guildRole: null, cards: 0, grade: GRADES[0][1], passPremium: false, gameAdmin: isGameAdminUsername(u), glyphonyxPlus: isGameAdminUsername(u), plusStyle: isGameAdminUsername(u) ? { chatColor: '#ffcb05', frame: 'crown' } : null });
 const byOnlineThenName = (a, b) => (b.online - a.online) || String(a.displayName).localeCompare(String(b.displayName), 'fr');
-function guildChatView(offers, guild, bannedNames, plusStyles) {
+/* Profil ACTUEL de l'auteur pour les chats : les anciens messages suivent
+   immédiatement un changement d'avatar, de pseudo, de titre, de couleur
+   ou de cadre Glyphonyx+ (le payload du message n'est qu'un repli). */
+function chatProfiles(players, records) {
+  return new Map((players || []).map(x => {
+    const guild = x.state.guild || null;
+    const record = guild && records ? records.get(guild) : null;
+    return [x.username, {
+      displayName: x.state.displayName || x.username,
+      avatar: x.state.avatar || 'pikachu',
+      title: titleSummary(x.state),
+      guild,
+      guildMotif: record ? guildMotifById(record.payload && record.payload.motif) : null,
+      guildRole: record ? guildRoleOf(record, x.username) : (x.state.guildRole || null),
+      glyphonyxPlus: hasGlyphonyxPlus(x),
+      plusStyle: plusStyle(x)
+    }];
+  }));
+}
+function guildChatView(offers, guild, bannedNames, profiles) {
   if (!guild) return [];
   const hidden = bannedNames || new Set();
   return offers.filter(o => o.kind === 'guildchat' && o.to_user === guild && !hidden.has(o.from_user))
     .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
     .slice(-50)
-    .map(o => ({
-      id: o.id, from_user: o.from_user, to_user: o.to_user, guild: o.to_user,
-      text: (o.payload && o.payload.text) || '', message: (o.payload && o.payload.text) || '',
-      displayName: (o.payload && o.payload.displayName) || o.from_user,
-      avatar: (o.payload && o.payload.avatar) || 'pikachu',
-      title: (o.payload && o.payload.title) || null, gameAdmin: isGameAdminUsername(o.from_user),
-      glyphonyxPlus: plusStyles ? plusStyles.has(o.from_user)
-        : !!((o.payload && o.payload.glyphonyxPlus) || isGameAdminUsername(o.from_user)),
-      plusStyle: plusStyles ? (plusStyles.get(o.from_user) || null)
-        : ((o.payload && o.payload.plusStyle) || (isGameAdminUsername(o.from_user) ? { chatColor: '#ffcb05', frame: 'crown' } : null)),
-      guildMotif: (o.payload && o.payload.guildMotif) || null,
-      guildRole: (o.payload && o.payload.guildRole) || null,
-      created_at: o.created_at
-    }));
+    .map(o => {
+      const profile = profiles ? profiles.get(o.from_user) : null;
+      return {
+        id: o.id, from_user: o.from_user, to_user: o.to_user, guild: o.to_user,
+        text: (o.payload && o.payload.text) || '', message: (o.payload && o.payload.text) || '',
+        displayName: (profile && profile.displayName) || (o.payload && o.payload.displayName) || o.from_user,
+        avatar: (profile && profile.avatar) || (o.payload && o.payload.avatar) || 'pikachu',
+        title: (profile && profile.title) || (o.payload && o.payload.title) || null,
+        gameAdmin: isGameAdminUsername(o.from_user),
+        glyphonyxPlus: profile ? profile.glyphonyxPlus
+          : !!((o.payload && o.payload.glyphonyxPlus) || isGameAdminUsername(o.from_user)),
+        plusStyle: profile ? profile.plusStyle
+          : ((o.payload && o.payload.plusStyle) || (isGameAdminUsername(o.from_user) ? { chatColor: '#ffcb05', frame: 'crown' } : null)),
+        guildMotif: (profile && profile.guildMotif) || (o.payload && o.payload.guildMotif) || null,
+        guildRole: profile ? profile.guildRole : ((o.payload && o.payload.guildRole) || null),
+        created_at: o.created_at
+      };
+    });
 }
 /* Chat global du jeu : messages dans offers (kind='globalchat',
    to_user='global', id uuid), comme le chat de guilde. Les bannis du
@@ -1747,33 +1769,42 @@ const GLOBAL_CHAT_RULES = [
   'Pas de pub ni de liens',
   'Pas d’infos personnelles (nom, adresse, école, téléphone…)'
 ];
-function globalChatView(offers, bannedNames, plusStyles) {
+function globalChatView(offers, bannedNames, profiles) {
   const hidden = bannedNames || new Set();
   return (offers || []).filter(o => o.kind === 'globalchat' && o.status !== 'deleted' &&
       !(o.payload && o.payload.deleted) && !hidden.has(o.from_user))
     .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))
     .slice(-GLOBAL_CHAT_MAX)
-    .map(o => ({
-      id: o.id, from_user: o.from_user,
-      text: (o.payload && o.payload.text) || '', message: (o.payload && o.payload.text) || '',
-      displayName: (o.payload && o.payload.displayName) || o.from_user,
-      avatar: (o.payload && o.payload.avatar) || 'pikachu',
-      title: (o.payload && o.payload.title) || null, gameAdmin: isGameAdminUsername(o.from_user),
-      glyphonyxPlus: plusStyles ? plusStyles.has(o.from_user)
-        : !!((o.payload && o.payload.glyphonyxPlus) || isGameAdminUsername(o.from_user)),
-      plusStyle: plusStyles ? (plusStyles.get(o.from_user) || null)
-        : ((o.payload && o.payload.plusStyle) || (isGameAdminUsername(o.from_user) ? { chatColor: '#ffcb05', frame: 'crown' } : null)),
-      guild: (o.payload && o.payload.guild) || null,
-      guildMotif: (o.payload && o.payload.guildMotif) || null,
-      created_at: o.created_at
-    }));
+    .map(o => {
+      const profile = profiles ? profiles.get(o.from_user) : null;
+      const guild = profile ? profile.guild : ((o.payload && o.payload.guild) || null);
+      return {
+        id: o.id, from_user: o.from_user,
+        text: (o.payload && o.payload.text) || '', message: (o.payload && o.payload.text) || '',
+        displayName: (profile && profile.displayName) || (o.payload && o.payload.displayName) || o.from_user,
+        avatar: (profile && profile.avatar) || (o.payload && o.payload.avatar) || 'pikachu',
+        title: (profile && profile.title) || (o.payload && o.payload.title) || null,
+        gameAdmin: isGameAdminUsername(o.from_user),
+        glyphonyxPlus: profile ? profile.glyphonyxPlus
+          : !!((o.payload && o.payload.glyphonyxPlus) || isGameAdminUsername(o.from_user)),
+        plusStyle: profile ? profile.plusStyle
+          : ((o.payload && o.payload.plusStyle) || (isGameAdminUsername(o.from_user) ? { chatColor: '#ffcb05', frame: 'crown' } : null)),
+        guild,
+        guildMotif: (profile && profile.guildMotif)
+          || (guild && o.payload && guild === o.payload.guild ? o.payload.guildMotif : null)
+          || null,
+        created_at: o.created_at
+      };
+    });
 }
 async function globalChatPayload(p) {
   const players = (await getPlayers()).map(x => x.username === p.username ? p : x);
   if (!players.some(x => x.username === p.username)) players.push(p);
   const offers = await getOffers();
+  const records = new Map();
+  for (const o of offers) if (o.kind === 'guild' && o.to_user && !records.has(o.to_user)) records.set(o.to_user, o);
   return {
-    globalChat: globalChatView(offers, bannedUsernameSet(players), glyphonyxPlusStyles(players)),
+    globalChat: globalChatView(offers, bannedUsernameSet(players), chatProfiles(players, records)),
     rules: GLOBAL_CHAT_RULES,
     rulesAccepted: true, // accès direct : règles acceptées à l’inscription, comptes existants sans re-acceptation
     online: visiblePlayers(players).filter(isOnline).length,
@@ -1818,7 +1849,7 @@ async function buildSocial(p) {
     .map(o => guildRequestView(o, byName, records));
   return {
     friends, requestsIn, requestsOut, players: playersList,
-    guildChat: guildChatView(offers, guild, bannedNames, glyphonyxPlusStyles(players)), globalChat: globalChatView(offers, bannedNames, glyphonyxPlusStyles(players)), globalChatRulesAccepted: true, guildMembers,
+    guildChat: guildChatView(offers, guild, bannedNames, chatProfiles(players, records)), globalChat: globalChatView(offers, bannedNames, chatProfiles(players, records)), globalChatRulesAccepted: true, guildMembers,
     guild: myGuild, myGuild, guildRequestsIn, guildRequestsOut,
     guildMotifs: GUILD_MOTIFS, guildJoinModes: GUILD_JOIN_MODES,
     guildWar: guildWarSchedule()
@@ -2469,7 +2500,7 @@ const server = http.createServer(async (req, res) => {
       await putOffer({ id: crypto.randomUUID(), from_user: p.username, to_user: s.guild, kind: 'guildchat', payload: { text, displayName: s.displayName || p.username, avatar: s.avatar || 'pikachu', title: titleSummary(s), glyphonyxPlus: hasGlyphonyxPlus(p), plusStyle: plusStyle(p), guildMotif: chatRecord ? guildMotifById(chatRecord.payload.motif) : null, guildRole: chatRecord ? guildRoleOf(chatRecord, p.username) : null }, status: 'sent', created_at: new Date().toISOString() });
       progress(p, 'guildchat', 1, events);
       const offers = await getOffers();
-      return done({ message: 'Message envoyé dans le chat de guilde', guildChat: guildChatView(offers, s.guild, bannedUsernameSet(chatPlayers), glyphonyxPlusStyles(chatPlayers)) });
+      return done({ message: 'Message envoyé dans le chat de guilde', guildChat: guildChatView(offers, s.guild, bannedUsernameSet(chatPlayers), chatProfiles(chatPlayers, chatRecords)) });
     }
     if (url.pathname === '/api/chat/rules' && req.method === 'POST') {
       /* Compatibilité anciens clients : plus aucun blocage, les règles
