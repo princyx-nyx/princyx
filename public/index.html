@@ -1047,8 +1047,13 @@ body .setcard .setlogo img.boosterimg{width:54px;height:76px;max-width:54px;max-
 .showcase-head .setlogo img.boosterimg{width:auto;height:210px;max-width:min(230px,62vw);max-height:210px;object-fit:contain;border-radius:10px}
 .passreward .setlogo.has-booster{width:44px;height:62px}
 .passreward .setlogo img.boosterimg{width:44px;height:62px;max-width:44px;max-height:62px;object-fit:contain;border-radius:5px}
-.packvisual.has-booster{padding:0;overflow:hidden}
-.packvisual img.packbooster{position:absolute;inset:0;z-index:2;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;border-radius:13px}
+.packvisual.has-booster{padding:0;overflow:hidden;width:min(235px,64vw,29dvh);aspect-ratio:279/512}
+.packvisual img.packbooster{position:absolute;inset:0;z-index:2;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;border-radius:13px}
+/* Swipe latéral entre les cartes révélées (mobile) */
+.flipwrap.reveal-swipe{touch-action:pan-y;cursor:grab}
+.flipwrap.reveal-swipe.dragging{cursor:grabbing}
+.reveal-swipe-hint{display:none;text-align:center;color:var(--muted);font-size:.84rem;font-weight:750;margin:2px 0 0}
+@media(hover:none) and (pointer:coarse){.reveal-swipe-hint{display:block}}
 @media(max-width:430px){body .setcard .setlogo.has-booster{flex-basis:48px;width:48px;height:68px}
   body .setcard .setlogo img.boosterimg{width:48px;height:68px;max-width:48px;max-height:68px}}
 
@@ -2646,7 +2651,7 @@ function packVisualHTML(set,title,foot,id){
   return '<div class="packvisual'+(set&&set.booster?" has-booster":"")+'"'+(id?' id="'+id+'"':"")+'>'
     +(set?logoImgHTML(set,""):"")
     +'<div class="pt">'+esc(title)+'</div><div>'+(foot||"✨")+'</div>'
-    +(set&&set.booster?'<img class="packbooster" src="'+esc(set.booster)+'" alt="Booster '+esc(set.name||title)+'" referrerpolicy="no-referrer" onerror="this.remove()">':"")
+    +(set&&set.booster?'<img class="packbooster" src="'+esc(set.booster)+'" alt="Booster '+esc(set.name||title)+'" referrerpolicy="no-referrer" onerror="this.parentElement.classList.remove(\'has-booster\');this.remove()">':"")
     +'</div>';
 }
 
@@ -3789,7 +3794,7 @@ function renderOpening(){
     inner=packOriginHTML(c,group)
       +(startsPack?'<p style="text-align:center;margin:0 0 6px"><b class="yellow">✨ Nouveau booster</b></p>':"")
       +'<p class="muted" style="text-align:center;margin:0">Carte '+(o.idx+1)+" / "+fmt(o.cards.length)+' au total</p>'
-      +'<div class="flipwrap"><div class="flipinner" id="flipInner">'
+      +'<div class="flipwrap reveal-swipe" id="revealSwipe"><div class="flipinner" id="flipInner">'
       +'<div class="flipface"><div class="cardback"><span class="cb-t">GLYPHONYX</span><span class="ball2"></span><span class="cb-b">🎴</span></div></div>'
       +'<div class="flipface back"><div class="poke '+rarityClass(c)+'" style="cursor:default;height:100%">'
       +(c.isNew?'<span class="newbadge">✨ NOUVELLE</span>':"")
@@ -3799,7 +3804,9 @@ function renderOpening(){
       +'<div class="muted">'+esc(rarityLabel(c))+(c.setName?" · "+esc(c.setName):"")
       +(c.sellValue!==undefined?' · <span class="yellow">🪙 '+fmt(c.sellValue)+'</span>':"")
       +(c.isNew?' · <b style="color:#ff8ac2">NOUVELLE dans ta collection !</b>':"")+'</div></div>'
+      +'<p class="reveal-swipe-hint">👈 Glisse pour passer d’une carte à l’autre 👉</p>'
       +'<div class="btnrow" style="justify-content:center">'
+      +(o.idx>0?'<button class="btn alt" data-act="reveal-prev">⬅️ Précédente</button>':"")
       +(o.idx<o.cards.length-1
         ?'<button class="btn" data-act="reveal-next">'
           +(next&&next._packIndex!==c._packIndex
@@ -3868,10 +3875,44 @@ function renderOpening(){
     +inner+'</div></div>';
   observeLazy($("overlayRoot"));
   if(o.stage==="reveal"){
+    attachRevealSwipe();
     requestAnimationFrame(()=>setTimeout(()=>{
       const f=$("flipInner");if(f)f.classList.add("flipped");
     },160));
   }
+}
+function revealStep(d){
+  if(!openState||openState.stage!=="reveal")return false;
+  const n=openState.idx+d;
+  if(n<0||n>=openState.cards.length)return false;
+  openState.idx=n;renderOpening();return true;
+}
+function attachRevealSwipe(){
+  const el=$("revealSwipe");if(!el)return;
+  let x0=null,y0=null,dx=0,pid=null;
+  const reset=()=>{el.classList.remove("dragging");el.style.transition="transform .18s ease";el.style.transform="";x0=y0=pid=null;dx=0;};
+  el.addEventListener("pointerdown",e=>{
+    if(e.pointerType==="mouse")return;
+    x0=e.clientX;y0=e.clientY;dx=0;pid=e.pointerId;
+    el.classList.add("dragging");el.style.transition="none";
+    try{el.setPointerCapture(pid);}catch(_){}
+  });
+  el.addEventListener("pointermove",e=>{
+    if(x0===null||e.pointerId!==pid)return;
+    dx=e.clientX-x0;
+    const dy=e.clientY-y0;
+    if(Math.abs(dx)>Math.abs(dy))el.style.transform="translateX("+(dx*.38)+"px) rotate("+(dx*.012)+"deg)";
+  });
+  const end=e=>{
+    if(x0===null||e.pointerId!==pid)return;
+    const dy=e.clientY-y0,adx=Math.abs(dx);
+    const go=adx>=52&&adx>Math.abs(dy)*1.25;
+    const d=dx<0?1:-1;
+    reset();
+    if(go)revealStep(d);
+  };
+  el.addEventListener("pointerup",end);
+  el.addEventListener("pointercancel",reset);
 }
 function tearPack(){
   const v=$("packVisual");
@@ -6598,9 +6639,8 @@ document.addEventListener("click",async e=>{
       renderShop();observeLazy($("page-shop"));break;}
     case "open-pack":openPack(el.dataset.key);break;
     case "tear-pack":tearPack();break;
-    case "reveal-next":
-      if(openState&&openState.idx<openState.cards.length-1){openState.idx++;renderOpening();}
-      break;
+    case "reveal-next":revealStep(1);break;
+    case "reveal-prev":revealStep(-1);break;
     case "reveal-all":
       if(openState){openState.stage="bilan";renderOpening();}
       break;
