@@ -5998,9 +5998,12 @@ function renderSettings(){
     +'<input type="range" id="musicVolume" min="0" max="100" step="1" value="'+music.volume+'" aria-label="Volume de la musique">'
     +'<output id="musicVolumeValue" for="musicVolume">'+music.volume+' %</output></div>'
     +'<p class="muted small">Playlist : Jingle Bells Pokémon (Pokémon Kids TV, YouTube), '
-    +'Deck the Halls, Douce nuit, Joy to the World, God Rest Ye Merry Gentlemen et '
-    +'Good King Wenceslaus. « Douce nuit » : Kevin MacLeod (incompetech.com), licence '
-    +'CC BY 2.0 ; autres enregistrements du domaine public via Wikimedia Commons.</p>'
+    +'Deck the Halls, Douce nuit, We Wish You a Merry Christmas, Oh Christmas Tree et '
+    +'Christmas Theme 2. « Douce nuit » et « Oh Christmas Tree » : Kevin MacLeod '
+    +'(incompetech.com), licence CC BY ; « We Wish You a Merry Christmas » : music by '
+    +'audionautix.com (Jason Shaw), licence CC BY 3.0 ; « Christmas Theme 2 » : '
+    +'Alexander Nakarada, licence CC BY 4.0 ; « Deck the Halls » du domaine public. '
+    +'Enregistrements via Wikimedia Commons.</p>'
     +'</div>';
   h+='<div class="panel"><h2>Compte</h2>'
     +'<div class="btnrow" style="margin-top:0">'
@@ -7266,9 +7269,9 @@ document.addEventListener("pointerdown",e=>{
     {title:"Jingle Bells Pokémon",youtube:"B9t2Uh2qBYI"},
     {title:"Deck the Halls",src:"https://upload.wikimedia.org/wikipedia/commons/transcoded/3/34/Deck_the_Halls_%28USAFB_Concert_Band%29_-_abridged.ogg/Deck_the_Halls_%28USAFB_Concert_Band%29_-_abridged.ogg.mp3"},
     {title:"Douce nuit",src:"https://upload.wikimedia.org/wikipedia/commons/transcoded/2/24/Silent_Night_%28Kevin_MacLeod%29_%28ISRC_USUAN1100075%29.oga/Silent_Night_%28Kevin_MacLeod%29_%28ISRC_USUAN1100075%29.oga.mp3"},
-    {title:"Joy to the World",src:"https://upload.wikimedia.org/wikipedia/commons/transcoded/4/4b/Joy_To_The_World.ogg/Joy_To_The_World.ogg.mp3"},
-    {title:"God Rest Ye Merry Gentlemen",src:"https://upload.wikimedia.org/wikipedia/commons/transcoded/5/59/Anonimo_-_God_Rest_Ye_Merry_Gentlemen.ogg/Anonimo_-_God_Rest_Ye_Merry_Gentlemen.ogg.mp3"},
-    {title:"Good King Wenceslaus",src:"https://upload.wikimedia.org/wikipedia/commons/transcoded/8/84/U.S._Army_Band_-_Good_King_Wenceslaus.ogg/U.S._Army_Band_-_Good_King_Wenceslaus.ogg.mp3"}
+    {title:"We Wish You a Merry Christmas",src:"https://upload.wikimedia.org/wikipedia/commons/c/cd/Audionautix-com-ccby-wewishyouamerryxmas.mp3"},
+    {title:"Oh Christmas Tree",src:"https://upload.wikimedia.org/wikipedia/commons/9/99/Oh%2C_Christmas_Tree_%28ISRC_USUAN1100366%29.mp3"},
+    {title:"Christmas Theme 2",src:"https://upload.wikimedia.org/wikipedia/commons/e/e0/Alexander_Nakarada_-_Christmas_Theme_2_%28cc-by%29_%28filmmusic%29.mp3"}
   ];
   var box=document.getElementById('musicBox');
   var btn=document.getElementById('musicBtn');
@@ -7294,11 +7297,15 @@ document.addEventListener("pointerdown",e=>{
       resumePlaying=!!resume.playing;
     }
   }catch(e){}
-  /* Playlist v2 (Pokémon en premier) : on repart sur la chanson
-     Pokémon une seule fois, sinon l'ancien index décalerait tout. */
-  if(read('glyphonyx-music-playlist-version','1')!=='2'){
-    trackIndex=0;resumePosition=0;
-    save('glyphonyx-music-playlist-version','2');
+  /* Playlist v3 : les 3 dernières chansons ont été remplacées par des
+     MP3 natifs (les transcodages ne passaient pas sur mobile). Si on
+     était sur une des anciennes, on repart au début de la première
+     remplaçante ; les 3 premières, inchangées, gardent leur reprise. */
+  var playlistVersion=read('glyphonyx-music-playlist-version','1');
+  if(playlistVersion!=='3'){
+    if(playlistVersion==='2'&&trackIndex>=3){trackIndex=3;resumePosition=0;}
+    else if(playlistVersion!=='2'){trackIndex=0;resumePosition=0;}
+    save('glyphonyx-music-playlist-version','3');
   }
   var theme=document.documentElement.getAttribute('data-theme')||'noel';
   var userInteracted=false,errorSkips=0;
