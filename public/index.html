@@ -4744,7 +4744,7 @@ function guildWarHistoryHTML(mine){
       +'<div class="small muted">'+esc(when)
       +((w.myTeam&&w.myTeam.length)?" · "+esc(w.myTeam.join(", ")):"")
       +(w.reason?" · "+esc(w.reason):"")+'</div></div>'
-      +'<span class="chip gold">+'+fmt(w.points||0)+' pt'+((w.points||0)>1?"s":"")+' de guerre</span></div>';
+      +'<span class="chip gold">'+((w.points||0)>0?"+":"")+fmt(w.points||0)+' pt'+(Math.abs(w.points||0)>1?"s":"")+' de guerre</span></div>';
   }).join("");
   return h;
 }
@@ -4757,7 +4757,7 @@ function guildTeamPanelHTML(){
     +'<p class="muted" style="margin-top:0">Équipe de <b>3 cartes</b> de la guilde, choisie par le '
     +'<b>chef et les bras droits</b> parmi les cartes des membres. <b>Guerres automatiques toutes les 6 h</b> '
     +'(<b>00 h, 06 h, 12 h, 18 h</b>, heure de Paris) contre une guilde de points de guerre proches, ou un bot de guilde si vous êtes seuls. '
-    +'Victoire : <b>+3 points de guerre</b> et +1 victoire, défaite ou égalité : <b>+1 point</b>.</p>'
+    +'Victoire : <b>+3 points de guerre</b> et +1 victoire, défaite : <b>-3 points</b> (négatif possible), égalité : <b>+1 point</b>.</p>'
     +(war.nextAt?'<p>⏳ Prochaine guerre dans <span class="countdown" data-until="'+fmt(war.nextAt)+'">'+fmtCountdown(war.nextAt)+'</span>'
       +' <span class="muted small">('+esc(new Date(war.nextAt).toLocaleString("fr-FR",{timeZone:"Europe/Paris",hour:"2-digit",minute:"2-digit"}))+' à Paris)</span></p>':"");
   if(!s.guild){
@@ -5102,10 +5102,7 @@ function guildsTabHTML(){
       +'<div class="grow"><b>'+esc(g.name)+'</b>'
       +(g.rank?' <span class="chip">#'+fmt(g.rank)+'</span>':"")
       +' <span class="chip">'+esc(g.joinModeIcon||"")+" "+esc(g.joinModeLabel||"")+'</span>'
-      +'<div class="small muted">⚔️ '+fmt(g.weeklyWarPoints||0)+' pts de guerre cette semaine · '
-      +fmt(g.warPoints||0)+' au total · 🏆 '+fmt(g.victories||0)+' victoires · 🏅 '+fmt(g.honors||0)+' honneurs</div>'
-      +'<div class="small muted">'+fmt(g.members||0)+' membre'+((g.members||0)>1?"s":"")
-      +(g.leaderName||g.leader?" · chef : "+adminNameHTML({username:g.leader,gameAdmin:g.leaderGameAdmin===true},g.leaderName||g.leader):"")+'</div></div>'
+      +'<div class="small muted">⚔️ '+fmt(g.weeklyWarPoints||0)+' pts de guerre</div></div>'
       +guildJoinBtnHTML(g)
       +'</div>').join("");
   }else h+='<p class="muted">Aucune guilde pour le moment. Crée la première !</p><h3>⚔️ Classement des guildes</h3>'+guildBoardHTML();
@@ -5127,10 +5124,6 @@ function guildBoardHTML(){
   const medals=["🥇","🥈","🥉"];
   return '<div class="guildlb">'+rows.slice(0,30).map((g,i)=>{
     const mine=g.mine||g.name===S().guild;
-    const meta="🏆 "+fmt(g.victories||0)+" victoires · 🏅 "+fmt(g.honors||0)+" honneurs · "
-      +fmt(g.members||0)+" membre"+((g.members||0)>1?"s":"")
-      +(g.membersOnline?" · "+fmt(g.membersOnline)+" en ligne":"")
-      +(g.leaderName||g.leader?" · chef : "+adminNameHTML({username:g.leader,gameAdmin:g.leaderGameAdmin===true},g.leaderName||g.leader):"");
     return '<div class="guildlb-row'+(mine?' me':"")+'" data-act="guild-open" data-name="'+esc(g.name)+'" '
     +'role="button" tabindex="0" title="Voir le profil de la guilde">'
     +'<span class="guildlb-rank">'+(medals[i]||(i+1))+'</span>'
@@ -5138,12 +5131,9 @@ function guildBoardHTML(){
     +'<div class="guildlb-main"><div class="guildlb-title"><span class="guildlb-name">'+esc(g.name)+'</span>'
     +(mine?'<span class="guildlb-badge gold">Ta guilde</span>':"")
     +'<span class="guildlb-badge">'+esc(g.joinModeIcon||"")+" "+esc(g.joinModeLabel||"")+'</span></div>'
-    +'<div class="guildlb-meta">'+meta+'</div>'
-    +((g.badges&&g.badges.length)
-      ?'<div class="guildbadges">'+g.badges.map(b=>'<span class="chip">'+esc(b)+'</span>').join("")+'</div>':"")
     +'</div>'
     +'<div class="guildlb-points"><b>⚔️ '+fmt(g.weeklyWarPoints||0)+'</b>'
-    +'<span>pts de guerre<br>'+fmt(g.warPoints||0)+' au total</span></div>'
+    +'<span>pts de guerre</span></div>'
     +'</div>';
   }).join("")+'</div>';
 }
