@@ -988,16 +988,10 @@ footer{padding-bottom:34px}
   background:linear-gradient(160deg,color-mix(in srgb,var(--plus-chat,#ffcb05) 34%,#14102a),color-mix(in srgb,var(--plus-chat,#ffcb05) 16%,#14102a));
   box-shadow:0 0 12px color-mix(in srgb,var(--plus-chat,#ffcb05) 38%,transparent)}
 .chatmsg.plus.me .bubble{background:linear-gradient(160deg,color-mix(in srgb,var(--plus-chat,#ffcb05) 44%,#14102a),color-mix(in srgb,var(--plus-chat,#ffcb05) 22%,#14102a))}
-/* Cadres/icônes autour de la PDP (choix Glyphonyx+)
-   L'image zoomée est rognée par .avatar-clip (cercle de la taille
-   d'origine) : le cadre peut dépasser sans déborder sur la page. */
+/* Cadres autour de la PDP (choix Glyphonyx+) : anneaux colorés
+   uniquement, sans petit emoji en coin. L'image zoomée est rognée
+   par .avatar-clip (cercle de la taille d'origine). */
 .avatar-clip{position:absolute;inset:0;border-radius:50%;overflow:hidden}
-.avatar-ring.plus-frame{overflow:visible}
-.plus-frame-icon{position:absolute;right:-7px;bottom:-7px;z-index:2;width:19px;height:19px;border-radius:50%;
-  display:flex;align-items:center;justify-content:center;font-size:.68rem;line-height:1;
-  background:#241a00;border:1.5px solid #ffe27a;box-shadow:0 2px 7px rgba(0,0,0,.55);pointer-events:none}
-.avatar-lg .plus-frame-icon{width:27px;height:27px;font-size:1rem;right:-9px;bottom:-9px}
-.avatar-md .plus-frame-icon{width:22px;height:22px;font-size:.8rem}
 .avatar-ring.plus-frame-rainbow{border-color:#fff;box-shadow:0 0 0 2px #ff5f6d,0 0 0 4px #ffc371,0 0 0 6px #38b6ff,0 0 16px rgba(160,90,255,.8),0 5px 14px rgba(0,0,0,.45)}
 .avatar-ring.plus-frame-galaxy{border-color:#d9b8ff;box-shadow:0 0 0 2px #7c3aed,0 0 0 4px rgba(56,182,255,.7),0 0 18px rgba(150,80,255,.9),0 5px 14px rgba(0,0,0,.45)}
 .avatar-ring.plus-frame-fire{border-color:#ffd83d;box-shadow:0 0 0 2px #ff6a00,0 0 0 4px rgba(227,53,13,.75),0 0 18px rgba(255,106,0,.9),0 5px 14px rgba(0,0,0,.45)}
@@ -2522,6 +2516,10 @@ function refreshOwnChatMessages(){
   globalChat.pending=(globalChat.pending||[]).map(patch);
   if(social.data&&Array.isArray(social.data.guildChat))
     social.data.guildChat=social.data.guildChat.map(patch);
+  /* Re-rendu forcé : la PDP (et le style) des anciens messages suit
+     immédiatement, même si la signature semblait inchangée. */
+  globalChat.renderedSig="";
+  social.guildChatRenderedSig="";
   if(globalChat.open)renderGlobalChatPanel(true);
   updateGuildChatLive();
 }
@@ -2540,7 +2538,6 @@ function avatarHTML(avatar,sizeCls,label){
   return '<span class="avatar-ring '+(sizeCls||"avatar-sm")+(plusFrame?" plus-frame plus-frame-"+frameDef.id:"")+'" title="'+esc(shown)+(plusFrame?" · Glyphonyx+ · "+frameDef.label:"")+'" style="--az:'+zoom+';--ax:'+pos[0]+';--ay:'+pos[1]+'">'
     +esc(initial)
     +(url?'<span class="avatar-clip"><img src="'+esc(url)+'" alt="'+esc(shown)+'" loading="lazy" onerror="this.remove()"></span>':"")
-    +(frameDef?'<span class="plus-frame-icon" aria-hidden="true">'+frameDef.icon+'</span>':"")
     +'</span>';
 }
 function summaryName(p){return (p&&(p.displayName||p.username))||"?";}
@@ -6299,7 +6296,7 @@ function plusCustomHTML(){
     +'<div class="pluscustomcolor"><label for="plusChatColor"><b>Ou ta propre couleur :</b></label>'
     +'<input type="color" id="plusChatColor" value="'+st.chatColor+'" aria-label="Couleur personnalisée des bulles de chat">'
     +'<button class="btn alt" data-act="plus-chat-color-custom">Appliquer cette couleur</button></div>'
-    +'<h3 style="margin-top:22px">🖼️ Cadre et icône autour de ta photo de profil</h3>'
+    +'<h3 style="margin-top:22px">🖼️ Cadre autour de ta photo de profil</h3>'
     +'<div class="plusframegrid">'+PLUS_FRAMES.map(f=>
       '<button type="button" class="plusframepick'+(st.frame===f.id?" on":"")+'" data-act="plus-frame" data-frame="'+f.id+'" '
       +'aria-label="Cadre '+esc(f.label)+'">'
@@ -6332,7 +6329,7 @@ function renderPlus(){
     ["✨","Pseudo doré brillant","Actif : "+myNameHTML()+" en jaune brillant partout (bleu animé pour les admins), chat compris."],
     ["🎴","Booster quotidien","Actif : 1 booster au hasard à récupérer chaque jour, ci-dessus."],
     ["🪙","Pièces bonus","Actif : +"+fmt(daily.coins||500)+" pièces chaque jour avec ta récompense Glyphonyx+, en plus du quotidien normal."],
-    ["🖼️","Cadres de profil exclusifs","Actif : choisis ton cadre et ton icône autour de ta photo de profil, ci-dessous. Les autres joueurs le voient partout."],
+    ["🖼️","Cadres de profil exclusifs","Actif : choisis ton cadre autour de ta photo de profil, ci-dessous. Les autres joueurs le voient partout."],
     ["💬","Chat coloré","Actif : pseudo jaune brillant et bulle à la couleur de ton choix dans le chat du jeu et de guilde. Sans Glyphonyx+ ni grade spécial, le pseudo reste blanc."],
     ["🎁","Récompenses hebdo","Actif : chaque semaine, +"+fmt(weekly.coins||2500)+" pièces et "+fmt(weekly.packCount||2)+" boosters dans ta boîte notifications & cadeaux."]
   ];
