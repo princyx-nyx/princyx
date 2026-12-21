@@ -2605,6 +2605,77 @@ header#topbar{padding:6px 8px 0}
 #menuPanel .menu-foot{padding:10px 8px 12px}
 #menuPanel .menu-lock{white-space:nowrap}
 @media(max-width:700px){#menuPanel{width:min(326px,88vw)}#menuPanel .menu-head{min-height:182px}}
+
+/* Correction Nyx 21/12 (captures Princeleonidas) : plus de guirlande
+   en haut, et le cadre profil du haut reproduit la bannière des
+   captures : PDP RONDE qui chevauche le bord gauche du cadre,
+   pseudo + grade, barre de progression DANS le cadre, puis
+   titre/badges dessous. Image du thème actif à droite (Noël par
+   défaut), texte lisible à gauche. Aucun flou ni animation. */
+html,html[data-theme]{--xmas-garland-h:0px!important}
+.xmas-garland{display:none!important;height:0!important}
+header#topbar{top:0!important}
+.topframe .hprofile{position:relative;display:block;order:10;flex:1 1 100%;
+  width:100%;min-height:96px;padding:4px 0 2px;text-align:left;overflow:visible}
+.topframe .hprofile .avatar-ring{position:absolute;left:2px;top:50%;z-index:3;
+  transform:translateY(-50%);width:84px;height:84px;aspect-ratio:1;border-radius:50%;
+  box-sizing:border-box;border:3px solid #ffd83d;background:#10163d;
+  box-shadow:0 0 0 2px rgba(120,72,0,.85),0 7px 20px rgba(0,0,0,.6)}
+.topframe .hmeta{position:relative;display:flex;flex-direction:column;justify-content:center;
+  gap:4px;min-width:0;min-height:92px;margin-left:42px;padding:10px 24px 11px 58px;
+  border:2px solid #ffd83d;border-radius:999px;overflow:hidden;
+  background-position:center,78% 42%;background-size:auto,cover;background-repeat:no-repeat;
+  box-shadow:inset 0 0 0 1px rgba(120,72,0,.85),inset 0 1px 0 rgba(255,255,255,.35),
+    inset 0 -18px 24px rgba(255,255,255,.10),0 6px 18px rgba(0,0,0,.5)}
+.topframe .hmeta::before{content:"";position:absolute;inset:5px;z-index:0;
+  border:1px solid rgba(255,216,61,.55);border-radius:999px;pointer-events:none}
+.topframe .hmeta>*{position:relative;z-index:1}
+.topframe .hrow{order:1;display:flex;flex-direction:column;align-items:flex-start;
+  gap:1px;min-width:0}
+.topframe .hprofile .hname{font-size:1.3rem;line-height:1.08;max-width:100%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  text-shadow:0 1px 3px rgba(0,0,0,.95)}
+.topframe .hprofile .hg{font-size:9px;letter-spacing:.13em;line-height:1.25;max-width:100%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ffe9a8;
+  text-shadow:0 1px 3px rgba(0,0,0,.95)}
+.topframe .hlevel{order:2;width:min(430px,100%);height:16px;margin:2px 0 0;
+  border:1.5px solid rgba(255,216,61,.85);background:rgba(5,7,26,.82)}
+.topframe .hlevel b{font-size:.64rem;letter-spacing:.05em}
+.topframe .hprofile .hbadges{order:3;display:flex;flex-wrap:nowrap;align-items:center;
+  gap:5px;min-width:0}
+.topframe .hprofile .hbadges .titlebadge,
+.topframe .hprofile .hbadges .passbadge,
+.topframe .hprofile .hbadges .plusbadge{margin:0;font-size:.68rem;line-height:1.2;
+  padding:2px 9px;white-space:nowrap}
+.topframe .hprofile .hbadges .titlebadge{flex:0 1 auto;min-width:0;
+  overflow:hidden;text-overflow:ellipsis}
+.topframe .hprofile .hbadges .passbadge,
+.topframe .hprofile .hbadges .plusbadge{flex:none}
+@media(max-width:560px){
+  .topframe .hprofile{min-height:88px;padding-top:3px}
+  .topframe .hprofile .avatar-ring{left:1px;width:72px;height:72px}
+  .topframe .hmeta{min-height:84px;margin-left:36px;padding:8px 17px 9px 50px}
+  .topframe .hprofile .hname{font-size:1.14rem}
+  .topframe .hprofile .hg{font-size:8px;letter-spacing:.11em}
+  .topframe .hlevel{height:15px}
+  .topframe .hlevel b{font-size:.6rem}
+  .topframe .hprofile .hbadges{gap:4px}
+  .topframe .hprofile .hbadges .titlebadge,
+  .topframe .hprofile .hbadges .passbadge,
+  .topframe .hprofile .hbadges .plusbadge{font-size:.62rem;padding:2px 7px}
+}
+@media(max-width:380px){
+  .topframe .hprofile{min-height:80px}
+  .topframe .hprofile .avatar-ring{width:64px;height:64px}
+  .topframe .hmeta{min-height:76px;margin-left:32px;padding:7px 13px 8px 44px}
+  .topframe .hprofile .hname{font-size:1.03rem}
+  .topframe .hprofile .hg{font-size:7.2px}
+  .topframe .hlevel{height:14px}
+  .topframe .hlevel b{font-size:.55rem}
+  .topframe .hprofile .hbadges .titlebadge,
+  .topframe .hprofile .hbadges .passbadge,
+  .topframe .hprofile .hbadges .plusbadge{font-size:.57rem;padding:1px 6px}
+}
 </style>
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
