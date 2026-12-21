@@ -2202,6 +2202,60 @@ body::before,body::after{filter:none!important}
   button:not(:disabled),[data-act]{transition:transform .05s ease,background-color .05s ease,border-color .05s ease}
   button:not(:disabled):active,[data-act]:active,button.tapped{filter:none}
 }
+
+/* Haut du menu façon capture rose (demande Nyx 21/12) : la carte profil
+   prend le fond Pokémon du thème actif (Noël par défaut) dans un cadre
+   doré double, au lieu du panneau sombre + barre guirlande séparée.
+   Structure et infos inchangées : avatar, pseudo, badges Admin/PASS/👑+,
+   @pseudo · grade, pièces · boosters, bouton fermer. */
+html[data-theme="noel"] #menuPanel::before{display:none}
+.menu-head{position:relative;align-items:flex-start;gap:12px;min-height:176px;
+  padding:18px 14px 16px;margin-bottom:14px;border:2px solid #ffcb05;border-radius:20px;
+  background:
+    linear-gradient(180deg,rgba(8,12,38,.58) 0%,rgba(8,12,38,.30) 42%,rgba(8,12,38,.52) 100%),
+    url("/noel.webp") center 6%/cover no-repeat,
+    linear-gradient(165deg,#1a2060,#0d1233);
+  box-shadow:0 10px 26px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.22)}
+.menu-head::before{content:"";position:absolute;inset:6px;border:1px solid rgba(255,216,61,.68);
+  border-radius:15px;pointer-events:none}
+.menu-head::after{content:"✦";position:absolute;top:1px;left:50%;transform:translateX(-50%);
+  color:#ffd83d;font-size:.82rem;line-height:1;text-shadow:0 0 8px rgba(255,216,61,.9);pointer-events:none}
+.menu-head .menu-me{position:relative;z-index:1;align-items:flex-start;gap:12px;padding-right:34px}
+.menu-head .avatar-md{width:64px;height:64px;margin-top:4px;border:3px solid #ffd83d;
+  box-shadow:0 0 0 2px rgba(120,72,0,.75),0 6px 16px rgba(0,0,0,.55)}
+.menu-head .mn{font-size:1.34rem;line-height:1.12;color:#fff}
+.menu-head .titlebadge,.menu-head .passbadge,.menu-head .plusbadge{margin:5px 6px 2px 0;font-size:.70rem;padding:2px 7px}
+.menu-head .small{color:#fff;font-weight:750;text-shadow:0 1px 3px rgba(0,0,0,.95),0 2px 10px rgba(0,0,0,.8)}
+.menu-head .small.muted{color:#eef1ff}
+.menu-head>.iconbtn{position:absolute;top:12px;right:12px;z-index:2;width:36px;height:36px;
+  background:rgba(8,12,38,.62);border:1.5px solid rgba(255,216,61,.72);border-radius:12px;
+  text-shadow:0 1px 3px rgba(0,0,0,.9)}
+html[data-theme="nouvelan"] .menu-head{background-image:
+  linear-gradient(180deg,rgba(8,12,38,.58) 0%,rgba(8,12,38,.30) 42%,rgba(8,12,38,.52) 100%),
+  url("/nouvelan.webp");background-position:center,center 24%;background-size:auto,cover}
+html[data-theme="saintvalentin"] .menu-head{background-image:
+  linear-gradient(180deg,rgba(8,12,38,.58) 0%,rgba(8,12,38,.30) 42%,rgba(8,12,38,.52) 100%),
+  url("/saintvalentin.webp");background-position:center,center 24%;background-size:auto,cover}
+html[data-theme="paques"] .menu-head{background-image:
+  linear-gradient(180deg,rgba(8,12,38,.58) 0%,rgba(8,12,38,.30) 42%,rgba(8,12,38,.52) 100%),
+  url("/paques.webp");background-position:center,center 24%;background-size:auto,cover}
+html[data-theme="printemps"] .menu-head{background-image:
+  linear-gradient(180deg,rgba(8,12,38,.58) 0%,rgba(8,12,38,.30) 42%,rgba(8,12,38,.52) 100%),
+  url("/printemps.webp");background-position:center,center 24%;background-size:auto,cover}
+html[data-theme="ete"] .menu-head{background-image:
+  linear-gradient(180deg,rgba(8,12,38,.58) 0%,rgba(8,12,38,.30) 42%,rgba(8,12,38,.52) 100%),
+  url("/ete.webp");background-position:center,center 24%;background-size:auto,cover}
+html[data-theme="rentree"] .menu-head{background-image:
+  linear-gradient(180deg,rgba(8,12,38,.58) 0%,rgba(8,12,38,.30) 42%,rgba(8,12,38,.52) 100%),
+  url("/rentree.webp");background-position:center,center 24%;background-size:auto,cover}
+html[data-theme="halloween"] .menu-head{background-image:
+  linear-gradient(180deg,rgba(8,12,38,.58) 0%,rgba(8,12,38,.30) 42%,rgba(8,12,38,.52) 100%),
+  url("/halloween.webp");background-position:center,center 24%;background-size:auto,cover}
+html[data-theme="blackfriday"] .menu-head{background-image:
+  linear-gradient(180deg,rgba(8,12,38,.58) 0%,rgba(8,12,38,.30) 42%,rgba(8,12,38,.52) 100%),
+  url("/blackfriday.webp");background-position:center,center 24%;background-size:auto,cover}
+html[data-theme="normal"] .menu-head{background:
+  linear-gradient(165deg,rgba(35,42,105,.92),rgba(13,18,51,.96))}
 </style>
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
