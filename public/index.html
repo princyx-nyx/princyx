@@ -1974,6 +1974,40 @@ body.menu-scroll-lock{position:fixed;top:var(--menu-scroll-top,0);left:0;right:0
   overflow:hidden!important;overscroll-behavior:none}
 #menuOverlay{overscroll-behavior:none}
 #menuPanel{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+
+/* Fond stable au scroll mobile (21/12, vidéo Nyx : fond toujours cassé).
+   1) Une seule image fixe, dimensionnée en 100lvh (grande hauteur de
+      viewport) : quand la barre d'adresse Chrome se replie/déplie pendant
+      le scroll, le calque ne change plus de taille, donc l'image en cover
+      ne se redimensionne plus et ne saute plus. Aucune animation/dérive.
+   2) Panneaux opaques : une couleur pleine est posée SOUS les dégradés
+      translucides existants (background-color peint sous background-image),
+      les teintes de chaque thème sont conservées mais les personnages du
+      fond ne traversent plus les carrés en défilant (effet dédoublé).
+      L'image reste visible dans les écarts, autour des panneaux et au pied.
+   3) Plus de backdrop-filter ni d'animation de filtre sur les éléments
+      sticky (header/guirlande) : ils forçaient un repaint à chaque pixel
+      de scroll sur mobile. */
+html{overscroll-behavior-y:none}
+body::before,body::after{position:fixed;top:-2px;left:0;right:0;bottom:auto!important;
+  width:100%;height:calc(100vh + 4px);height:calc(100lvh + 4px);
+  background-size:cover!important;background-position:center center!important;
+  background-repeat:no-repeat!important;
+  transform:none!important;animation:none!important;will-change:auto}
+.xmas-snow{top:-2px;bottom:auto;height:calc(100vh + 4px);height:calc(100lvh + 4px)}
+.panel,.hero,details.howto,.statpanel,.admbox,.setcard,.poke,.pickcard,
+.admcard,.news-item,.plusperk,.mailgift,.banner,.quest,.guildrow,.offerrow,
+.playerrow,.packrow,.ach,.stat,.teamslot,#menuPanel,.modal,.authcard,
+#globalChatPanel{background-color:#0c0f33!important}
+header#topbar{background-color:#0a0d2b!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.overlay{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html:not([data-theme="normal"]) footer{
+  background:linear-gradient(180deg,rgba(8,10,32,.74),rgba(8,10,32,.90));
+  border-radius:20px 20px 0 0;padding-top:16px}
+@media(max-width:820px){
+  .xmas-garland{animation:none!important;filter:none!important}
+}
 </style>
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
