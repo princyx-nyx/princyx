@@ -7249,13 +7249,14 @@ document.addEventListener("pointerdown",e=>{
   <button id="musicBtn" type="button" aria-pressed="false" title="Musique de Noël">🎵 Musique de Noël</button>
   <button id="musicNextBtn" type="button" aria-label="Changer de chanson" title="Changer de chanson">⏭️</button>
 </div>
-<audio id="musicAudio" preload="none"></audio>
+<audio id="musicAudio" preload="metadata"></audio>
 <script>
 /* Playlist de Noël libre (enregistrements domaine public / CC BY via
    Wikimedia Commons ; crédits détaillés dans Paramètres). Le bouton
    flottant lit/pause, ⏭️ passe à la chanson suivante. Les réglages
-   (musique coupée, bouton masqué, volume, chanson) sont mémorisés
-   sur l'appareil. */
+   (musique coupée, bouton masqué, volume, chanson et position dans
+   la chanson) sont mémorisés sur l'appareil : après un rechargement,
+   la lecture reprend à la seconde où elle s'était arrêtée. */
 (function(){
   var TRACKS=[
     {title:"Deck the Halls",src:"https://upload.wikimedia.org/wikipedia/commons/transcoded/3/34/Deck_the_Halls_%28USAFB_Concert_Band%29_-_abridged.ogg/Deck_the_Halls_%28USAFB_Concert_Band%29_-_abridged.ogg.mp3"},
@@ -7279,8 +7280,39 @@ document.addEventListener("pointerdown",e=>{
   volume=Math.max(0,Math.min(100,volume));
   var trackIndex=parseInt(read('glyphonyx-music-track','0'),10);
   if(!isFinite(trackIndex)||trackIndex<0||trackIndex>=TRACKS.length)trackIndex=0;
+  /* Reprise après rechargement : chanson + position (en secondes) +
+     état de lecture, sauvegardés ensemble pour ne jamais appliquer
+     la position d'une chanson à une autre. */
+  var resumePosition=0,resumePlaying=false;
+  try{
+    var resume=JSON.parse(read('glyphonyx-music-resume','null'));
+    if(resume&&isFinite(resume.track)&&resume.track>=0&&resume.track<TRACKS.length){
+      trackIndex=resume.track;
+      if(isFinite(resume.position)&&resume.position>0)resumePosition=resume.position;
+      resumePlaying=!!resume.playing;
+    }
+  }catch(e){}
   var theme=document.documentElement.getAttribute('data-theme')||'noel';
   var userInteracted=false,errorSkips=0;
+  var pendingSeek=resumePosition;
+  var wantsPlayback=false,lastSavedSecond=-1;
+  function saveResume(){
+    var position=pendingSeek!==null?pendingSeek:(isFinite(audio.currentTime)?audio.currentTime:0);
+    if(!isFinite(position)||position<0)position=0;
+    lastSavedSecond=Math.floor(position);
+    save('glyphonyx-music-track',trackIndex);
+    save('glyphonyx-music-resume',JSON.stringify({
+      track:trackIndex,position:position,
+      playing:wantsPlayback||(!audio.paused&&!audio.ended)
+    }));
+  }
+  function applyPendingSeek(){
+    if(pendingSeek===null||audio.readyState<1)return;
+    var target=pendingSeek;
+    if(isFinite(audio.duration)&&audio.duration>0&&target>audio.duration)target=0;
+    try{audio.currentTime=target;pendingSeek=null;}
+    catch(e){/* métadonnées pas prêtes : on réessaiera à canplay */}
+  }
   function themeAllowed(){return theme==='noel'||theme==='nouvelan';}
   function sync(){
     box.classList.toggle('music-hidden',!buttonVisible);
@@ -7290,23 +7322,45 @@ document.addEventListener("pointerdown",e=>{
     btn.setAttribute('aria-pressed',playing?'true':'false');
     btn.setAttribute('aria-label',btn.title);
   }
-  function loadTrack(){
+  function loadTrack(position){
+    /* 0 explicite pour une nouvelle chanson : évite de sauvegarder
+       l'ancienne position sur la nouvelle piste. */
+    pendingSeek=isFinite(position)&&position>0?position:0;
+    lastSavedSecond=-1;
     audio.src=TRACKS[trackIndex].src;
     audio.volume=volume/100;
-    save('glyphonyx-music-track',trackIndex);
+    saveResume();
     sync();
   }
-  function play(){
-    if(!enabled||!themeAllowed()){sync();return;}
-    audio.volume=volume/100;
+  function startPlayback(){
+    applyPendingSeek();
     var promise=audio.play();
     if(promise&&promise.catch)promise.catch(function(){sync();});
     sync();
   }
-  function pause(){try{audio.pause();}catch(e){}sync();}
+  function play(){
+    if(!enabled||!themeAllowed()){sync();return;}
+    wantsPlayback=true;
+    audio.volume=volume/100;
+    /* Position à reprendre mais métadonnées pas encore là : on attend
+       loadedmetadata/canplay plutôt que de laisser partir la chanson
+       depuis le début, même brièvement. */
+    if(pendingSeek!==null&&pendingSeek>0&&audio.readyState<1){
+      try{audio.load();}catch(e){}
+      sync();
+      return;
+    }
+    startPlayback();
+  }
+  function pause(){
+    wantsPlayback=false;
+    try{audio.pause();}catch(e){}
+    saveResume();
+    sync();
+  }
   function next(manual){
     trackIndex=(trackIndex+1)%TRACKS.length;
-    loadTrack();
+    loadTrack(0);
     if(manual){enabled=true;save('glyphonyx-music-enabled','on');save('glyphonyx-music','on');userInteracted=true;}
     if(enabled)play();else sync();
   }
@@ -7339,9 +7393,32 @@ document.addEventListener("pointerdown",e=>{
     if(audio.paused)play();else pause();
   });
   nextBtn.addEventListener('click',function(){next(true);});
-  audio.addEventListener('play',function(){errorSkips=0;sync();});
-  audio.addEventListener('pause',sync);
+  function onMetadata(){
+    applyPendingSeek();
+    if(wantsPlayback&&enabled&&themeAllowed()&&audio.paused)startPlayback();
+    else sync();
+  }
+  audio.addEventListener('loadedmetadata',onMetadata);
+  audio.addEventListener('canplay',onMetadata);
+  audio.addEventListener('timeupdate',function(){
+    /* Sauvegarde la position chaque seconde pendant la lecture. */
+    if(pendingSeek===null&&Math.floor(audio.currentTime)!==lastSavedSecond)saveResume();
+  });
+  audio.addEventListener('seeked',function(){if(pendingSeek===null)saveResume();});
+  audio.addEventListener('play',function(){
+    errorSkips=0;wantsPlayback=true;userInteracted=true;saveResume();sync();
+  });
+  audio.addEventListener('pause',function(){
+    if(!audio.ended)wantsPlayback=false;
+    saveResume();sync();
+  });
   audio.addEventListener('ended',function(){next(false);});
+  /* Rechargement / fermeture : on fige la position exacte. */
+  window.addEventListener('pagehide',saveResume);
+  window.addEventListener('beforeunload',saveResume);
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='hidden')saveResume();
+  });
   audio.addEventListener('error',function(){
     if(enabled&&themeAllowed()&&errorSkips<TRACKS.length-1){errorSkips++;next(false);}
     else sync();
@@ -7357,6 +7434,7 @@ document.addEventListener("pointerdown",e=>{
     getState:function(){return{
       enabled:enabled,buttonVisible:buttonVisible,volume:volume,
       trackIndex:trackIndex,trackTitle:TRACKS[trackIndex].title,
+      position:pendingSeek!==null?pendingSeek:audio.currentTime,
       playing:!audio.paused&&!audio.ended
     };},
     setEnabled:setEnabled,
@@ -7370,8 +7448,14 @@ document.addEventListener("pointerdown",e=>{
       else sync();
     }
   };
-  loadTrack();
-  sync();
+  /* Reprise : même chanson, même seconde. Si la musique jouait avant
+     le rechargement, on tente de repartir tout de suite (le navigateur
+     peut exiger une première interaction, qui reprendra alors à la
+     position sauvegardée grâce à pendingSeek). */
+  wantsPlayback=enabled&&themeAllowed()&&resumePlaying;
+  loadTrack(resumePosition);
+  if(wantsPlayback)play();
+  else sync();
 })();
 </script>
 </body>
