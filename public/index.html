@@ -1063,15 +1063,21 @@ body.boot-lock{overflow:hidden}
 @keyframes bootWingFlap{from{transform:rotate(16deg)}to{transform:rotate(-24deg)}}
 .boot-dracaufeu .flame{transform-origin:9px 45px;animation:bootFlame .34s ease-in-out infinite alternate}
 @keyframes bootFlame{from{transform:scale(.86) rotate(-5deg)}to{transform:scale(1.14) rotate(6deg)}}
-/* Bulbizarre du Nouvel An (demande Nyx 21/12) : dessiné en SVG, il roule
-   sur lui-même en avançant avec la barre. Masqué hors thème Nouvel An,
-   où il remplace le mini Dracaufeu de Noël. */
+/* Bulbizarre du Nouvel An (demande Nyx 21/12) : vraie image de l'avatar
+   Bulbizarre du jeu (carte sv03.5/001, même recadrage rond que les
+   avatars), il roule sur lui-même en avançant avec la barre. Masqué hors
+   thème Nouvel An, où il remplace le mini Dracaufeu de Noël. */
 .boot-bulbizarre{display:none;position:absolute;bottom:4px;left:0;width:62px;height:62px;margin-left:-31px;
   pointer-events:none;filter:drop-shadow(0 5px 8px rgba(0,0,0,.5));
   animation:bootAdvance 5s linear forwards}
 @keyframes bootAdvance{from{left:0}to{left:100%}}
-.boot-bulbizarre svg{display:block;width:100%;height:100%;overflow:visible;
+.boot-bulb-ball{position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;
+  background:linear-gradient(145deg,#63c7ad,#247a3d);color:#fff;font-weight:900;
+  display:flex;align-items:center;justify-content:center;
+  border:3px solid #ffd83d;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 18px rgba(255,216,61,.65),0 6px 14px rgba(0,0,0,.5);
   transform-origin:50% 50%;animation:bootBulbRoll .95s linear infinite}
+.boot-bulb-ball img{position:absolute;max-width:none;height:auto;
+  width:calc(1.9*100%);left:calc(50% - .5*1.9*100%);top:calc(50% - .3*1.9*137.5%)}
 @keyframes bootBulbRoll{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 .boot-text{margin-top:12px;color:#eef2ff;font-size:.95rem;font-weight:750;letter-spacing:.02em;
   text-shadow:0 2px 10px rgba(0,0,0,.65)}
@@ -1079,7 +1085,7 @@ body.boot-lock{overflow:hidden}
 @media(prefers-reduced-motion:reduce){#bootSplash{transition:none}.boot-snow i{animation:none}
   .boot-bar i{animation-duration:.01s,0s}.boot-dracaufeu{animation-duration:.01s}
   .boot-dracaufeu svg,.boot-dracaufeu .wing,.boot-dracaufeu .wing-far,.boot-dracaufeu .flame{animation:none}
-  .boot-bulbizarre{animation-duration:.01s}.boot-bulbizarre svg{animation:none}}
+  .boot-bulbizarre{animation-duration:.01s}.boot-bulb-ball{animation:none}}
 
 /* Infos compactes sous le header (capture Nyx 20/12 : vert -> rouge, en petit) */
 .infobar{max-width:48rem;margin:0 auto;padding:0 14px 8px;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
@@ -1842,66 +1848,7 @@ html[data-theme="normal"] footer::before{content:none;display:none}
         <path d="M63 30q5 2 9-1l-2 4q-4 1-7-3Z" fill="#fff7ec"/>
         <circle cx="60" cy="20" r="2.2" fill="#17365d"/><circle cx="60.8" cy="19.2" r=".8" fill="#fff"/>
       </svg></div>
-      <div class="boot-bulbizarre"><svg viewBox="0 0 100 100" aria-hidden="true">
-        <defs>
-          <radialGradient id="bootBulbBody" cx="38%" cy="30%" r="78%">
-            <stop offset="0%" stop-color="#a8e6cf"/><stop offset="45%" stop-color="#63c7ad"/>
-            <stop offset="100%" stop-color="#2f9e8a"/>
-          </radialGradient>
-          <radialGradient id="bootBulbBulb" cx="36%" cy="24%" r="82%">
-            <stop offset="0%" stop-color="#b7ec9b"/><stop offset="48%" stop-color="#58b368"/>
-            <stop offset="100%" stop-color="#247a3d"/>
-          </radialGradient>
-          <radialGradient id="bootBulbBelly" cx="50%" cy="28%" r="76%">
-            <stop offset="0%" stop-color="#d9f6e8"/><stop offset="100%" stop-color="#8fd0bd"/>
-          </radialGradient>
-        </defs>
-        <path d="M9 25l2 4.8 4.8 2-4.8 2-2 4.8-2-4.8-4.8-2 4.8-2Z" fill="#ffd83d"/>
-        <path d="M91 18l1.6 3.9 3.9 1.6-3.9 1.6-1.6 3.9-1.6-3.9-3.9-1.6 3.9-1.6Z" fill="#ff8fc0"/>
-        <circle cx="88" cy="43" r="2" fill="#ffe9a8"/><circle cx="11" cy="52" r="1.7" fill="#ffb3d1"/>
-        <!-- oreilles pointues -->
-        <path d="M27 43 15 20q15 2 24 15Z" fill="url(#bootBulbBody)" stroke="#17695a" stroke-width="2.6" stroke-linejoin="round"/>
-        <path d="M73 43 85 20q-15 2-24 15Z" fill="url(#bootBulbBody)" stroke="#17695a" stroke-width="2.6" stroke-linejoin="round"/>
-        <path d="M27 38 21 27q7 2 11 8Z" fill="#f6a8bd"/>
-        <path d="M73 38 79 27q-7 2-11 8Z" fill="#f6a8bd"/>
-        <!-- pattes arrière -->
-        <ellipse cx="22" cy="84" rx="13" ry="8" fill="#3da892" stroke="#17695a" stroke-width="2.6"/>
-        <ellipse cx="78" cy="84" rx="13" ry="8" fill="#3da892" stroke="#17695a" stroke-width="2.6"/>
-        <!-- corps/tête rond -->
-        <path d="M50 31c19 0 34 13 34 30 0 18-15 30-34 30S16 79 16 61c0-17 15-30 34-30Z" fill="url(#bootBulbBody)" stroke="#17695a" stroke-width="2.8"/>
-        <ellipse cx="50" cy="76" rx="20" ry="13" fill="url(#bootBulbBelly)" opacity=".92"/>
-        <!-- taches caractéristiques -->
-        <path d="M24 52q8-6 13 1-2 8-11 7-7-2-2-8Z" fill="#2e8b74"/>
-        <path d="M70 48q8-3 10 4-3 7-11 4-4-4 1-8Z" fill="#2e8b74"/>
-        <path d="M63 76q7-3 10 3-3 6-10 3-4-3 0-6Z" fill="#2e8b74" opacity=".85"/>
-        <path d="M34 38q6-4 10 1-2 6-9 4-5-2-1-5Z" fill="#2e8b74" opacity=".8"/>
-        <!-- bulbe sur le dos, en couches -->
-        <path d="M50 4c3 8 15 14 17 25 1 9-6 15-17 15S32 38 33 29C35 18 47 12 50 4Z" fill="url(#bootBulbBulb)" stroke="#1e6b34" stroke-width="2.8" stroke-linejoin="round"/>
-        <path d="M50 8c-2 11-2 24 0 35M39 17c3 8 4 17 3 26M61 17c-3 8-4 17-3 26" fill="none" stroke="#2c7a3c" stroke-width="2.2" stroke-linecap="round"/>
-        <path d="M42 14q-6 9-5 20M58 14q6 9 5 20" fill="none" stroke="#8fd47c" stroke-width="2" stroke-linecap="round" opacity=".8"/>
-        <ellipse cx="43" cy="18" rx="4" ry="8" transform="rotate(-18 43 18)" fill="#eaffd8" opacity=".55"/>
-        <path d="M50 5q-1-4-6-5 5-1 8 3 2-4 7-4-4 2-6 6Z" fill="#58b368" stroke="#1e6b34" stroke-width="1.8" stroke-linejoin="round"/>
-        <!-- joues -->
-        <ellipse cx="28" cy="68" rx="6" ry="3.6" fill="#ff9eb8" opacity=".55"/>
-        <ellipse cx="72" cy="68" rx="6" ry="3.6" fill="#ff9eb8" opacity=".55"/>
-        <!-- yeux rouges -->
-        <ellipse cx="36" cy="60" rx="7" ry="8" fill="#fff"/>
-        <ellipse cx="64" cy="60" rx="7" ry="8" fill="#fff"/>
-        <circle cx="36" cy="61" r="4.6" fill="#d32f2f"/><circle cx="64" cy="61" r="4.6" fill="#d32f2f"/>
-        <circle cx="36" cy="61" r="2.3" fill="#241018"/><circle cx="64" cy="61" r="2.3" fill="#241018"/>
-        <circle cx="38" cy="58" r="1.6" fill="#fff"/><circle cx="66" cy="58" r="1.6" fill="#fff"/>
-        <circle cx="34.2" cy="63.6" r=".8" fill="#fff" opacity=".9"/><circle cx="62.2" cy="63.6" r=".8" fill="#fff" opacity=".9"/>
-        <path d="M29 53q7-5 14 0M57 53q7-5 14 0" fill="none" stroke="#17695a" stroke-width="2.4" stroke-linecap="round"/>
-        <!-- museau, bouche, croc -->
-        <circle cx="47" cy="69" r="1.2" fill="#17695a"/><circle cx="53" cy="69" r="1.2" fill="#17695a"/>
-        <path d="M37 74q13 10 26 0-3 9-13 9T37 74Z" fill="#7c2d3e" stroke="#173f38" stroke-width="2.2" stroke-linejoin="round"/>
-        <path d="M44 81q6-4 12 0-2 3-6 3t-6-3Z" fill="#ff8fa8"/>
-        <path d="M57 76l2 6 3.4-5Z" fill="#fff7ec" stroke="#e8dcc8" stroke-width=".8" stroke-linejoin="round"/>
-        <!-- pattes avant et griffes -->
-        <ellipse cx="31" cy="89" rx="11" ry="6.5" fill="#57b8a2" stroke="#17695a" stroke-width="2.5"/>
-        <ellipse cx="69" cy="89" rx="11" ry="6.5" fill="#57b8a2" stroke="#17695a" stroke-width="2.5"/>
-        <path d="M24 87v4M31 86v5M38 87v4M62 87v4M69 86v5M76 87v4" stroke="#fff7ec" stroke-width="2.4" stroke-linecap="round"/>
-      </svg></div>
+      <div class="boot-bulbizarre" aria-hidden="true"><div class="boot-bulb-ball">B<img src="https://assets.tcgdex.net/fr/sv/sv03.5/001/low.webp" alt="" onerror="this.remove()"></div></div>
     </div>
     <div class="boot-text">Chargement…</div>
   </div>
