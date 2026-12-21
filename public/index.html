@@ -1950,6 +1950,15 @@ html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemp
   .topbar-in .streakflame{min-width:38px}
   .topbar-in .iconbtn{flex-basis:29px;width:29px}
 }
+
+/* Menu ouvert : la page derrière est figée à sa position exacte.
+   Seul #menuPanel défile ; arrivé en haut ou en bas du menu, le geste
+   ne se transmet plus à l'arrière-plan (scroll chaining mobile). */
+html.menu-scroll-lock{overflow:hidden!important;overscroll-behavior:none;scroll-behavior:auto!important}
+body.menu-scroll-lock{position:fixed;top:var(--menu-scroll-top,0);left:0;right:0;width:100%;
+  overflow:hidden!important;overscroll-behavior:none}
+#menuOverlay{overscroll-behavior:none}
+#menuPanel{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 </style>
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
@@ -2890,8 +2899,30 @@ function renderMenu(keepPanel){
     +'<p class="small" style="margin:12px 4px 0;line-height:1.5"><b>Créé par Nyx et Glyphondor</b></p>'
     +'<p class="small faint" style="margin:4px 4px 0;line-height:1.5">Glyphonyx — fangame non officiel et gratuit.</p></div>';
 }
-function openMenu(){renderMenu();$("menuOverlay").classList.remove("hidden");}
-function closeMenu(){const o=$("menuOverlay");if(o)o.classList.add("hidden");}
+let menuScrollLock=null;
+function lockMenuScroll(){
+  if(menuScrollLock||!document.body)return;
+  const x=window.scrollX||window.pageXOffset||0;
+  const y=window.scrollY||window.pageYOffset||0;
+  const scrollbarWidth=Math.max(0,window.innerWidth-document.documentElement.clientWidth);
+  menuScrollLock={x:x,y:y,paddingRight:document.body.style.paddingRight};
+  document.documentElement.classList.add("menu-scroll-lock");
+  document.body.classList.add("menu-scroll-lock");
+  document.body.style.setProperty("--menu-scroll-top",(-y)+"px");
+  if(scrollbarWidth)document.body.style.paddingRight=scrollbarWidth+"px";
+}
+function unlockMenuScroll(){
+  if(!menuScrollLock||!document.body)return;
+  const lock=menuScrollLock;menuScrollLock=null;
+  document.body.classList.remove("menu-scroll-lock");
+  document.body.style.removeProperty("--menu-scroll-top");
+  document.body.style.paddingRight=lock.paddingRight;
+  try{window.scrollTo({left:lock.x,top:lock.y,behavior:"instant"});}
+  catch(e){window.scrollTo(lock.x,lock.y);}
+  document.documentElement.classList.remove("menu-scroll-lock");
+}
+function openMenu(){renderMenu();lockMenuScroll();$("menuOverlay").classList.remove("hidden");}
+function closeMenu(){const o=$("menuOverlay");if(o)o.classList.add("hidden");unlockMenuScroll();}
 function renderHeader(){
   if(!me)return;
   $("hWho").textContent=displayName();
