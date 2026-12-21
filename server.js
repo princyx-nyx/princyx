@@ -362,6 +362,18 @@ const PRICE = 400, PRICE_TYPED = 500;
    modifiable, pour éviter toute usurpation de la distinction. */
 const GAME_ADMIN_USERNAMES = new Set(['nyx', 'princeleonidas', 'test123']);
 const isGameAdminUsername = u => !!u && GAME_ADMIN_USERNAMES.has(String(u).trim().toLowerCase());
+/* Glyphonyx+ (test, sans paiement) : accès direct pour les admins du jeu,
+   déblocage d'un joueur uniquement par la commande ADM (code serveur).
+   Aucun achat n'est branché : l'onglet reste « Bientôt... » pour les autres. */
+const glyphonyxPlusGranted = state => !!(state && state.glyphonyxPlus && state.glyphonyxPlus.unlocked === true);
+const glyphonyxPlusView = player => {
+  const adminAccess = isGameAdminUsername(player && player.username);
+  const granted = glyphonyxPlusGranted(player && player.state);
+  const g = (player && player.state && player.state.glyphonyxPlus) || {};
+  return { test: true, unlocked: adminAccess || granted, adminAccess, granted,
+    grantedAt: granted && Number.isFinite(+g.grantedAt) ? +g.grantedAt : null,
+    grantedBy: granted && g.grantedBy ? String(g.grantedBy) : null };
+};
 const GRADES = [[0, 'Débutant'], [500, 'Collectionneur'], [2000, 'Chasseur de rares'], [6000, 'Expert TCG'], [15000, 'Maître collectionneur'], [40000, 'Légende Glyphonyx']];
 /* Avatars : vraies cartes TCGdex FR où le Pokémon est bien centré, recadrées
    sur l'illustration (pos = centre du Pokémon dans la carte, zoom) pour un
@@ -1070,7 +1082,8 @@ function newState() {
     duelsWon: 0, duelsLost: 0, trades: 0, draws: 0, questsDone: 0, globalChatRulesAcceptedAt: 0,
     quests: { date: dayKey(), week: weekKey(), progress: {}, weeklyProgress: 0, claimed: [] },
     achievements: [], albumRewards: {}, bestPull: null, pulls: [], pass: null,
-    stats: { bestRank: 0, wishesGranted: 0 }, guildNotices: [], ban: null
+    stats: { bestRank: 0, wishesGranted: 0 }, guildNotices: [], ban: null,
+    glyphonyxPlus: { unlocked: false, grantedAt: null, grantedBy: null }
   };
 }
 function migrate(p) {
@@ -1096,6 +1109,11 @@ function migrate(p) {
   if (!Number.isFinite(s.lastSeen)) s.lastSeen = 0;
   if (!Number.isFinite(s.lastPvp)) s.lastPvp = 0;
   s.tutorialRewardClaimed = s.tutorialRewardClaimed === true;
+  if (!s.glyphonyxPlus || typeof s.glyphonyxPlus !== 'object' || Array.isArray(s.glyphonyxPlus))
+    s.glyphonyxPlus = { unlocked: false, grantedAt: null, grantedBy: null };
+  s.glyphonyxPlus = { unlocked: s.glyphonyxPlus.unlocked === true,
+    grantedAt: Number.isFinite(+s.glyphonyxPlus.grantedAt) && +s.glyphonyxPlus.grantedAt > 0 ? +s.glyphonyxPlus.grantedAt : null,
+    grantedBy: s.glyphonyxPlus.grantedBy ? String(s.glyphonyxPlus.grantedBy).slice(0, 24) : null };
   if (!s.holidayGift || typeof s.holidayGift !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(s.holidayGift.date || '') || typeof s.holidayGift.setId !== 'string') s.holidayGift = null;
   if (!s.newYearGift || typeof s.newYearGift !== 'object' || Array.isArray(s.newYearGift) || !Number.isFinite(+s.newYearGift.at)) s.newYearGift = null;
   if (!Array.isArray(s.pulls)) s.pulls = [];
@@ -1614,10 +1632,10 @@ function playerSummary(x, record) {
     avatar: x.state.avatar || 'pikachu', title: titleSummary(x.state), online: isOnline(x), lastSeen: x.state.lastSeen || 0,
     guild: x.state.guild || null,
     guildMotif: motif, guildRole: record ? guildRoleOf(record, x.username) : (x.state.guildRole || null),
-    cards: distinct(x.state), grade: grade(x.state), passPremium: hasPremiumPass(x.state), gameAdmin: isGameAdminUsername(x.username)
+    cards: distinct(x.state), grade: grade(x.state), passPremium: hasPremiumPass(x.state), gameAdmin: isGameAdminUsername(x.username), glyphonyxPlus: glyphonyxPlusGranted(x.state)
   };
 }
-const fallbackSummary = u => ({ username: u, displayName: u, avatar: 'pikachu', title: titleSummary({ title: 'debutant' }), online: false, lastSeen: 0, guild: null, guildMotif: null, guildRole: null, cards: 0, grade: GRADES[0][1], passPremium: false, gameAdmin: isGameAdminUsername(u) });
+const fallbackSummary = u => ({ username: u, displayName: u, avatar: 'pikachu', title: titleSummary({ title: 'debutant' }), online: false, lastSeen: 0, guild: null, guildMotif: null, guildRole: null, cards: 0, grade: GRADES[0][1], passPremium: false, gameAdmin: isGameAdminUsername(u), glyphonyxPlus: false });
 const byOnlineThenName = (a, b) => (b.online - a.online) || String(a.displayName).localeCompare(String(b.displayName), 'fr');
 function guildChatView(offers, guild, bannedNames) {
   if (!guild) return [];
@@ -1769,7 +1787,7 @@ async function meta(p) {
     .sort((a, b) => b.score - a.score).slice(0, 10);
   const ends = new Date(); ends.setMonth(ends.getMonth() + 1, 1); ends.setHours(0, 0, 0, 0);
   const result = {
-    grade: grade(s), gameAdmin: isGameAdminUsername(p.username), quests: questView(s), achievements: achievementView(s),
+    grade: grade(s), gameAdmin: isGameAdminUsername(p.username), glyphonyxPlus: glyphonyxPlusView(p), quests: questView(s), achievements: achievementView(s),
     season: { key: s.seasonKey, points: s.season || 0, rank: seasonBoard.findIndex(x => x.username === p.username) + 1 || null, endsAt: ends.getTime() },
     events: eventsList(s, p.username, gameSettingsFromOffers(offers)),
     dailyAvailableAt: (s.lastDaily || 0) + 20 * 3600e3, drawAvailableAt: (s.lastDraw || 0) + 12 * 3600e3,
@@ -2351,7 +2369,7 @@ const server = http.createServer(async (req, res) => {
         team: [...new Set(ts.team || [])].filter(id => ts.collection[id] > 0 && byId.has(id)).slice(0, 3).map(id => publicCard(byId.get(id))),
         isFriend: (s.friends || []).includes(target.username),
         friendPending: pending ? (pending.from_user === p.username ? 'out' : 'in') : null,
-        duelsWon: ts.duelsWon || 0, duelsLost: ts.duelsLost || 0, passPremium: hasPremiumPass(ts), gameAdmin: isGameAdminUsername(target.username)
+        duelsWon: ts.duelsWon || 0, duelsLost: ts.duelsLost || 0, passPremium: hasPremiumPass(ts), gameAdmin: isGameAdminUsername(target.username), glyphonyxPlus: glyphonyxPlusGranted(ts)
       } });
     }
     if (url.pathname === '/api/guild/chat') {
@@ -3201,7 +3219,7 @@ const server = http.createServer(async (req, res) => {
         const { offers, records } = await syncGuilds(players);
         await leaveGuildInternal(p, players, offers, records);
       }
-      const keep = { avatar: s.avatar, friends: s.friends, lastSeen: Date.now(), tutorialRewardClaimed: s.tutorialRewardClaimed === true, holidayGift: s.holidayGift || null, newYearGift: s.newYearGift || null, globalChatRulesAcceptedAt: s.globalChatRulesAcceptedAt || 0, pass: s.pass, ban: s.ban || null, guildNotices: s.guildNotices || [],
+      const keep = { avatar: s.avatar, friends: s.friends, lastSeen: Date.now(), tutorialRewardClaimed: s.tutorialRewardClaimed === true, holidayGift: s.holidayGift || null, newYearGift: s.newYearGift || null, globalChatRulesAcceptedAt: s.globalChatRulesAcceptedAt || 0, pass: s.pass, ban: s.ban || null, glyphonyxPlus: s.glyphonyxPlus || null, guildNotices: s.guildNotices || [],
         ...(s.title === 'admin' ? { title: 'admin', unlockedTitles: ['none', 'debutant'] } : {}) };
       p.state = newState(); p.state.displayName = p.username;
       Object.assign(p.state, keep);
@@ -3225,7 +3243,7 @@ const server = http.createServer(async (req, res) => {
             return (rankOf(a) - rankOf(c)) || ((isOnline(c) ? 1 : 0) - (isOnline(a) ? 1 : 0)) || a.username.localeCompare(c.username, 'fr');
           })
           .slice(0, 20)
-          .map(x => ({ username: x.username, displayName: x.state.displayName || x.username, avatar: x.state.avatar || 'pikachu', title: titleSummary(x.state), online: isOnline(x), guild: x.state.guild || null, ban: gameBanView(x), gameAdmin: isGameAdminUsername(x.username) }));
+          .map(x => ({ username: x.username, displayName: x.state.displayName || x.username, avatar: x.state.avatar || 'pikachu', title: titleSummary(x.state), online: isOnline(x), guild: x.state.guild || null, ban: gameBanView(x), gameAdmin: isGameAdminUsername(x.username), glyphonyxPlus: glyphonyxPlusView(x) }));
         return send(res, 200, { players: found });
       }
       if (b.action === 'stats') {
@@ -3456,6 +3474,14 @@ const server = http.createServer(async (req, res) => {
            le titre Admin, lui, ne se rééquipe que depuis ce panneau. */
         if (!t.adminOnly && !ts.unlockedTitles.includes(t.id)) ts.unlockedTitles.push(t.id);
         gift = t.id === 'none' ? 'titre retiré' : `titre ${t.icon} ${t.label}`;
+      }
+      else if (b.action === 'glyphonyxPlus' || b.action === 'plus' || b.action === 'unlockPlus') {
+        const enabled = b.enabled !== false && b.unlocked !== false && b.grant !== false;
+        ts.glyphonyxPlus = enabled
+          ? { unlocked: true, grantedAt: Date.now(), grantedBy: p.username }
+          : { unlocked: false, grantedAt: null, grantedBy: null };
+        gift = enabled ? '👑 Glyphonyx+ débloqué (test, sans paiement)'
+          : '🔒 Glyphonyx+ reverrouillé' + (isGameAdminUsername(target.username) ? ' (admin : accès direct conservé)' : '');
       }
       else if (b.action === 'resetTimers') { ts.lastDaily = 0; ts.lastDraw = 0; gift = 'délais quotidien et pioche réinitialisés'; }
       else return send(res, 400, { error: 'Commande ADM inconnue' });
