@@ -2795,6 +2795,33 @@ html[data-framebg] .topframe .hmeta,html[data-framebg] .menu-head{
  .topframe .hlevel{left:54px;right:42px;bottom:29px}
  .topframe .hlevel b{font-size:.66rem}
 }
+
+/* Décorations de profil A/B/C/D transférées, adaptées PC et mobile */
+.topframe .hprofile[class*="deco-"]{width:min(760px,100%);margin-inline:auto;min-height:clamp(104px,24vw,178px);padding:0;border-color:transparent!important;background-color:transparent!important;background-size:100% 100%;background-repeat:no-repeat;background-position:center;box-shadow:none!important;overflow:visible}
+.topframe .hprofile.deco-a{background-image:url("https://glyphonyx.vercel.app/profil-modele-a-fond-v9.webp")}
+.topframe .hprofile.deco-b{background-image:url("https://glyphonyx.vercel.app/profil-modele-b-fond-v6.webp")}
+.topframe .hprofile.deco-c{background-image:url("https://glyphonyx.vercel.app/profil-modele-c-cercle-v5.webp")}
+.topframe .hprofile.deco-d{background-image:url("https://glyphonyx.vercel.app/profil-modele-d-fond-v9.webp")}
+.topframe .hprofile[class*="deco-"] .hmeta{margin-left:21%;min-height:inherit;padding:14px 34px 14px 30px;background:transparent!important;box-shadow:none!important;text-shadow:0 2px 8px rgba(0,0,0,.85)}
+.topframe .hprofile[class*="deco-"] .avatar-ring{left:14.5%;top:50%;width:clamp(68px,18.7%,116px);height:auto;aspect-ratio:1;transform:translate(-50%,-50%);border:none!important;box-shadow:none!important}
+.topframe .hprofile.deco-a .avatar-ring{left:17.7%}
+.topframe .hprofile[class*="deco-"] .avatar-ring::before{display:none!important}
+.framepick{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.framepick button{padding:10px 16px;border-radius:14px;border:2px solid rgba(255,203,5,.5);background:rgba(8,12,40,.75);color:#fff;font-weight:900;cursor:pointer}
+.framepick button.on{border-color:#ffcb05;box-shadow:0 0 0 2px rgba(255,203,5,.35)}
+@media(max-width:700px){
+ .topframe .hprofile[class*="deco-"]{width:100%;min-height:clamp(96px,29vw,132px)}
+ .topframe .hprofile[class*="deco-"] .hmeta{margin-left:20%;padding:9px 14px 9px 22px}
+ .topframe .hprofile[class*="deco-"] .avatar-ring{width:clamp(62px,20%,92px)}
+ .topframe .hprofile[class*="deco-"] .hname{font-size:1.08rem}
+ .topframe .hprofile[class*="deco-"] .hg{font-size:7.5px}
+ .topframe .hprofile[class*="deco-"] .hlevel{height:15px}
+ .topframe .hprofile[class*="deco-"] .hbadges{flex-wrap:wrap;gap:3px}
+ .topframe .hprofile[class*="deco-"] .hbadges .titlebadge,.topframe .hprofile[class*="deco-"] .hbadges .passbadge,.topframe .hprofile[class*="deco-"] .hbadges .plusbadge{font-size:.58rem;padding:1px 6px}
+}
+body.view-mobile .topframe .hprofile[class*="deco-"]{width:100%;min-height:clamp(96px,29vw,132px)}
+body.view-mobile .topframe .hprofile[class*="deco-"] .hmeta{margin-left:20%;padding:9px 14px 9px 22px}
+body.view-mobile .topframe .hprofile[class*="deco-"] .avatar-ring{width:clamp(62px,20%,92px)}
 </style>
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
@@ -3262,6 +3289,8 @@ function applyFrameBg(){
     root.style.setProperty("--frame-bg-img",'url("'+def.img+'")');}
   else{delete root.dataset.framebg;root.style.removeProperty("--frame-bg-img");}
 }
+function profileDeco(){try{const v=localStorage.getItem('glyphonyxDecoMain');return ['a','b','c','d','none'].includes(v)?v:'c';}catch(e){return 'c';}}
+function applyProfileDeco(){const h=document.querySelector('.hprofile');if(!h)return;h.classList.remove('deco-a','deco-b','deco-c','deco-d');const d=profileDeco();if(d!=='none')h.classList.add('deco-'+d);}
 function frameBgStyle(id){
   const def=frameBgDef(id);
   return def.img?('background-image:linear-gradient(90deg,rgba(8,12,38,.84),rgba(8,12,38,.45) 70%,rgba(8,12,38,.55)),url("'+def.img+'")'):"";
@@ -4018,6 +4047,7 @@ function renderHeader(){
     M().grade,M().typeOfDay,M().weekend,JSON.stringify(myTitle()),
     plusAccess(),JSON.stringify(myPlusStyle()),myFrameBg(),!!(M().pass&&M().pass.premium),
     JSON.stringify((M().events||[]).map(e=>e.label))].join("|");
+  applyProfileDeco();
   if(headerSig===headerRenderSig&&$("hWho")){renderMailboxBtn();renderGlobalChatBtn();return;}
   headerRenderSig=headerSig;applyFrameBg();
   $("hWho").textContent=displayName();
@@ -7933,6 +7963,7 @@ function renderProfile(){
         +(f.img?'style="background-image:url(\''+f.img+'\')"':"")
         +' aria-label="Fond '+esc(f.label)+'"><span>'+(myFrameBg()===f.id?"✓ ":"")+esc(f.label)+'</span></button>').join("")
     +'</div>'
+    +'<h3>Décoration de la barre profil</h3><div class="framepick">'+[['a','Modèle A Évolitions'],['b','Modèle B Dracaufeu'],['c','Modèle C Pokémon Noël'],['d','Modèle D Bleu nuit et or'],['none','Aucune']].map(f=>'<button class="'+(profileDeco()===f[0]?'on':'')+'" data-act="deco-pick" data-deco="'+f[0]+'">'+f[1]+'</button>').join('')+'</div>'
     +titlesHTML()
     +'</div>';
   const stats=[
@@ -8448,6 +8479,7 @@ document.addEventListener("click",async e=>{
     case "go-arena-tab":arena.tab=el.dataset.tab||"pvp";goPage("arena");renderArena();observeLazy($("page-arena"));break;
     case "avatar-pick":pickAvatar(el.dataset.avatar);break;
     case "framebg-pick":pickFrameBg(el.dataset.framebg);break;
+    case "deco-pick":try{localStorage.setItem('glyphonyxDecoMain',el.dataset.deco);}catch(e){}applyProfileDeco();renderProfile();break;
     case "title-pick":pickTitle(el.dataset.title);break;
     case "pass-buy":{
       const p=M().pass;
