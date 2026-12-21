@@ -950,14 +950,14 @@ footer{padding-bottom:34px}
    (background-clip:text) ressort noir et figé sur mobile. */
 .plus-name,.namebtn.plus-name{display:inline-block;max-width:100%;overflow-wrap:anywhere;
   font-weight:900;color:#ffd83d!important;text-shadow:none;filter:none;
-  background:linear-gradient(100deg,#ffb300,#ffd83d 35%,#fff3b0 50%,#ffd83d 65%,#ffb300);
-  background-size:200% 100%;-webkit-background-clip:text;background-clip:text;
-  -webkit-text-fill-color:transparent;animation:plusShine 2.6s linear infinite}
+  background:linear-gradient(100deg,#f5a400 0%,#ffd83d 28%,#fff6c9 50%,#ffd83d 72%,#f5a400 100%);
+  background-size:220% 100%;-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;animation:plusShine 6s cubic-bezier(.45,0,.55,1) infinite alternate}
 .admin-name.plus-name,.namebtn.admin-name.plus-name{
-  background:linear-gradient(100deg,#38b6ff,#7fd0ff 30%,#ffd83d 55%,#fff3b0 70%,#ffb300);
-  background-size:200% 100%;-webkit-background-clip:text;background-clip:text;
-  -webkit-text-fill-color:transparent;animation:plusShine 2.6s linear infinite}
-@keyframes plusShine{0%{background-position:0% 0}100%{background-position:200% 0}}
+  background:linear-gradient(100deg,#2499e8 0%,#7fd0ff 30%,#c9ecff 45%,#ffe27a 68%,#f5a400 100%);
+  background-size:220% 100%;-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;animation:plusShine 6s cubic-bezier(.45,0,.55,1) infinite alternate}
+@keyframes plusShine{from{background-position:0% 50%}to{background-position:100% 50%}}
 .avatar-ring.plus-frame{border-color:#ffe27a;
   box-shadow:0 0 0 2px #ff9d05,0 0 0 4px rgba(255,227,122,.75),0 0 16px rgba(255,203,5,.75),0 5px 14px rgba(0,0,0,.45)}
 .plus-profile-frame{border:2px solid rgba(255,227,122,.85)!important;
@@ -966,15 +966,18 @@ footer{padding-bottom:34px}
   border-color:rgba(255,203,5,.8);box-shadow:0 0 12px rgba(255,203,5,.25)}
 .chatmsg.plus.me .bubble{background:linear-gradient(160deg,rgba(74,46,0,.78),rgba(40,30,8,.78))}
 .chatmsg .plus-name,.chatmsg .namebtn.plus-name{
-  background:linear-gradient(100deg,#ffb300,#ffe600 35%,#fff9c4 50%,#ffe600 65%,#ffb300);
-  background-size:200% 100%;-webkit-background-clip:text;background-clip:text;
+  background:linear-gradient(100deg,#f5a400 0%,#ffe600 30%,#fffbd1 50%,#ffe600 70%,#f5a400 100%);
+  background-size:220% 100%;-webkit-background-clip:text;background-clip:text;
   -webkit-text-fill-color:transparent;color:#ffe600!important;
-  animation:plusShine 2.6s linear infinite}
+  animation:plusShine 6s cubic-bezier(.45,0,.55,1) infinite alternate}
 .chatmsg .admin-name.plus-name,.chatmsg .namebtn.admin-name.plus-name{
-  background:linear-gradient(100deg,#38b6ff,#7fd0ff 30%,#ffd83d 55%,#fff3b0 70%,#ffb300);
-  background-size:200% 100%;-webkit-background-clip:text;background-clip:text;
+  background:linear-gradient(100deg,#2499e8 0%,#7fd0ff 30%,#c9ecff 45%,#ffe27a 68%,#f5a400 100%);
+  background-size:220% 100%;-webkit-background-clip:text;background-clip:text;
   -webkit-text-fill-color:transparent;color:#38b6ff!important;
-  animation:plusShine 2.6s linear infinite}
+  animation:plusShine 6s cubic-bezier(.45,0,.55,1) infinite alternate}
+.chatmsg:nth-child(3n+1) .plus-name{animation-delay:-1.7s}
+.chatmsg:nth-child(3n+2) .plus-name{animation-delay:-3.4s}
+.chatmsg:nth-child(3n) .plus-name{animation-delay:-5.1s}
 @media(prefers-reduced-motion:reduce){.plus-name{animation:none}}
 #mailboxBtn{position:relative;flex:none}
 #mailboxBtn .icn{width:20px;height:20px}
