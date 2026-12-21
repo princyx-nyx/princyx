@@ -2727,6 +2727,74 @@ html[data-framebg] .topframe .hmeta,html[data-framebg] .menu-head{
   .topframe .hprofile .avatar-ring{width:72px;height:72px}
   .topframe .hmeta{min-height:82px;margin-left:38px;padding:8px 14px 9px 48px}
 }
+
+/* Correction Nyx 21/12 — proportions EXACTES des screens :
+   grande PDP ronde entourée d'une guirlande à gauche, cadre doré
+   allongé à droite (pas une pilule), pseudo en haut à droite de la
+   PDP, GRADE · NIVEAU bas, barre XP fine, texte XP SOUS la barre,
+   titre centré qui chevauche le bord bas du cadre. */
+.topframe .hprofile{min-height:138px;padding:16px 0 14px}
+.topframe .hprofile .avatar-ring{left:3px;width:112px;height:112px;border:3px solid #ffd83d;
+  box-shadow:0 0 0 2px rgba(120,72,0,.9),0 8px 22px rgba(0,0,0,.65)}
+.topframe .hprofile .avatar-ring::before{inset:-15px;
+  background:
+   radial-gradient(circle at 50% 2%,#ffe98a 0 3px,transparent 4px),
+   radial-gradient(circle at 82% 10%,#7db8ff 0 4px,transparent 5px),
+   radial-gradient(circle at 98% 38%,#ffe98a 0 3px,transparent 4px),
+   radial-gradient(circle at 92% 74%,#7db8ff 0 4px,transparent 5px),
+   radial-gradient(circle at 68% 96%,#ffe98a 0 3px,transparent 4px),
+   radial-gradient(circle at 34% 98%,#7db8ff 0 4px,transparent 5px),
+   radial-gradient(circle at 7% 78%,#ffe98a 0 3px,transparent 4px),
+   radial-gradient(circle at 2% 42%,#7db8ff 0 4px,transparent 5px),
+   radial-gradient(circle at 16% 12%,#fff3b0 0 3px,transparent 4px),
+   repeating-conic-gradient(from -8deg,#173f2a 0 7deg,#2e7d4f 7deg 13deg,#0f2f20 13deg 20deg,#3f9e63 20deg 25deg);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 15px),#000 calc(100% - 14px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 15px),#000 calc(100% - 14px));
+  filter:drop-shadow(0 4px 7px rgba(0,0,0,.6))}
+.topframe .hmeta{min-height:118px;margin-left:58px;padding:13px 22px 30px 64px;
+  justify-content:flex-start;border-radius:16px 46px 46px 16px/16px 34px 34px 16px;overflow:visible}
+.topframe .hmeta::before{inset:13px 20px 17px 76px;border:1.5px solid rgba(255,216,61,.75);
+  border-radius:8px 30px 30px 8px/8px 22px 22px 8px;
+  box-shadow:inset 0 0 0 1px rgba(120,72,0,.55)}
+.topframe .hmeta::after{content:"✦";position:absolute;right:7px;top:50%;z-index:1;
+  transform:translateY(-50%);color:#ffd83d;font-size:1.05rem;
+  text-shadow:0 0 8px rgba(255,216,61,.9),0 1px 3px #000;pointer-events:none}
+.topframe .hrow{gap:0}
+.topframe .hprofile .hname{font-size:1.28rem;line-height:1.05}
+.topframe .hprofile .hg{position:absolute;left:64px;bottom:43px;font-size:9.5px;
+  letter-spacing:.12em;color:#fff;text-transform:uppercase}
+.topframe .hlevel{position:absolute;left:64px;right:58px;bottom:31px;width:auto;height:7px;
+  margin:0;border:1px solid rgba(255,216,61,.9);border-radius:99px;background:rgba(5,7,26,.75);
+  overflow:visible}
+.topframe .hlevel i{border-radius:99px}
+.topframe .hlevel b{position:absolute;left:0;top:10px;transform:none;padding:0;
+  font-size:.72rem;line-height:1;color:#ffd83d;background:none;text-shadow:0 1px 3px #000}
+.topframe .hprofile .hbadges{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);
+  justify-content:center;max-width:92%;z-index:4}
+.topframe .hprofile .hbadges .titlebadge,
+.topframe .hprofile .hbadges .passbadge,
+.topframe .hprofile .hbadges .plusbadge{font-size:.66rem;padding:2px 10px;
+  background:rgba(13,18,51,.94);border:1px solid rgba(255,216,61,.75)}
+@media(max-width:560px){
+ .topframe .hprofile{min-height:130px;padding:15px 0 13px}
+ .topframe .hprofile .avatar-ring{left:2px;width:104px;height:104px}
+ .topframe .hprofile .avatar-ring::before{inset:-13px}
+ .topframe .hmeta{min-height:110px;margin-left:54px;padding:12px 18px 29px 59px}
+ .topframe .hmeta::before{inset:12px 17px 16px 70px}
+ .topframe .hprofile .hname{font-size:1.2rem}
+ .topframe .hprofile .hg{left:59px;bottom:41px;font-size:8.8px}
+ .topframe .hlevel{left:59px;right:50px;bottom:30px}
+}
+@media(max-width:380px){
+ .topframe .hprofile{min-height:116px}
+ .topframe .hprofile .avatar-ring{width:96px;height:96px}
+ .topframe .hmeta{min-height:103px;margin-left:50px;padding:11px 15px 28px 54px}
+ .topframe .hmeta::before{inset:11px 14px 15px 64px}
+ .topframe .hprofile .hname{font-size:1.1rem}
+ .topframe .hprofile .hg{left:54px;bottom:39px;font-size:8px}
+ .topframe .hlevel{left:54px;right:42px;bottom:29px}
+ .topframe .hlevel b{font-size:.66rem}
+}
 </style>
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
