@@ -2257,7 +2257,7 @@ let cardCache={};            // cardId -> carte (métadonnées)
 let arena={offers:null,offersLoading:false,kind:"trade",to:"",give:null,want:null,teamCards:null,
   tab:"pvp",battle:null,tradePlayer:null,tradeLoading:false,tradeError:"",
   guildTeamDetails:{},guildTeamKey:"",guildTeamLoadingKey:"",guildProfile:null,guildProfileName:""};
-let social={data:null,loading:false,error:""};
+let social={data:null,loading:false,error:"",guildChatRenderedSig:""};
 let publicPlayer=null;
 let adm={unlocked:false,code:"",cardResults:null,card:null,stats:null,target:"",players:null,searchTimer:null,bannedPlayers:null,banTarget:"",banReason:"",banDuration:"24",giftHistory:null,giftAudience:"one"};
 let mailboxMarkingRead=false;
@@ -2388,9 +2388,9 @@ function applyData(d,opts){
   if(derivedChanged)invalidateDerivedCaches();
   if(d&&d.message&&!opts.silent)toast(d.message,"success");
   if(d&&Array.isArray(d.events))d.events.forEach(ev=>toast(String(ev),"gold"));
-  if(d&&Array.isArray(d.guildChat)&&social.data)social.data.guildChat=d.guildChat;
+  if(d&&Array.isArray(d.guildChat)&&social.data){social.data.guildChat=d.guildChat;updateGuildChatLive();}
   if(d&&Array.isArray(d.globalChat))setGlobalChatMessages(d.globalChat,d.online,d);
-  if(d&&d.state){renderAll();
+  if(d&&d.state){renderAll();refreshOwnChatMessages();
     try{live.lastSig=liveSignature();live.pending=false;}catch(e){}
     if(derivedChanged)refreshDerivedAfterState();}
   return d;
@@ -2486,6 +2486,45 @@ function plusStyleOf(p){
   return {chatColor:validPlusColor(st.chatColor)||"#ffcb05",frame:plusFrameDef(st.frame).id};
 }
 function myPlusStyle(){return plusAccess()?plusStyleOf({username:me&&me.username,glyphonyxPlus:true}):null;}
+/* Signature VISUELLE d'un message : si l'auteur change d'avatar, de
+   pseudo, de titre, de couleur ou de cadre, la signature change et les
+   anciens messages sont re-rendus, même sans nouveau message. */
+function chatVisualSig(msg){
+  if(!msg)return "";
+  const payload=msg.payload||{};
+  const fromUser=msg.from_user||payload.username||"";
+  const isMe=!!(me&&fromUser===me.username);
+  const style=isMe?myPlusStyle():(msg.plusStyle||payload.plusStyle||null);
+  return JSON.stringify([msg.id||"",msg.pending?"~":"",fromUser,
+    isMe?displayName():(msg.displayName||payload.displayName||""),
+    isMe?S().avatar:(msg.avatar||payload.avatar||""),
+    isMe?myTitle():(msg.title||payload.title||null),
+    msg.gameAdmin===true,
+    isMe?plusAccess():(msg.glyphonyxPlus===true),
+    style?[(style.chatColor||""),(style.frame||"")]:null,
+    msg.guild||payload.guild||"",msg.guildMotif||payload.guildMotif||null,
+    msg.guildRole||payload.guildRole||"",msg.text||payload.text||msg.message||""]);
+}
+/* Après un changement de mon avatar / couleur / cadre, mes anciens
+   messages (global + guilde) prennent tout de suite le nouveau style. */
+function refreshOwnChatMessages(){
+  if(!me)return;
+  const patch=m=>{
+    if(m&&m.from_user===me.username){
+      m.displayName=displayName();m.avatar=S().avatar;m.title=myTitle();
+      m.glyphonyxPlus=plusAccess();m.plusStyle=myPlusStyle();
+      if(m.payload){m.payload.displayName=m.displayName;m.payload.avatar=m.avatar;
+        m.payload.title=m.title;m.payload.glyphonyxPlus=m.glyphonyxPlus;m.payload.plusStyle=m.plusStyle;}
+    }
+    return m;
+  };
+  globalChat.messages=(globalChat.messages||[]).map(patch);
+  globalChat.pending=(globalChat.pending||[]).map(patch);
+  if(social.data&&Array.isArray(social.data.guildChat))
+    social.data.guildChat=social.data.guildChat.map(patch);
+  if(globalChat.open)renderGlobalChatPanel(true);
+  updateGuildChatLive();
+}
 /* avatar : id, ou résumé joueur {avatar,displayName,username} */
 function avatarHTML(avatar,sizeCls,label){
   let id=avatar,name=label||"";
@@ -5340,38 +5379,60 @@ function scrollChatBottom(){
   const box=$("guildChatBox");
   if(box)box.scrollTop=box.scrollHeight;
 }
+function guildChatMsgHTML(msg){
+  const payload=msg.payload||{};
+  const fromUser=msg.from_user||payload.username||"";
+  const isMe=fromUser===me.username;
+  const name=isMe?displayName():(msg.displayName||payload.displayName||fromUser||"?");
+  const summary={username:fromUser,displayName:name,
+    avatar:isMe?S().avatar:(msg.avatar||payload.avatar),
+    title:isMe?myTitle():(msg.title||payload.title||null),gameAdmin:msg.gameAdmin===true,
+    glyphonyxPlus:isMe?plusAccess():(msg.glyphonyxPlus===true),
+    plusStyle:isMe?myPlusStyle():(msg.plusStyle||payload.plusStyle||null)};
+  const when=parseTime(msg.created_at)
+    ?new Date(parseTime(msg.created_at)).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})
+    :"";
+  const pst=plusStyleOf(summary);
+  return '<div class="chatmsg'+(isMe?" me":"")+(isPlusPlayer(summary)?" plus":"")+'"'+(msg.pending?' style="opacity:.65"':"")+'>'
+    +avatarHTML(summary,"avatar-xs")
+    +'<div class="bubble"'+(pst?' style="--plus-chat:'+pst.chatColor+'"':"")+'><div class="who">'
+    +(isMe?adminNameHTML(summary,name)+titleBadgeHTML(myTitle())+myPlusBadgeHTML():playerNameBtn(summary))
+    +(when?' <span class="when">'+esc(when)+'</span>':"")
+    +'</div>'+esc(payload.text||msg.text||msg.message||"")+'</div></div>';
+}
+function guildChatMessagesHTML(msgs){
+  if(!msgs.length)
+    return '<p class="muted" style="text-align:center;margin:8px 0">'
+      +(social.loading?"Chargement du chat…":"Aucun message pour le moment. Écris le premier !")+'</p>';
+  return msgs.map(guildChatMsgHTML).join("");
+}
+function guildChatSig(msgs){return (msgs||[]).map(chatVisualSig).join("|");}
+/* Mise à jour en place du chat de guilde : seuls les messages sont
+   re-rendus (style/avatar des anciens compris), sans détruire le champ
+   de saisie ni perdre la position de lecture. */
+function updateGuildChatLive(){
+  const box=$("guildChatBox");if(!box)return;
+  const msgs=socialData().guildChat||[];
+  const sig=guildChatSig(msgs);
+  if(sig===social.guildChatRenderedSig)return;
+  const nearBottom=box.scrollHeight-box.scrollTop-box.clientHeight<=120;
+  const oldTop=box.scrollTop,oldHeight=box.scrollHeight;
+  social.guildChatRenderedSig=sig;
+  box.innerHTML=guildChatMessagesHTML(msgs);
+  if(nearBottom)scrollChatBottom();
+  else box.scrollTop=Math.max(0,oldTop+(box.scrollHeight-oldHeight));
+}
 function guildChatHTML(){
   const msgs=socialData().guildChat||[];
+  social.guildChatRenderedSig=guildChatSig(msgs);
   const mine=myGuildInfo();
   let h='<h3 class="sectiontitle">'+IC.chat+' Chat de guilde'
     +(mine?' '+esc(guildMotifOf(mine).icon||"")+" "+esc(mine.name):"")+'<span class="spacer"></span>'
     +'<button class="btn ghost small" data-act="guild-chat-refresh">Rafraîchir</button></h3>'
     +socialErrorHTML()
-    +'<div class="chatbox" id="guildChatBox">';
-  if(!msgs.length)
-    h+='<p class="muted" style="text-align:center;margin:8px 0">'
-      +(social.loading?"Chargement du chat…":"Aucun message pour le moment. Écris le premier !")+'</p>';
-  else h+=msgs.map(msg=>{
-    const payload=msg.payload||{};
-    const fromUser=msg.from_user||payload.username||"";
-    const isMe=fromUser===me.username;
-    const name=payload.displayName||msg.displayName||fromUser||"?";
-    const summary={username:fromUser,displayName:name,
-      avatar:payload.avatar||msg.avatar,title:payload.title||msg.title||null,gameAdmin:msg.gameAdmin===true,
-      glyphonyxPlus:msg.glyphonyxPlus===true||(isMe&&plusAccess()),
-      plusStyle:msg.plusStyle||(isMe?myPlusStyle():null)};
-    const when=parseTime(msg.created_at)
-      ?new Date(parseTime(msg.created_at)).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})
-      :"";
-    const pst=plusStyleOf(summary);
-    return '<div class="chatmsg'+(isMe?" me":"")+(isPlusPlayer(summary)?" plus":"")+'"'+(msg.pending?' style="opacity:.65"':"")+'>'
-      +avatarHTML(summary,"avatar-xs")
-      +'<div class="bubble"'+(pst?' style="--plus-chat:'+pst.chatColor+'"':"")+'><div class="who">'
-      +(isMe?adminNameHTML(summary,name)+titleBadgeHTML(myTitle())+myPlusBadgeHTML():playerNameBtn(summary))
-      +(when?' <span class="when">'+esc(when)+'</span>':"")
-      +'</div>'+esc(payload.text||msg.text||msg.message||"")+'</div></div>';
-  }).join("");
-  h+='</div>'
+    +'<div class="chatbox" id="guildChatBox">'
+    +guildChatMessagesHTML(msgs)
+    +'</div>'
     +'<div class="chatbar"><input type="text" id="guildChatInput" maxlength="500" '
     +'placeholder="Écris un message à ta guilde…" autocomplete="off">'
     +'<button class="btn" data-act="guild-chat-send">Envoyer</button></div>';
@@ -5626,10 +5687,11 @@ function scrollGlobalChatBottom(){
 function globalChatMsgHTML(msg){
   const fromUser=msg.from_user||"";
   const isMe=me&&fromUser===me.username;
-  const name=msg.displayName||fromUser||"?";
-  const summary={username:fromUser,displayName:name,avatar:msg.avatar,title:msg.title||null,gameAdmin:msg.gameAdmin===true,
-    glyphonyxPlus:msg.glyphonyxPlus===true||(isMe&&plusAccess()),
-    plusStyle:msg.plusStyle||(isMe?myPlusStyle():null)};
+  const name=isMe?displayName():(msg.displayName||fromUser||"?");
+  const summary={username:fromUser,displayName:name,
+    avatar:isMe?S().avatar:msg.avatar,title:isMe?myTitle():(msg.title||null),gameAdmin:msg.gameAdmin===true,
+    glyphonyxPlus:isMe?plusAccess():(msg.glyphonyxPlus===true),
+    plusStyle:isMe?myPlusStyle():(msg.plusStyle||null)};
   const when=parseTime(msg.created_at)
     ?new Date(parseTime(msg.created_at)).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})
     :"";
@@ -5686,7 +5748,7 @@ function renderGlobalChatPanel(keepScroll){
   /* Messages : seuls les 30 derniers, et aucun re-rendu si rien n'a changé
      (sondage sans nouveau message = panneau parfaitement immobile). */
   const visible=globalChat.messages.slice(-GLOBAL_CHAT_VISIBLE_MAX);
-  const sig=(globalChat.loading&&!visible.length?"loading":visible.map(m=>m.id+(m.pending?"~":"")).join("|"))
+  const sig=(globalChat.loading&&!visible.length?"loading":visible.map(chatVisualSig).join("|"))
     +"#"+(adm.unlocked?"adm":"");
   const box=$("globalChatBox");
   if(sig!==globalChat.renderedSig){
@@ -6485,7 +6547,7 @@ async function pickAvatar(id){
   if(S().avatar===id)return;
   const d=await act("/api/avatar",{avatar:id});
   if(d){
-    if(!d.state){S().avatar=id;renderAll();observeLazy(document);}
+    if(!d.state){S().avatar=id;renderAll();refreshOwnChatMessages();observeLazy(document);}
     if(!d.message)toast("Avatar mis à jour !","success");
   }
 }
@@ -7571,6 +7633,7 @@ async function liveRefresh(reason){
       if(ids.length)fetchCardsByIds(ids).catch(()=>{});
     }
     if(dSocial&&Array.isArray(dSocial.globalChat))setGlobalChatMessages(dSocial.globalChat,undefined,{});
+    if(dSocial)updateGuildChatLive();
     applyLiveRender(derivedChanged);
     if(derivedChanged)refreshDerivedAfterState();
     maybeShowNewYearGift();
