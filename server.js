@@ -195,6 +195,28 @@ async function insertOfferOnce(o) {
   return true;
 }
 
+/* ---------- Thème global du jeu (choix ADM) ----------
+   Persisté dans offers (kind='gamesettings', id déterministe) : aucune
+   migration Supabase. Défaut 'noel' tant que l'ADM n'a rien choisi. */
+const GAME_THEMES = ['noel', 'nouvelan', 'normal'];
+const GAME_THEME_LABELS = { noel: '🎄 Noël', nouvelan: '🎆 Nouvel An', normal: '✨ Normal' };
+function themeFromOffers(offers) {
+  const rec = (offers || []).find(o => o.kind === 'gamesettings' && o.to_user === 'global');
+  const t = rec && rec.payload && rec.payload.theme;
+  return GAME_THEMES.includes(t) ? t : 'noel';
+}
+async function getGameTheme() {
+  try { return themeFromOffers(await getOffers()); } catch { return 'noel'; }
+}
+async function setGameTheme(theme, by) {
+  return putOffer({
+    id: deterministicUuid('gamesettings:global'),
+    from_user: by || 'admin', to_user: 'global', kind: 'gamesettings', status: 'active',
+    payload: { theme, updatedAt: Date.now(), updatedBy: by || null },
+    created_at: new Date().toISOString()
+  });
+}
+
 const hash = (p, s) => crypto.scryptSync(String(p), s, 32).toString('hex');
 const SECRET = KEY || process.env.ADMIN_CODE || 'princyx-dev';
 const mkToken = u => Buffer.from(u).toString('base64url') + '.' + crypto.createHmac('sha256', SECRET).update(u).digest('base64url');
@@ -1426,6 +1448,7 @@ async function meta(p) {
     guildWar: guildWarSchedule(),
     guildWeekKey: parisWeekKey(),
     avatars: AVATARS, titles: titleView(s), title: titleSummary(s), pass: passView(s), holidayGift: holidayGiftView(s),
+    theme: themeFromOffers(offers),
     version: APP_VERSION, serverTime: Date.now(),
     team: s.team || [], guildTeam: (s.guildTeam || []).filter(pick => !bannedNames.has(pick.owner))
   };
@@ -1818,11 +1841,12 @@ const server = http.createServer(async (req, res) => {
         : fp.endsWith('.png') ? 'image/png'
         : /\.jpe?g$/i.test(fp) ? 'image/jpeg'
         : 'text/plain; charset=utf-8';
-      const cacheable = /^\/(noel\.webp|noel-(pc|mobile)\.css)$/.test(file);
+      const cacheable = /^\/(noel\.webp|nouvelan\.webp|noel-(pc|mobile)\.css)$/.test(file);
       res.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': cacheable ? 'public, max-age=31536000, immutable' : 'no-cache' });
       return fs.createReadStream(fp).pipe(res);
     }
     if (url.pathname === '/api/version') return send(res, 200, { version: APP_VERSION, serverTime: Date.now() });
+    if (url.pathname === '/api/theme') return send(res, 200, { theme: await getGameTheme(), serverTime: Date.now() });
     if (url.pathname === '/api/catalog') return send(res, 200, { sets: SETS });
     if (url.pathname === '/api/cards') {
       const q = (url.searchParams.get('q') || '').toLowerCase(), set = url.searchParams.get('set');
@@ -2779,6 +2803,15 @@ const server = http.createServer(async (req, res) => {
         msg.payload = { ...(msg.payload || {}), deleted: true, deletedBy: p.username, deletedAt: Date.now() };
         await putOffer(msg);
         return send(res, 200, { message: '🗑️ Message du chat global supprimé', ...(await globalChatPayload(p)) });
+      }
+      /* Thème global du jeu pour tous les joueurs : Noël / Nouvel An /
+         Normal, persisté serveur, visible dès le prochain rafraîchissement
+         (et tout de suite pour l'ADM via la réponse). */
+      if (b.action === 'setTheme' || b.action === 'theme') {
+        const theme = String(b.theme || '').trim().toLowerCase();
+        if (!GAME_THEMES.includes(theme)) return send(res, 400, { error: 'Thème inconnu : choisis Noël, Nouvel An ou Normal' });
+        await setGameTheme(theme, p.username);
+        return done({ theme, message: `🎨 Thème du jeu : ${GAME_THEME_LABELS[theme]} pour tous les joueurs !` });
       }
       /* Destinataire : vide (ou son propre pseudo) = moi-même, par défaut.
          Sinon, le don est appliqué à l'état sauvegardé de ce joueur. */
