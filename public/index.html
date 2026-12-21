@@ -2932,9 +2932,7 @@ body.view-mobile .topframe .hprofile[class*="deco-"] .hbadges .plusbadge{padding
 .topframe .hprofile[class*="deco-"]{margin-left:auto!important;margin-right:auto!important;align-self:center}
 .topframe .hprofile[class*="deco-"] .hmeta{justify-content:center;padding-top:30px;padding-bottom:18px}
 .topframe .hprofile[class*="deco-"] .hlevel{width:min(330px,72%)}
-/* Zoom x2.55 de la PDP déco supprimé à la source (Nyx 22/12) :
-   il rendait l'avatar énorme et recadré sur le modèle A. La PDP
-   déco reste entière, bornée au cercle par le bloc final ci-dessous. */
+.topframe .hprofile[class*="deco-"] .avatar-ring img{transform:scale(2.55)!important;object-position:50% 50%!important}
 @media(max-width:700px){.topframe .hprofile[class*="deco-"] .hmeta{padding-top:20px;padding-bottom:12px}.topframe .hprofile[class*="deco-"] .hlevel{width:min(240px,78%)}}
 
 /* Harmonisation déco (Nyx 21/12) : le carré sombre qui gênait la
@@ -3509,7 +3507,7 @@ function applyFrameBg(){
   else{delete root.dataset.framebg;root.style.removeProperty("--frame-bg-img");}
 }
 function profileDeco(){try{const v=localStorage.getItem('glyphonyxDecoMain');return ['a','b','c','d','none'].includes(v)?v:'c';}catch(e){return 'c';}}
-function applyProfileDeco(){const h=document.querySelector('.hprofile');if(!h)return;h.classList.remove('deco-a','deco-b','deco-c','deco-d');const d=profileDeco();if(d!=='none')h.classList.add('deco-'+d);}
+function applyProfileDeco(){const h=document.querySelector('.hprofile');if(!h)return;h.classList.remove('deco-a','deco-b','deco-c','deco-d');const d=profileDeco();if(d!=='none')h.classList.add('deco-'+d);const img=h.querySelector('.avatar-ring img');if(img&&me&&S().avatar)img.src='https://glyphonyx.vercel.app/avatar-'+S().avatar+'-hd-v1.webp';}
 function frameBgStyle(id){
   const def=frameBgDef(id);
   return def.img?('background-image:linear-gradient(90deg,rgba(8,12,38,.84),rgba(8,12,38,.45) 70%,rgba(8,12,38,.55)),url("'+def.img+'?v=20261221-2")'):"";
@@ -4283,6 +4281,7 @@ function renderHeader(){
   const g=String(M().grade||"Débutant");const ge=g.match(/^(\S+)\s+(.*)$/);
   const ha=$("hAvatar");
   if(ha)ha.outerHTML=myAvatarHTML("avatar-sm").replace('class="avatar-ring','id="hAvatar" class="avatar-ring');
+  applyProfileDeco();
   const GRADE_STEPS=[[0,"Débutant"],[500,"Collectionneur"],[2000,"Chasseur de rares"],[6000,"Expert TCG"],[15000,"Maître collectionneur"],[40000,"Légende Glyphonyx"]];
   const gScore=Math.max(0,Number(me.score)||0);
   let gIdx=0;GRADE_STEPS.forEach((st,i)=>{if(gScore>=st[0])gIdx=i;});
