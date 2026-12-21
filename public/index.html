@@ -709,6 +709,10 @@ footer{padding-bottom:34px}
 .chatmsg.me{flex-direction:row-reverse}
 .chatmsg.me .bubble{background:rgba(255,203,5,.2);border-color:rgba(255,203,5,.5);border-radius:15px 4px 15px 15px}
 .chatmsg .who{font-size:.78rem;font-weight:900;color:var(--yellow)}
+/* Admins du jeu (Nyx, Princeleonidas) : pseudo bleu partout */
+.admin-name,.namebtn.admin-name{color:#38b6ff!important;text-shadow:0 0 10px rgba(56,182,255,.45)}
+.namebtn.admin-name:hover{color:#7fd0ff!important}
+#hWho.admin-name{color:#38b6ff}
 .chatmsg .when{font-size:.72rem;color:var(--faint);font-weight:700}
 .chatbar{display:flex;gap:9px;margin-top:11px}
 .chatbar input{flex:1;min-width:0}
@@ -2304,6 +2308,21 @@ function avatarHTML(avatar,sizeCls,label){
     +'</span>';
 }
 function summaryName(p){return (p&&(p.displayName||p.username))||"?";}
+/* Admins du jeu : pseudo bleu. Le serveur envoie gameAdmin (basé sur le
+   nom de compte unique) ; repli local sur le username uniquement,
+   jamais sur le pseudo affiché modifiable. */
+const GAME_ADMIN_USERNAMES=new Set(["nyx","princeleonidas"]);
+function isGameAdmin(p){
+  if(!p)return false;
+  if(typeof p==="object"&&p.gameAdmin===true)return true;
+  const un=typeof p==="string"?p:p.username;
+  return !!un&&GAME_ADMIN_USERNAMES.has(String(un).trim().toLowerCase());
+}
+function adminNameHTML(p,name){
+  const shown=name!==undefined?name:summaryName(p);
+  return isGameAdmin(p)?'<span class="admin-name">'+esc(shown)+'</span>':esc(shown);
+}
+function myNameHTML(){return adminNameHTML({username:me&&me.username,gameAdmin:!!(M()&&M().gameAdmin)},displayName());}
 /* Titres : résumé {id,label,icon,adminOnly} venu du serveur, ou id du joueur courant */
 function titleList(){return (me&&M().titles)||[];}
 function myTitle(){
@@ -2325,7 +2344,7 @@ function passBadgeHTML(p){
 }
 function myPassBadgeHTML(){return passBadgeHTML(!!(me&&M().pass&&M().pass.premium));}
 function nameWithTitleHTML(p){
-  return esc(summaryName(p))+titleBadgeHTML(p)+passBadgeHTML(p);
+  return adminNameHTML(p)+titleBadgeHTML(p)+passBadgeHTML(p);
 }
 function parseTime(v){
   if(v===null||v===undefined||v==="")return 0;
@@ -2352,8 +2371,8 @@ function statusHTML(p){
 function playerNameBtn(p){
   const un=(p&&p.username)||"";
   const badge=(un===me.username?titleBadgeHTML(myTitle())+myPassBadgeHTML():titleBadgeHTML(p)+passBadgeHTML(p));
-  if(!un||un===me.username)return '<b>'+esc(summaryName(p))+'</b>'+badge+(un===me.username?" (toi)":"");
-  return '<button class="namebtn" data-act="player-profile" data-username="'+esc(un)+'">'+esc(summaryName(p))+'</button>'+badge;
+  if(!un||un===me.username)return '<b>'+adminNameHTML(p)+'</b>'+badge+(un===me.username?" (toi)":"");
+  return '<button class="namebtn'+(isGameAdmin(p)?" admin-name":"")+'" data-act="player-profile" data-username="'+esc(un)+'">'+esc(summaryName(p))+'</button>'+badge;
 }
 function playerRowHTML(p,actions,sub,clickable){
   const un=(p&&p.username)||"";
@@ -2819,7 +2838,7 @@ function renderMenu(keepPanel){
   panel.innerHTML=
     '<div class="menu-head"><button class="menu-me" data-act="player-profile" data-username="'+esc(me.username)+'" aria-label="Voir mon profil public">'
     +avatarHTML(S().avatar,"avatar-md",displayName())
-    +'<span class="grow"><span class="mn">'+esc(displayName())+'</span>'
+    +'<span class="grow"><span class="mn">'+myNameHTML()+'</span>'
     +((titleBadgeHTML(myTitle())||myPassBadgeHTML())?'<br>'+titleBadgeHTML(myTitle())+myPassBadgeHTML():'')
     +'<br><span class="small muted">@'+esc(me.username)+' · '+esc(M().grade||"Dresseur")+'</span>'
     +'<br><span class="small"><span class="yellow"><b>'+fmt(S().coins)+'</b> pièces</span>'
@@ -2844,6 +2863,7 @@ function closeMenu(){const o=$("menuOverlay");if(o)o.classList.add("hidden");}
 function renderHeader(){
   if(!me)return;
   $("hWho").textContent=displayName();
+  $("hWho").classList.toggle("admin-name",isGameAdmin({username:me.username,gameAdmin:!!(M()&&M().gameAdmin)}));
   if($("hBadges"))$("hBadges").innerHTML=titleBadgeHTML(myTitle())+myPassBadgeHTML();
   renderMailboxBtn();
   const hs=$("hStreak"),hsn=$("hStreakN");
@@ -4258,7 +4278,7 @@ function ownerBadgeHTML(o){
   const name=o.mine?"Toi":(o.ownerName||o.owner||"?");
   return '<span class="ownerbadge" title="Propriétaire : '+esc(name)+'">'
     +avatarHTML({avatar:o.avatar,displayName:o.ownerName||o.owner,username:o.owner},"avatar-xs",o.ownerName||o.owner)
-    +'<span class="ownername">'+esc(name)+'</span></span>';
+    +'<span class="ownername">'+adminNameHTML({username:o.owner},name)+'</span></span>';
 }
 function teamSelSorted(list){
   const mode=teamSel?teamSel.sort:"power";
@@ -4627,7 +4647,7 @@ function guildBannedHTML(g){
   const banned=Array.isArray(g.banned)?g.banned:[];
   let h='<h3>🚫 Bannis de la guilde ('+fmt(banned.length)+')</h3>';
   if(!banned.length)return h+'<p class="muted small">Personne n’est banni de cette guilde.</p>';
-  return h+banned.map(x=>'<div class="guildrow"><div class="grow"><b>'+esc(x.displayName||x.username)+'</b>'
+  return h+banned.map(x=>'<div class="guildrow"><div class="grow"><b>'+adminNameHTML(x,x.displayName||x.username)+'</b>'
     +(x.displayName&&x.displayName!==x.username?' <span class="faint small">@'+esc(x.username)+'</span>':"")
     +'<div class="small muted">Banni'+(x.by?" par "+esc(x.by):"")
     +(x.at?" · "+esc(new Date(x.at).toLocaleDateString("fr-FR")):"")
@@ -4694,7 +4714,7 @@ function renderGuildProfile(g){
     +'<div class="small muted">Motif '+esc(m.icon||"")+" "+esc(m.label||"")
     +(g.rank?' · #'+fmt(g.rank)+' au classement de guerre':"")
     +' · '+esc(g.joinModeIcon||"")+" "+esc(g.joinModeLabel||"")+'</div>'
-    +'<div class="small muted">Chef : '+esc(g.leaderName||g.leader||"?")
+    +'<div class="small muted">Chef : '+adminNameHTML({username:g.leader,gameAdmin:g.leaderGameAdmin===true},g.leaderName||g.leader||"?")
     +' · '+fmt(g.members||0)+' membre'+((g.members||0)>1?"s":"")
     +(g.membersOnline?' · '+fmt(g.membersOnline)+' en ligne':"")+'</div></div>'
     +'<div class="btnrow" style="margin:0">'+guildJoinBtnHTML(g)+'</div></div>'
@@ -4805,10 +4825,10 @@ function battleHTML(){
     +'<h2 style="text-align:center;margin-right:0">'+(win?"🏆 Victoire !":"💥 Défaite")+'</h2>'
     +'<div class="vshead">'
     +'<div class="side">'+avatarHTML(S().avatar,"avatar-md",displayName())
-    +'<div><b>'+esc(displayName())+'</b></div><div class="small muted">Ton équipe</div></div>'
+    +'<div><b>'+myNameHTML()+'</b></div><div class="small muted">Ton équipe</div></div>'
     +'<div class="vs">VS</div>'
     +'<div class="side">'+avatarHTML(opp,"avatar-md")
-    +'<div>'+(opp.username?playerNameBtn(opp):"<b>"+esc(summaryName(opp))+"</b>")+'</div>'
+    +'<div>'+(opp.username?playerNameBtn(opp):"<b>"+adminNameHTML(opp)+"</b>")+'</div>'
     +'<div class="small muted">'+(b.mode==="bot"?"Bot d’entraînement"
         :opp.botSubstitute?"Hors ligne : un bot a joué à sa place, avec son équipe"
         :"Joueur en ligne")+'</div></div></div>';
@@ -4829,7 +4849,7 @@ function battleHTML(){
 async function pvpFight(mode,opponent,summary){
   if(mode==="online"&&summary&&summary.online===false){
     const ok=await confirmModal("Joueur hors ligne",
-      "<b>"+esc(summaryName(summary))+"</b> est hors ligne. Un <b>bot jouera à sa place</b>, "
+      "<b>"+adminNameHTML(summary)+"</b> est hors ligne. Un <b>bot jouera à sa place</b>, "
       +"mais avec <b>son équipe</b> de cartes. Tu veux quand même combattre ?",
       "Combattre quand même");
     if(!ok)return;
@@ -5014,14 +5034,14 @@ function guildChatHTML(){
     const isMe=fromUser===me.username;
     const name=payload.displayName||msg.displayName||fromUser||"?";
     const summary={username:fromUser,displayName:name,
-      avatar:payload.avatar||msg.avatar,title:payload.title||msg.title||null};
+      avatar:payload.avatar||msg.avatar,title:payload.title||msg.title||null,gameAdmin:msg.gameAdmin===true};
     const when=parseTime(msg.created_at)
       ?new Date(parseTime(msg.created_at)).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})
       :"";
     return '<div class="chatmsg'+(isMe?" me":"")+'"'+(msg.pending?' style="opacity:.65"':"")+'>'
       +avatarHTML(summary,"avatar-xs")
       +'<div class="bubble"><div class="who">'
-      +(isMe?esc(name)+titleBadgeHTML(myTitle()):playerNameBtn(summary))
+      +(isMe?adminNameHTML(summary,name)+titleBadgeHTML(myTitle()):playerNameBtn(summary))
       +(when?' <span class="when">'+esc(when)+'</span>':"")
       +'</div>'+esc(payload.text||msg.text||msg.message||"")+'</div></div>';
   }).join("");
@@ -5085,7 +5105,7 @@ function guildsTabHTML(){
       +'<div class="small muted">⚔️ '+fmt(g.weeklyWarPoints||0)+' pts de guerre cette semaine · '
       +fmt(g.warPoints||0)+' au total · 🏆 '+fmt(g.victories||0)+' victoires · 🏅 '+fmt(g.honors||0)+' honneurs</div>'
       +'<div class="small muted">'+fmt(g.members||0)+' membre'+((g.members||0)>1?"s":"")
-      +(g.leaderName||g.leader?" · chef : "+esc(g.leaderName||g.leader):"")+'</div></div>'
+      +(g.leaderName||g.leader?" · chef : "+adminNameHTML({username:g.leader,gameAdmin:g.leaderGameAdmin===true},g.leaderName||g.leader):"")+'</div></div>'
       +guildJoinBtnHTML(g)
       +'</div>').join("");
   }else h+='<p class="muted">Aucune guilde pour le moment. Crée la première !</p><h3>⚔️ Classement des guildes</h3>'+guildBoardHTML();
@@ -5110,7 +5130,7 @@ function guildBoardHTML(){
     const meta="🏆 "+fmt(g.victories||0)+" victoires · 🏅 "+fmt(g.honors||0)+" honneurs · "
       +fmt(g.members||0)+" membre"+((g.members||0)>1?"s":"")
       +(g.membersOnline?" · "+fmt(g.membersOnline)+" en ligne":"")
-      +(g.leaderName||g.leader?" · chef : "+esc(g.leaderName||g.leader):"");
+      +(g.leaderName||g.leader?" · chef : "+adminNameHTML({username:g.leader,gameAdmin:g.leaderGameAdmin===true},g.leaderName||g.leader):"");
     return '<div class="guildlb-row'+(mine?' me':"")+'" data-act="guild-open" data-name="'+esc(g.name)+'" '
     +'role="button" tabindex="0" title="Voir le profil de la guilde">'
     +'<span class="guildlb-rank">'+(medals[i]||(i+1))+'</span>'
@@ -5291,7 +5311,7 @@ function globalChatMsgHTML(msg){
   const fromUser=msg.from_user||"";
   const isMe=me&&fromUser===me.username;
   const name=msg.displayName||fromUser||"?";
-  const summary={username:fromUser,displayName:name,avatar:msg.avatar,title:msg.title||null};
+  const summary={username:fromUser,displayName:name,avatar:msg.avatar,title:msg.title||null,gameAdmin:msg.gameAdmin===true};
   const when=parseTime(msg.created_at)
     ?new Date(parseTime(msg.created_at)).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})
     :"";
@@ -5301,7 +5321,7 @@ function globalChatMsgHTML(msg){
   return '<div class="chatmsg'+(isMe?" me":"")+'">'
     +avatarHTML(summary,"avatar-xs")
     +'<div class="bubble"><div class="who">'
-    +(isMe?esc(name)+titleBadgeHTML(myTitle()):playerNameBtn(summary))
+    +(isMe?adminNameHTML(summary,name)+titleBadgeHTML(myTitle()):playerNameBtn(summary))
     +(msg.pending?' <span class="when">envoi…</span>':when?' <span class="when">'+esc(when)+'</span>':"")+guild
     +'</div>'+esc(msg.text||msg.message||"")+del+'</div></div>';
 }
@@ -5428,7 +5448,7 @@ async function sendGlobalChat(){
      confirme juste après (anti-spam et modération inchangés). */
   const temp={id:"temp-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),pending:true,
     from_user:me.username,text:message,message,
-    displayName:displayName(),avatar:S().avatar,title:myTitle(),
+    displayName:displayName(),avatar:S().avatar,title:myTitle(),gameAdmin:!!(M()&&M().gameAdmin),
     guild:S().guild||null,created_at:new Date().toISOString()};
   globalChat.pending.push(temp);
   globalChat.messages=globalChat.messages.concat([temp]).slice(-GLOBAL_CHAT_VISIBLE_MAX);
@@ -5955,7 +5975,7 @@ function renderPublicProfile(pl){
   let h='<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">'
     +avatarHTML(pl,"avatar-lg")
     +'<div style="flex:1;min-width:0">'
-    +'<div style="font-size:1.5rem;font-weight:900;overflow-wrap:anywhere">'+esc(summaryName(pl))+titleBadgeHTML(pl)+passBadgeHTML(pl)+'</div>'
+    +'<div style="font-size:1.5rem;font-weight:900;overflow-wrap:anywhere">'+adminNameHTML(pl)+titleBadgeHTML(pl)+passBadgeHTML(pl)+'</div>'
     +'<div class="muted">@'+esc(pl.username||"")+(pl.grade?' · 🏅 '+esc(pl.grade):"")
     +(guild?' · <button class="namebtn" data-act="guild-open" data-name="'+esc(guild)+'">'
         +esc((pl.guildMotif&&pl.guildMotif.icon)||"🛡️")+" "+esc(guild)+'</button>'
@@ -6051,7 +6071,7 @@ function renderProfile(){
   let h='<div class="panel"><div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">'
     +avatarHTML(s.avatar,"avatar-lg",displayName())
     +'<div style="flex:1;min-width:0">'
-    +'<div style="font-size:1.5rem;font-weight:900;overflow-wrap:anywhere">'+esc(displayName())+titleBadgeHTML(myTitle())+myPassBadgeHTML()+'</div>'
+    +'<div style="font-size:1.5rem;font-weight:900;overflow-wrap:anywhere">'+myNameHTML()+titleBadgeHTML(myTitle())+myPassBadgeHTML()+'</div>'
     +'<div class="muted">@'+esc(me.username)+' · 🏅 '+esc(m.grade||"Dresseur")
     +(s.guild?' · <button class="namebtn" data-act="guild-open" data-name="'+esc(s.guild)+'">'
         +esc(guildMotifOf(myGuildInfo()||{}).icon||"🛡️")+" "+esc(s.guild)+'</button>'
@@ -6167,7 +6187,7 @@ function admPlayersHTML(){
   return '<div class="admplayers">'+list.slice(0,12).map(pl=>
     '<button type="button" class="admplayer'+(adm.target===pl.username?" on":"")+'" data-act="adm-target-pick" data-name="'+esc(pl.username)+'">'
     +avatarHTML(pl,"avatar-xs",pl.displayName||pl.username)
-    +'<span class="who">'+esc(pl.displayName||pl.username)
+    +'<span class="who">'+adminNameHTML(pl,pl.displayName||pl.username)
     +(pl.displayName&&pl.displayName!==pl.username?' <span class="sub">@'+esc(pl.username)+'</span>':"")
     +(pl.online?' <span class="sub">🟢</span>':"")+'</span></button>').join("")+'</div>';
 }
@@ -6200,7 +6220,7 @@ function admBannedHTML(){
   const list=adm.bannedPlayers;
   if(list===null)return '<p class="muted small">⏳ Chargement des bannis du jeu…</p>';
   if(!list.length)return '<p class="muted small">Aucun joueur banni du jeu.</p>';
-  return list.map(x=>'<div class="guildrow"><div class="grow"><b>'+esc(x.displayName||x.username)+'</b>'
+  return list.map(x=>'<div class="guildrow"><div class="grow"><b>'+adminNameHTML(x,x.displayName||x.username)+'</b>'
     +(x.displayName&&x.displayName!==x.username?' <span class="faint small">@'+esc(x.username)+'</span>':"")
     +'<div class="small muted">🚫 Banni '+esc(admBanUntilLabel(x))
     +(x.reason?" · Raison : "+esc(x.reason):"")
