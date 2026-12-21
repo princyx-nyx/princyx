@@ -1247,7 +1247,7 @@ function normalizeWarHistory(v) {
       opponentMotif: x.opponentMotif && typeof x.opponentMotif === 'object' ? x.opponentMotif : null,
       bot: x.bot === true,
       result: ['win', 'loss', 'draw', 'skipped'].includes(x.result) ? x.result : 'skipped',
-      points: Number.isFinite(+x.points) ? Math.max(0, Math.floor(+x.points)) : 0,
+      points: Number.isFinite(+x.points) ? Math.trunc(+x.points) : 0,
       reason: typeof x.reason === 'string' ? x.reason : null,
       myTeam: Array.isArray(x.myTeam) ? x.myTeam.filter(n => typeof n === 'string').slice(0, 3) : [],
       oppTeam: Array.isArray(x.oppTeam) ? x.oppTeam.filter(n => typeof n === 'string').slice(0, 3) : []
@@ -1313,12 +1313,15 @@ function normalizeGuildPayload(raw, name, members) {
   if (!leader) { const marked = members.find(x => x.state.guildLeader === x.username); leader = marked ? marked.username : (usernames[0] || null); }
   const byName = new Map(members.map(x => [x.username, x]));
   const num = v => Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0;
+  /* Points de guerre signés : une défaite vaut -3, le total et le
+     compteur de la semaine peuvent passer en négatif. */
+  const signed = v => Number.isFinite(+v) ? Math.trunc(+v) : 0;
   return {
     name, leader,
     deputies: [...new Set((Array.isArray(pl.deputies) ? pl.deputies : []).filter(u => usernames.includes(u) && u !== leader))],
     motif: guildMotifById(pl.motif).id,
     joinMode: guildJoinModeById(pl.joinMode).id,
-    warPoints: num(pl.warPoints), weeklyWarPoints: num(pl.weeklyWarPoints),
+    warPoints: signed(pl.warPoints), weeklyWarPoints: signed(pl.weeklyWarPoints),
     weekKey: /^\d{4}-\d{2}-\d{2}$/.test(pl.weekKey || '') ? pl.weekKey : parisWeekKey(),
     victories: num(pl.victories), honors: num(pl.honors),
     honorWeeks: [...new Set((Array.isArray(pl.honorWeeks) ? pl.honorWeeks : []).filter(w => typeof w === 'string'))].slice(-104),
@@ -1422,7 +1425,8 @@ function syncGuilds(players) {
        appel après celui-ci. Appariement par points de guerre proches
        (semaine puis total), guilde impaire ou seule contre un bot.
        Vainqueur +3 points de guerre et +1 victoire totale, perdant
-       +1, égalité +1 chacun. Sans équipe GDG complète (3 cartes) :
+       -3 (semaine et total, négatif possible), égalité +1 chacun.
+       Sans équipe GDG complète (3 cartes) :
        pas de guerre. Anti-double : lastWarSlot par guilde + verrou
        insertOfferOnce sur le créneau + sérialisation du processus. */
     const warSlot = guildWarSlot();
@@ -1463,14 +1467,14 @@ function syncGuilds(players) {
             const botCards = botTeam(aCards);
             const battle = simulateBattle(aCards, botCards, a.to_user, 'Guilde sauvage', { allowDraw: true });
             const result = battle.draw ? 'draw' : battle.win ? 'win' : 'loss';
-            applyWar(a, 'Guilde sauvage', null, true, result, result === 'win' ? 3 : 1, aCards, botCards);
+            applyWar(a, 'Guilde sauvage', null, true, result, result === 'win' ? 3 : result === 'loss' ? -3 : 1, aCards, botCards);
           } else {
             const bCards = teamCards(b).slice(0, 3);
             const battle = simulateBattle(aCards, bCards, a.to_user, b.to_user, { allowDraw: true });
             const aResult = battle.draw ? 'draw' : battle.win ? 'win' : 'loss';
             const bResult = battle.draw ? 'draw' : battle.win ? 'loss' : 'win';
-            applyWar(a, b.to_user, guildMotifById(b.payload.motif), false, aResult, aResult === 'win' ? 3 : 1, aCards, bCards);
-            applyWar(b, a.to_user, guildMotifById(a.payload.motif), false, bResult, bResult === 'win' ? 3 : 1, bCards, aCards);
+            applyWar(a, b.to_user, guildMotifById(b.payload.motif), false, aResult, aResult === 'win' ? 3 : aResult === 'loss' ? -3 : 1, aCards, bCards);
+            applyWar(b, a.to_user, guildMotifById(a.payload.motif), false, bResult, bResult === 'win' ? 3 : bResult === 'loss' ? -3 : 1, bCards, aCards);
           }
         }
         for (const r of due) {
