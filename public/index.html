@@ -2932,7 +2932,7 @@ body.view-mobile .topframe .hprofile[class*="deco-"] .hbadges .plusbadge{padding
 .topframe .hprofile[class*="deco-"]{margin-left:auto!important;margin-right:auto!important;align-self:center}
 .topframe .hprofile[class*="deco-"] .hmeta{justify-content:center;padding-top:30px;padding-bottom:18px}
 .topframe .hprofile[class*="deco-"] .hlevel{width:min(330px,72%)}
-.topframe .hprofile[class*="deco-"] .avatar-ring img{transform:scale(2.55)!important;object-position:50% 50%!important}
+/* zoom avatar retiré : PDP entière dans le cercle */
 @media(max-width:700px){.topframe .hprofile[class*="deco-"] .hmeta{padding-top:20px;padding-bottom:12px}.topframe .hprofile[class*="deco-"] .hlevel{width:min(240px,78%)}}
 
 /* Harmonisation déco (Nyx 21/12) : le carré sombre qui gênait la
@@ -3039,6 +3039,43 @@ body.view-mobile .topframe .hprofile[class*="deco-"] .avatar-ring{width:var(--pd
 }
 body.view-mobile .topframe .hprofile[class*="deco-"] .avatar-ring{
   width:var(--pdp-d)!important;height:auto!important;min-width:0!important}
+/* Rendu final déco (Nyx 22/12) : pseudo, grade, barre et badges
+   vivent dans une zone absolue qui commence APRÈS le cercle PDP de
+   chaque modèle — aucune superposition possible, mobile comme PC.
+   La grille héritée (62px + 1fr) est neutralisée pour les décos. */
+.topframe .hprofile[class*="deco-"]{display:block!important;padding:0!important}
+.topframe .hprofile[class*="deco-"] .hmeta{position:absolute!important;
+  top:0!important;bottom:0!important;height:auto!important;min-height:0!important;
+  margin:0!important;box-sizing:border-box;display:flex!important;
+  flex-direction:column;justify-content:center;align-items:stretch;
+  gap:4px;padding:4px 8px;overflow:hidden!important;z-index:4!important}
+.topframe .hprofile.deco-a .hmeta{left:29%!important;right:20%!important}
+.topframe .hprofile.deco-b .hmeta{left:25%!important;right:21%!important}
+.topframe .hprofile.deco-c .hmeta{left:25%!important;right:22%!important}
+.topframe .hprofile.deco-d .hmeta{left:32.5%!important;right:8%!important}
+.topframe .hprofile[class*="deco-"] .hrow{position:static!important;
+  display:flex;flex-direction:column;align-items:flex-start;gap:2px;
+  min-width:0;max-width:100%;overflow:hidden}
+.topframe .hprofile[class*="deco-"] .hname,
+.topframe .hprofile[class*="deco-"] .hg{position:static!important;
+  max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topframe .hprofile[class*="deco-"] .hlevel{position:relative!important;
+  left:auto!important;right:auto!important;bottom:auto!important;
+  width:100%!important;max-width:100%;flex:none}
+.topframe .hprofile[class*="deco-"] .hbadges{position:static!important;
+  transform:none!important;max-width:100%;overflow:hidden}
+@media(max-width:700px){
+ .topframe .hprofile[class*="deco-"] .hmeta{gap:3px;padding:2px 5px}
+ .topframe .hprofile.deco-a .hmeta{left:28.5%!important;right:17%!important}
+ .topframe .hprofile.deco-b .hmeta{left:24.5%!important;right:18%!important}
+ .topframe .hprofile.deco-c .hmeta{left:24.5%!important;right:19%!important}
+ .topframe .hprofile.deco-d .hmeta{left:31.5%!important;right:6%!important}
+}
+body.view-mobile .topframe .hprofile[class*="deco-"] .hmeta{gap:3px;padding:2px 5px}
+body.view-mobile .topframe .hprofile.deco-a .hmeta{left:28.5%!important;right:17%!important}
+body.view-mobile .topframe .hprofile.deco-b .hmeta{left:24.5%!important;right:18%!important}
+body.view-mobile .topframe .hprofile.deco-c .hmeta{left:24.5%!important;right:19%!important}
+body.view-mobile .topframe .hprofile.deco-d .hmeta{left:31.5%!important;right:6%!important}
 </style>
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
