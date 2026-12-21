@@ -198,8 +198,8 @@ async function insertOfferOnce(o) {
 /* ---------- Thème global du jeu (choix ADM) ----------
    Persisté dans offers (kind='gamesettings', id déterministe) : aucune
    migration Supabase. Défaut 'noel' tant que l'ADM n'a rien choisi. */
-const GAME_THEMES = ['noel', 'nouvelan', 'normal'];
-const GAME_THEME_LABELS = { noel: '🎄 Noël', nouvelan: '🎆 Nouvel An', normal: '✨ Normal' };
+const GAME_THEMES = ['noel', 'nouvelan', 'saintvalentin', 'paques', 'printemps', 'ete', 'rentree', 'halloween', 'blackfriday', 'normal'];
+const GAME_THEME_LABELS = { noel: '🎄 Noël', nouvelan: '🎆 Nouvel An', saintvalentin: '💘 Saint-Valentin', paques: '🐣 Pâques', printemps: '🌸 Printemps', ete: '🏖️ Été / Plage', rentree: '🎒 Rentrée', halloween: '🎃 Halloween', blackfriday: '🏷️ Black Friday', normal: '✨ Normal' };
 function gameSettingsFromOffers(offers) {
   const rec = (offers || []).find(o => o.kind === 'gamesettings' && o.to_user === 'global');
   return (rec && rec.payload && typeof rec.payload === 'object') ? rec.payload : {};
@@ -2902,7 +2902,7 @@ const server = http.createServer(async (req, res) => {
          (et tout de suite pour l'ADM via la réponse). */
       if (b.action === 'setTheme' || b.action === 'theme') {
         const theme = String(b.theme || '').trim().toLowerCase();
-        if (!GAME_THEMES.includes(theme)) return send(res, 400, { error: 'Thème inconnu : choisis Noël, Nouvel An ou Normal' });
+        if (!GAME_THEMES.includes(theme)) return send(res, 400, { error: 'Thème inconnu : choisis un thème dans la liste ADM' });
         await setGameTheme(theme, p.username);
         return done({ theme, message: `🎨 Thème du jeu : ${GAME_THEME_LABELS[theme]} pour tous les joueurs !` });
       }
