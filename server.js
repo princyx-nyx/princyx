@@ -194,6 +194,23 @@ async function insertOfferOnce(o) {
   if (!r.ok) throw new Error('Supabase ' + r.status + ' ' + t.slice(0, 200));
   return true;
 }
+/* Supprime un verrou créé par la requête en cours (rollback d'un
+   « Tout récupérer » abandonné parce qu'un élément était déjà en cours
+   de réclamation ailleurs) : sans cela, les verrous déjà pris
+   bloqueraient définitivement des récompenses jamais accordées. */
+async function deleteOffer(id) {
+  if (!SB) {
+    const i = local.offers.findIndex(x => x.id === id);
+    if (i >= 0) { local.offers.splice(i, 1); saveLocal(); }
+    return;
+  }
+  const r = await fetch(`${SB}/rest/v1/offers?id=eq.${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', Prefer: 'return=representation' }
+  });
+  const t = await r.text();
+  if (!r.ok) throw new Error('Supabase ' + r.status + ' ' + t.slice(0, 200));
+}
 
 /* ---------- Thème global du jeu (choix ADM) ----------
    Persisté dans offers (kind='gamesettings', id déterministe) : aucune
@@ -758,6 +775,35 @@ function grantPassReward(p, level, track, events) {
     if (!s.unlockedTitles.includes(r.titleId)) s.unlockedTitles.push(r.titleId);
   }
   return passRewardLabel(r);
+}
+/* Verrou anti-double d'un élément du pass (quête ou récompense) :
+   un seul insert gagne, même en double clic, sur deux appareils, ou
+   entre « Tout récupérer » et une réclamation individuelle simultanée.
+   Renvoie l'id du verrou si on l'a pris, null s'il existait déjà. */
+async function lockPassClaim(p, season, key) {
+  const id = deterministicUuid(`pass-claim:${season.id}:${p.username}:${key}`);
+  const locked = await insertOfferOnce({
+    id, from_user: p.username, to_user: p.username, kind: 'passclaim',
+    payload: { seasonId: season.id, key }, status: 'claimed',
+    created_at: new Date().toISOString()
+  });
+  return locked ? id : null;
+}
+function passClaimAllMessage(summary) {
+  const bits = [];
+  if (summary.questsClaimed)
+    bits.push(`${summary.questsClaimed} quête${summary.questsClaimed > 1 ? 's' : ''} (+${summary.questPoints.toLocaleString('fr')} points)`);
+  if (summary.rewardsClaimed)
+    bits.push(`${summary.rewardsClaimed} récompense${summary.rewardsClaimed > 1 ? 's' : ''}`);
+  const gains = [];
+  if (summary.coins) gains.push(`+${summary.coins.toLocaleString('fr')} pièces`);
+  if (summary.packCount) gains.push(`+${summary.packCount} booster${summary.packCount > 1 ? 's' : ''}`);
+  for (const c of summary.cards) gains.push(`🃏 ${c.name}`);
+  for (const t of summary.titles) gains.push(`🏷️ Titre ${t.icon} ${t.label}`);
+  let msg = `🎁 Tout récupéré : ${bits.join(' et ')}`;
+  if (gains.length) msg += ` · ${gains.join(' · ')}`;
+  if (summary.levelAfter > summary.levelBefore) msg += ` — niveau ${summary.levelAfter} atteint ! 🔥`;
+  return msg;
 }
 
 /* ---------- Boîte notifications / cadeaux ADM ----------
@@ -2918,6 +2964,85 @@ const server = http.createServer(async (req, res) => {
       s.coins -= PASS_PRICE; pass.premium = true;
       return done({ message: '🔥 Pass premium activé ! Toutes les récompenses premium déjà atteintes sont réclamables.' });
     }
+    if (url.pathname === '/api/pass/claim-all') {
+      /* Tout récupérer : d'abord les quêtes terminées (leurs points
+         peuvent débloquer de nouveaux niveaux), puis toutes les
+         récompenses atteintes et pas encore réclamées, gratuites et
+         premium si le pass premium est actif. Chaque élément est
+         verrouillé avant d'être accordé : si un seul est déjà en cours
+         de réclamation ailleurs, on annule tout (rollback des verrous
+         pris) plutôt que d'écraser l'état de l'autre requête. */
+      const { season, pass } = ensurePass(s);
+      const quests = passAvailableQuests(season).filter(q =>
+        !pass.claimedQuests.includes(q.id) && (pass.questProgress[q.id] || 0) >= q.target);
+      const pointsAfterQuests = pass.points + quests.length * PASS_QUEST_POINTS;
+      const rewards = [];
+      for (let level = 1; level <= PASS_LEVELS; level++) {
+        if (pointsAfterQuests < level * PASS_POINTS_PER_LEVEL) break;
+        for (const track of ['free', 'premium']) {
+          if (track === 'premium' && !pass.premium) continue;
+          const claimedList = track === 'free' ? pass.claimedFree : pass.claimedPremium;
+          if (claimedList.includes(level)) continue;
+          const r = passReward(level, track, season);
+          if (r) rewards.push({ level, track, reward: r });
+        }
+      }
+      if (!quests.length && !rewards.length)
+        return send(res, 409, { error: 'Rien à récupérer dans le pass pour le moment 🎁' });
+      const locks = [];
+      try {
+        for (const q of quests) {
+          const id = await lockPassClaim(p, season, 'quest:' + q.id);
+          if (!id) throw Object.assign(new Error('conflit'), { passClaimConflict: true });
+          locks.push(id);
+        }
+        for (const { level, track } of rewards) {
+          const id = await lockPassClaim(p, season, `reward:${track}:${level}`);
+          if (!id) throw Object.assign(new Error('conflit'), { passClaimConflict: true });
+          locks.push(id);
+        }
+      } catch (e) {
+        for (const id of locks) { try { await deleteOffer(id); } catch {} }
+        if (e.passClaimConflict)
+          return send(res, 409, { error: 'Récupération déjà en cours ou déjà faite, actualise le pass 🎁' });
+        throw e;
+      }
+      const summary = {
+        questsClaimed: 0, questPoints: 0, rewardsClaimed: 0,
+        coins: 0, packCount: 0, packs: [], cards: [], titles: [],
+        rewardLevels: [], pointsBefore: pass.points, pointsAfter: pass.points,
+        levelBefore: passLevel(pass.points), levelAfter: passLevel(pass.points)
+      };
+      const packMap = new Map();
+      for (const q of quests) {
+        pass.claimedQuests.push(q.id);
+        pass.points += PASS_QUEST_POINTS;
+        summary.questsClaimed++; summary.questPoints += PASS_QUEST_POINTS;
+      }
+      for (const { level, track, reward: r } of rewards) {
+        (track === 'free' ? pass.claimedFree : pass.claimedPremium).push(level);
+        summary.rewardsClaimed++;
+        summary.rewardLevels.push({ level, track });
+        summary.coins += r.coins || 0;
+        for (const pk of r.packs || []) {
+          summary.packCount += pk.qty;
+          packMap.set(pk.setId, (packMap.get(pk.setId) || 0) + pk.qty);
+        }
+        if (r.cardId && byId.has(r.cardId)) summary.cards.push(publicCard(byId.get(r.cardId)));
+        if (r.titleId) {
+          const t = titleById(r.titleId);
+          summary.titles.push(t ? { id: t.id, label: t.label, icon: t.icon } : { id: r.titleId, label: r.titleId, icon: '🏷️' });
+        }
+        grantPassReward(p, level, track, events);
+      }
+      summary.packs = [...packMap.entries()].map(([setId, qty]) => ({
+        setId, qty, setName: SETS.find(x => x.id === setId)?.name || setId
+      }));
+      summary.pointsAfter = pass.points;
+      summary.levelAfter = passLevel(pass.points);
+      checkAchievements(p, events);
+      return done({ message: passClaimAllMessage(summary), passClaimSummary: summary });
+    }
     if (url.pathname === '/api/pass/claim-quest') {
       const { season, pass } = ensurePass(s);
       const q = passAvailableQuests(season).find(x => x.id === String(b.questId || ''));
@@ -2925,6 +3050,8 @@ const server = http.createServer(async (req, res) => {
       if (pass.claimedQuests.includes(q.id)) return send(res, 409, { error: 'Points déjà réclamés pour cette quête' });
       if ((pass.questProgress[q.id] || 0) < q.target)
         return send(res, 400, { error: `Quête pas terminée : ${pass.questProgress[q.id] || 0} / ${q.target}` });
+      if (!await lockPassClaim(p, season, 'quest:' + q.id))
+        return send(res, 409, { error: 'Points déjà réclamés ou en cours de réclamation pour cette quête' });
       pass.claimedQuests.push(q.id);
       const before = passLevel(pass.points);
       pass.points += PASS_QUEST_POINTS;
@@ -2932,7 +3059,7 @@ const server = http.createServer(async (req, res) => {
       return done({ message: `🔥 +${PASS_QUEST_POINTS} points de pass (${pass.points} au total)${after > before ? ` — niveau ${after} atteint !` : ''}` });
     }
     if (url.pathname === '/api/pass/claim') {
-      const { pass } = ensurePass(s);
+      const { season, pass } = ensurePass(s);
       const level = Math.floor(+b.level || 0);
       const track = b.track === 'premium' ? 'premium' : b.track === 'free' ? 'free' : null;
       if (!track) return send(res, 400, { error: 'Voie inconnue (free ou premium)' });
@@ -2946,6 +3073,8 @@ const server = http.createServer(async (req, res) => {
       if (claimedList.includes(level)) return send(res, 409, { error: 'Récompense déjà réclamée' });
       if (track === 'free' && level % 2 !== 0)
         return send(res, 400, { error: 'Pas de récompense gratuite à ce niveau : la voie gratuite donne une récompense tous les deux niveaux (niveaux pairs)' });
+      if (!await lockPassClaim(p, season, `reward:${track}:${level}`))
+        return send(res, 409, { error: 'Récompense déjà réclamée ou en cours de réclamation' });
       claimedList.push(level);
       const label = grantPassReward(p, level, track, events);
       checkAchievements(p, events);
