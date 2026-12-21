@@ -725,9 +725,16 @@ footer{padding-bottom:34px}
 .chatmsg.me{flex-direction:row-reverse}
 .chatmsg.me .bubble{background:rgba(255,203,5,.2);border-color:rgba(255,203,5,.5);border-radius:15px 4px 15px 15px}
 .chatmsg .who{font-size:.78rem;font-weight:900;color:#fff}
-/* Admins du jeu (Nyx, Princeleonidas) : pseudo bleu partout */
-.admin-name,.namebtn.admin-name{color:#38b6ff!important;text-shadow:0 0 10px rgba(56,182,255,.45)}
-.namebtn.admin-name:hover{color:#7fd0ff!important}
+/* Admins du jeu (Nyx, Princeleonidas, Test123) : pseudo bleu animé partout.
+   Bleu uniquement, même avec Glyphonyx+ (pas de dégradé doré-bleu).
+   inline-block + aucun filter/text-shadow : sinon le texte en dégradé
+   (background-clip:text) ressort noir et figé sur mobile. */
+.admin-name,.namebtn.admin-name{display:inline-block;max-width:100%;overflow-wrap:anywhere;
+  font-weight:900;color:#38b6ff!important;text-shadow:none;filter:none;
+  background:linear-gradient(100deg,#1e8fe8 0%,#38b6ff 28%,#c9ecff 50%,#38b6ff 72%,#1e8fe8 100%);
+  background-size:220% 100%;-webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;animation:plusShine 6s cubic-bezier(.45,0,.55,1) infinite alternate}
+.namebtn.admin-name:hover{background-image:linear-gradient(100deg,#38b6ff 0%,#7fd0ff 28%,#e3f5ff 50%,#7fd0ff 72%,#38b6ff 100%)}
 #hWho.admin-name{color:#38b6ff}
 .chatmsg .when{font-size:.72rem;color:var(--faint);font-weight:700}
 .chatbar{display:flex;gap:9px;margin-top:11px}
@@ -945,7 +952,7 @@ footer{padding-bottom:34px}
 .plusperk h3{margin:0 0 6px}.plusperk p{margin:0;color:var(--muted);line-height:1.5}
 .pluspreview{font-weight:900;color:#ffe27a;text-shadow:0 0 12px rgba(255,203,5,.65)}
 /* Glyphonyx+ actif (test) : pseudo jaune brillant animé, cadre doré.
-   Admin + Glyphonyx+ : dégradé bleu admin -> doré animé, partout, chat compris.
+   Admin + Glyphonyx+ : bleu animé uniquement (règle admin ci-dessus), partout, chat compris.
    inline-block + aucun filter/text-shadow : sinon le texte en dégradé
    (background-clip:text) ressort noir et figé sur mobile. */
 .plus-name,.namebtn.plus-name{display:inline-block;max-width:100%;overflow-wrap:anywhere;
@@ -953,8 +960,8 @@ footer{padding-bottom:34px}
   background:linear-gradient(100deg,#f5a400 0%,#ffd83d 28%,#fff6c9 50%,#ffd83d 72%,#f5a400 100%);
   background-size:220% 100%;-webkit-background-clip:text;background-clip:text;
   -webkit-text-fill-color:transparent;animation:plusShine 6s cubic-bezier(.45,0,.55,1) infinite alternate}
-.admin-name.plus-name,.namebtn.admin-name.plus-name{
-  background:linear-gradient(100deg,#2499e8 0%,#7fd0ff 30%,#c9ecff 45%,#ffe27a 68%,#f5a400 100%);
+.admin-name.plus-name,.namebtn.admin-name.plus-name{color:#38b6ff!important;
+  background:linear-gradient(100deg,#1e8fe8 0%,#38b6ff 28%,#c9ecff 50%,#38b6ff 72%,#1e8fe8 100%);
   background-size:220% 100%;-webkit-background-clip:text;background-clip:text;
   -webkit-text-fill-color:transparent;animation:plusShine 6s cubic-bezier(.45,0,.55,1) infinite alternate}
 @keyframes plusShine{from{background-position:0% 50%}to{background-position:100% 50%}}
@@ -971,14 +978,14 @@ footer{padding-bottom:34px}
   -webkit-text-fill-color:transparent;color:#ffe600!important;
   animation:plusShine 6s cubic-bezier(.45,0,.55,1) infinite alternate}
 .chatmsg .admin-name.plus-name,.chatmsg .namebtn.admin-name.plus-name{
-  background:linear-gradient(100deg,#2499e8 0%,#7fd0ff 30%,#c9ecff 45%,#ffe27a 68%,#f5a400 100%);
+  background:linear-gradient(100deg,#1e8fe8 0%,#38b6ff 28%,#c9ecff 50%,#38b6ff 72%,#1e8fe8 100%);
   background-size:220% 100%;-webkit-background-clip:text;background-clip:text;
   -webkit-text-fill-color:transparent;color:#38b6ff!important;
   animation:plusShine 6s cubic-bezier(.45,0,.55,1) infinite alternate}
 .chatmsg:nth-child(3n+1) .plus-name{animation-delay:-1.7s}
 .chatmsg:nth-child(3n+2) .plus-name{animation-delay:-3.4s}
 .chatmsg:nth-child(3n) .plus-name{animation-delay:-5.1s}
-@media(prefers-reduced-motion:reduce){.plus-name{animation:none}}
+@media(prefers-reduced-motion:reduce){.plus-name,.admin-name{animation:none}}
 #mailboxBtn{position:relative;flex:none}
 #mailboxBtn .icn{width:20px;height:20px}
 #mailboxBadge{position:absolute;z-index:3;top:-8px;right:-8px;background:#ff1744;color:#fff;font-size:.72rem;
@@ -6173,7 +6180,7 @@ function renderPlus(){
       :"🎁 Ton cadeau de cette semaine arrive dans ta boîte notifications & cadeaux.";
   const perks=[
     ["👑","Badge Glyphonyx+","Actif : badge 👑+ à côté de ton pseudo, sur ton profil, dans les classements et le chat."],
-    ["✨","Pseudo doré brillant","Actif : "+myNameHTML()+" en doré brillant partout, jaune brillant dans le chat."],
+    ["✨","Pseudo doré brillant","Actif : "+myNameHTML()+" en jaune brillant partout (bleu animé pour les admins), chat compris."],
     ["🎴","Booster quotidien","Actif : 1 booster au hasard à récupérer chaque jour, ci-dessus."],
     ["🪙","Pièces bonus","Actif : +"+fmt(daily.coins||500)+" pièces chaque jour avec ta récompense Glyphonyx+, en plus du quotidien normal."],
     ["🖼️","Cadre de profil exclusif","Actif : cadre doré 👑 autour de ton avatar et de ton profil."],
