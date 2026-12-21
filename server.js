@@ -650,6 +650,10 @@ function ensurePass(s, now = new Date()) {
   if (!p.questProgress || typeof p.questProgress !== 'object' || Array.isArray(p.questProgress)) p.questProgress = {};
   return { season, pass: p };
 }
+function hasPremiumPass(state, now = new Date()) {
+  return !!(state && state.pass && typeof state.pass === 'object' &&
+    state.pass.seasonId === passSeason(now).id && state.pass.premium === true);
+}
 const passLevel = points => Math.min(PASS_LEVELS, Math.floor((points || 0) / PASS_POINTS_PER_LEVEL));
 function passReward(level, track, season = passSeason()) {
   const energyPack = level % 5 === 0 ? [{ setId: 'mee', qty: 1 }] : [];
@@ -754,6 +758,132 @@ function grantPassReward(p, level, track, events) {
     if (!s.unlockedTitles.includes(r.titleId)) s.unlockedTitles.push(r.titleId);
   }
   return passRewardLabel(r);
+}
+
+/* ---------- Boîte notifications / cadeaux ADM ----------
+   Chaque cadeau est un enregistrement offers kind='mailgift' adressé à
+   un joueur (to_user) : aucun nouvel accès ni migration Supabase.
+   L'ADM peut envoyer à un joueur ou à tous ; le joueur lit puis
+   accepte/réclame dans sa boîte. L'historique joueur et l'historique
+   ADM relisent ces mêmes enregistrements (envoyé, lu, accepté). */
+const MAIL_GIFT_KIND = 'mailgift';
+function normalizeMailRewards(raw) {
+  const r = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+  const coins = Math.max(0, Math.min(10000000, Math.floor(+r.coins || 0)));
+  const packMap = new Map();
+  for (const pk of Array.isArray(r.packs) ? r.packs.slice(0, 20) : []) {
+    const setId = String((pk && pk.setId) || '');
+    const qty = Math.max(0, Math.min(1000, Math.floor(+(pk && pk.qty) || 0)));
+    if (COMPLETE_IDS.has(setId) && qty) packMap.set(setId, Math.min(1000, (packMap.get(setId) || 0) + qty));
+  }
+  const cardMap = new Map();
+  for (const c of Array.isArray(r.cards) ? r.cards.slice(0, 40) : []) {
+    const cardId = String((c && (c.cardId || c.id)) || '');
+    const qty = Math.max(0, Math.min(100, Math.floor(+(c && c.qty) || 0)));
+    if (byId.has(cardId) && qty) cardMap.set(cardId, Math.min(100, (cardMap.get(cardId) || 0) + qty));
+  }
+  const title = r.titleId ? titleById(r.titleId) : null;
+  return {
+    coins,
+    packs: [...packMap].map(([setId, qty]) => ({ setId, qty })),
+    cards: [...cardMap].map(([cardId, qty]) => ({ cardId, qty })),
+    passPremium: r.passPremium === true,
+    passPoints: Math.max(0, Math.min(5000, Math.floor(+r.passPoints || 0))),
+    titleId: title && title.id !== 'none' ? title.id : null
+  };
+}
+function mailRewardsLabel(rewards) {
+  const r = normalizeMailRewards(rewards), bits = [];
+  if (r.passPremium) bits.push('🔥 Pass premium offert');
+  if (r.passPoints) bits.push(`🔥 ${r.passPoints.toLocaleString('fr')} points de pass`);
+  if (r.coins) bits.push(`🪙 ${r.coins.toLocaleString('fr')} pièces`);
+  for (const pk of r.packs) bits.push(`🎒 ${pk.qty} booster${pk.qty > 1 ? 's' : ''} ${SETS.find(x => x.id === pk.setId)?.name || pk.setId}`);
+  for (const c of r.cards) {
+    const card = byId.get(c.cardId);
+    bits.push(`🃏 ${c.qty} × ${card ? card.name : c.cardId}${card ? ` (${card.setName || card.setId})` : ''}`);
+  }
+  if (r.titleId) { const t = titleById(r.titleId); if (t) bits.push(`🏷️ Titre ${t.icon} ${t.label}`); }
+  return bits.join(' + ') || '💌 Message de l’équipe Glyphonyx';
+}
+function mailGiftView(o, playersByName) {
+  const payload = o.payload && typeof o.payload === 'object' ? o.payload : {};
+  const rewards = normalizeMailRewards(payload.rewards);
+  const sender = playersByName && playersByName.get(o.from_user);
+  const recipient = playersByName && playersByName.get(o.to_user);
+  const claimed = o.status === 'claimed';
+  return {
+    id: o.id,
+    from: o.from_user,
+    fromDisplayName: payload.fromDisplayName || (sender && (sender.state.displayName || sender.username)) || o.from_user,
+    to: o.to_user,
+    toDisplayName: payload.toDisplayName || (recipient && (recipient.state.displayName || recipient.username)) || o.to_user,
+    title: String(payload.title || '🎁 Cadeau Glyphonyx').slice(0, 100),
+    message: String(payload.message || '').slice(0, 500),
+    rewards: {
+      ...rewards,
+      packs: rewards.packs.map(pk => {
+        const set = SETS.find(x => x.id === pk.setId);
+        return { ...pk, setName: set?.name || pk.setId, logo: set?.logo || null, logoCard: !!set?.logoCard };
+      }),
+      cards: rewards.cards.map(c => ({ ...c, card: publicCard(byId.get(c.cardId)) })),
+      title: rewards.titleId ? (() => { const t = titleById(rewards.titleId); return t ? { id: t.id, label: t.label, icon: t.icon } : null; })() : null
+    },
+    label: payload.label || mailRewardsLabel(rewards),
+    audience: payload.audience === 'all' ? 'all' : 'one',
+    batchId: payload.batchId || null,
+    status: claimed ? 'claimed' : 'pending',
+    read: !!(payload.readAt || claimed),
+    sentAt: Number(payload.sentAt) || Date.parse(o.created_at) || 0,
+    created_at: o.created_at,
+    readAt: Number(payload.readAt) || null,
+    claimedAt: Number(payload.claimedAt) || null
+  };
+}
+function mailboxView(offers, username, playersByName) {
+  const allItems = (offers || []).filter(o => o.kind === MAIL_GIFT_KIND && o.to_user === username)
+    .map(o => mailGiftView(o, playersByName))
+    .sort((a, b) => b.sentAt - a.sentAt || String(b.id).localeCompare(String(a.id)));
+  const items = allItems.slice(0, 100);
+  const pendingItems = allItems.filter(x => x.status === 'pending');
+  return {
+    items,
+    pending: pendingItems.length,
+    unread: pendingItems.filter(x => !x.read).length,
+    badge: pendingItems.length,
+    claimed: allItems.filter(x => x.status === 'claimed').length
+  };
+}
+function adminGiftHistoryView(offers, playersByName) {
+  const allItems = (offers || []).filter(o => o.kind === MAIL_GIFT_KIND)
+    .map(o => mailGiftView(o, playersByName))
+    .sort((a, b) => b.sentAt - a.sentAt || String(b.id).localeCompare(String(a.id)));
+  return {
+    items: allItems.slice(0, 200),
+    total: allItems.length,
+    pending: allItems.filter(x => x.status === 'pending').length,
+    claimed: allItems.filter(x => x.status === 'claimed').length,
+    unread: allItems.filter(x => x.status === 'pending' && !x.read).length
+  };
+}
+function grantMailRewards(p, rewards, events) {
+  const s = p.state, r = normalizeMailRewards(rewards);
+  if (r.coins) s.coins += r.coins;
+  for (const pk of r.packs) s.packs[pk.setId] = (s.packs[pk.setId] || 0) + pk.qty;
+  let addedCards = [];
+  if (r.cards.length) {
+    const cards = r.cards.flatMap(c => Array.from({ length: c.qty }, () => byId.get(c.cardId)));
+    addedCards = addCards(p, cards, events);
+  }
+  if (r.passPremium || r.passPoints) {
+    const { pass } = ensurePass(s);
+    if (r.passPremium) pass.premium = true;
+    if (r.passPoints) pass.points += r.passPoints;
+  }
+  if (r.titleId) {
+    if (!Array.isArray(s.unlockedTitles)) s.unlockedTitles = [];
+    if (!s.unlockedTitles.includes(r.titleId)) s.unlockedTitles.push(r.titleId);
+  }
+  return { label: mailRewardsLabel(r), cards: addedCards };
 }
 
 /* ---------- Bannissement du jeu (ADM) ---------- */
@@ -1341,10 +1471,10 @@ function playerSummary(x, record) {
     avatar: x.state.avatar || 'pikachu', title: titleSummary(x.state), online: isOnline(x), lastSeen: x.state.lastSeen || 0,
     guild: x.state.guild || null,
     guildMotif: motif, guildRole: record ? guildRoleOf(record, x.username) : (x.state.guildRole || null),
-    cards: distinct(x.state), grade: grade(x.state)
+    cards: distinct(x.state), grade: grade(x.state), passPremium: hasPremiumPass(x.state)
   };
 }
-const fallbackSummary = u => ({ username: u, displayName: u, avatar: 'pikachu', title: titleSummary({ title: 'debutant' }), online: false, lastSeen: 0, guild: null, guildMotif: null, guildRole: null, cards: 0, grade: GRADES[0][1] });
+const fallbackSummary = u => ({ username: u, displayName: u, avatar: 'pikachu', title: titleSummary({ title: 'debutant' }), online: false, lastSeen: 0, guild: null, guildMotif: null, guildRole: null, cards: 0, grade: GRADES[0][1], passPremium: false });
 const byOnlineThenName = (a, b) => (b.online - a.online) || String(a.displayName).localeCompare(String(b.displayName), 'fr');
 function guildChatView(offers, guild, bannedNames) {
   if (!guild) return [];
@@ -1514,6 +1644,7 @@ async function meta(p) {
     avatars: AVATARS, titles: titleView(s), title: titleSummary(s), pass: passView(s), holidayGift: holidayGiftView(s),
     newYearGift: newYearGiftView(s, p.username, gameSettingsFromOffers(offers)),
     calendar: calendarView(p.username, gameSettingsFromOffers(offers)),
+    mailbox: mailboxView(offers, p.username, new Map(players.map(x => [x.username, x]))),
     theme: themeFromOffers(offers),
     version: APP_VERSION, serverTime: Date.now(),
     team: s.team || [], guildTeam: (s.guildTeam || []).filter(pick => !bannedNames.has(pick.owner))
@@ -2066,7 +2197,7 @@ const server = http.createServer(async (req, res) => {
         team: [...new Set(ts.team || [])].filter(id => ts.collection[id] > 0 && byId.has(id)).slice(0, 3).map(id => publicCard(byId.get(id))),
         isFriend: (s.friends || []).includes(target.username),
         friendPending: pending ? (pending.from_user === p.username ? 'out' : 'in') : null,
-        duelsWon: ts.duelsWon || 0, duelsLost: ts.duelsLost || 0
+        duelsWon: ts.duelsWon || 0, duelsLost: ts.duelsLost || 0, passPremium: hasPremiumPass(ts)
       } });
     }
     if (url.pathname === '/api/guild/chat') {
@@ -2233,6 +2364,46 @@ const server = http.createServer(async (req, res) => {
       return done({
         message: `🎁 Cadeau des fêtes : +1 pack ${set.name} dans ton sac !`,
         holidayGift: holidayGiftView(s), set: holidayGiftSetView(set)
+      });
+    }
+    if (url.pathname === '/api/mailbox/read') {
+      const offers = await getOffers();
+      const now = Date.now();
+      let changed = 0;
+      for (const o of offers) {
+        if (o.kind !== MAIL_GIFT_KIND || o.to_user !== p.username || o.status === 'claimed') continue;
+        o.payload = o.payload && typeof o.payload === 'object' ? o.payload : {};
+        if (!o.payload.readAt) { o.payload.readAt = now; await putOffer(o); changed++; }
+      }
+      return done({ mailboxRead: changed });
+    }
+    if (url.pathname === '/api/mailbox/claim') {
+      const id = String(b.id || b.giftId || '').trim();
+      if (!id) return send(res, 400, { error: 'Cadeau introuvable' });
+      const offers = await getOffers();
+      const gift = offers.find(o => o.id === id && o.kind === MAIL_GIFT_KIND && o.to_user === p.username);
+      if (!gift) return send(res, 404, { error: 'Cadeau introuvable dans ta boîte' });
+      if (gift.status === 'claimed')
+        return send(res, 409, { error: 'Cadeau déjà accepté 🎁', mailbox: mailboxView(offers, p.username) });
+      /* Verrou anti-double : un seul insert gagne, même en cas de double
+         clic ou de deux appareils connectés en même temps. */
+      const locked = await insertOfferOnce({
+        id: `mailgift-claim:${gift.id}:${p.username}`,
+        from_user: p.username, to_user: p.username, kind: 'mailgiftclaim',
+        payload: { giftId: gift.id }, status: 'claimed', created_at: new Date().toISOString()
+      });
+      if (!locked)
+        return send(res, 409, { error: 'Cadeau déjà accepté ou en cours de réclamation 🎁' });
+      const granted = grantMailRewards(p, gift.payload && gift.payload.rewards, events);
+      const now = Date.now();
+      gift.status = 'claimed';
+      gift.payload = { ...(gift.payload || {}), readAt: (gift.payload && gift.payload.readAt) || now, claimedAt: now };
+      await putOffer(gift);
+      checkAchievements(p, events);
+      return done({
+        message: `🎁 Cadeau accepté : ${granted.label}`,
+        cards: granted.cards,
+        mailboxClaimed: mailGiftView(gift)
       });
     }
     if (url.pathname === '/api/daily') {
@@ -2923,6 +3094,70 @@ const server = http.createServer(async (req, res) => {
           message: clearing
             ? `📅 Calendrier revenu à la date normale (${cal.realDate})`
             : `📅 Date simulée pour ton compte : ${cal.simulatedDate} (les autres joueurs restent à la vraie date)`
+        });
+      }
+      /* Boîte cadeaux : envoi à un joueur ou à tous + historique ADM.
+         Le cadeau n'est appliqué qu'à l'acceptation par le joueur. */
+      if (b.action === 'giftHistory' || b.action === 'mailboxHistory') {
+        const players = await getPlayers();
+        const offers = await getOffers();
+        return send(res, 200, { giftHistory: adminGiftHistoryView(offers, new Map(players.map(x => [x.username, x]))) });
+      }
+      if (b.action === 'sendGift' || b.action === 'mailGift' || b.action === 'gift') {
+        const audience = b.audience === 'all' || b.all === true || b.toAll === true ? 'all' : 'one';
+        const title = String(b.title || '🎁 Cadeau Glyphonyx').trim().slice(0, 100) || '🎁 Cadeau Glyphonyx';
+        const message = String(b.message || '').trim().slice(0, 500);
+        const rewards = normalizeMailRewards(b.rewards || b);
+        const hasReward = !!(rewards.coins || rewards.packs.length || rewards.cards.length ||
+          rewards.passPremium || rewards.passPoints || rewards.titleId);
+        if (!hasReward && !message)
+          return send(res, 400, { error: 'Choisis au moins une récompense ou écris un message' });
+        let recipients;
+        if (audience === 'all') {
+          recipients = visiblePlayers(await getPlayers());
+          if (!recipients.length) return send(res, 400, { error: 'Aucun joueur à qui envoyer le cadeau' });
+        } else {
+          const name = String(b.target || b.targetUsername || b.recipient || '').trim().slice(0, 24);
+          let recipient = p;
+          if (name && name !== p.username) {
+            recipient = await getPlayer(name);
+            if (!recipient) {
+              const players = await getPlayers();
+              recipient = players.find(x => x.username.toLowerCase() === name.toLowerCase()) || null;
+            }
+            if (!recipient || isGameBanned(recipient))
+              return send(res, 404, { error: `Joueur introuvable : ${name}` });
+          }
+          recipients = [recipient];
+        }
+        const batchId = crypto.randomUUID();
+        const sentAt = Date.now();
+        const label = mailRewardsLabel(rewards);
+        for (const recipient of recipients) {
+          await putOffer({
+            id: crypto.randomUUID(),
+            from_user: p.username,
+            to_user: recipient.username,
+            kind: MAIL_GIFT_KIND,
+            status: 'pending',
+            payload: {
+              title, message, rewards, label, audience, batchId, sentAt,
+              fromDisplayName: s.displayName || p.username,
+              toDisplayName: recipient.state.displayName || recipient.username,
+              readAt: null, claimedAt: null
+            },
+            created_at: new Date(sentAt).toISOString()
+          });
+        }
+        const players = await getPlayers();
+        const offers = await getOffers();
+        const who = audience === 'all'
+          ? `tous les joueurs (${recipients.length})`
+          : `${recipients[0].state.displayName || recipients[0].username} (@${recipients[0].username})`;
+        return done({
+          message: `📬 Cadeau envoyé à ${who} : ${label}. Il devra l’accepter dans sa boîte notifications.`,
+          giftSent: { audience, recipients: recipients.length, batchId, label },
+          giftHistory: adminGiftHistoryView(offers, new Map(players.map(x => [x.username, x])))
         });
       }
       /* Destinataire : vide (ou son propre pseudo) = moi-même, par défaut.
