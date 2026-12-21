@@ -1038,6 +1038,19 @@ body .setcard .setprice{flex:none;white-space:nowrap;font-weight:900;color:var(-
 body .setlogo img.setcardimg,body .setcard .setlogo img.setcardimg{object-fit:cover;object-position:50% 16%;border-radius:10px}
 .showcase-head .setlogo img.setcardimg{width:110px;height:64px;max-width:110px;object-fit:cover;object-position:50% 16%;border-radius:12px}
 .packlogo.setcardimg{object-fit:cover;object-position:50% 16%;border-radius:10px}
+/* Vraies images de boosters (repli logo puis badge via logoFallback) */
+body .setcard .setlogo.has-booster{flex:0 0 54px;width:54px;height:76px}
+body .setcard .setlogo img.boosterimg{width:54px;height:76px;max-width:54px;max-height:76px;object-fit:contain;border-radius:6px}
+.packrow .setlogo.has-booster{flex:none;width:48px;height:68px;display:flex;align-items:center;justify-content:center}
+.packrow .setlogo img.boosterimg{width:48px;height:68px;max-width:48px;max-height:68px;object-fit:contain;border-radius:6px}
+.showcase-head .setlogo.has-booster{width:auto;height:auto}
+.showcase-head .setlogo img.boosterimg{width:auto;height:210px;max-width:min(230px,62vw);max-height:210px;object-fit:contain;border-radius:10px}
+.passreward .setlogo.has-booster{width:44px;height:62px}
+.passreward .setlogo img.boosterimg{width:44px;height:62px;max-width:44px;max-height:62px;object-fit:contain;border-radius:5px}
+.packvisual.has-booster{padding:0;overflow:hidden}
+.packvisual img.packbooster{position:absolute;inset:0;z-index:2;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;border-radius:13px}
+@media(max-width:430px){body .setcard .setlogo.has-booster{flex-basis:48px;width:48px;height:68px}
+  body .setcard .setlogo img.boosterimg{width:48px;height:68px;max-width:48px;max-height:68px}}
 
 /* ---------- Écran de chargement Glyphonyx — Noël ---------- */
 body.boot-lock{overflow:hidden}
@@ -2617,6 +2630,26 @@ function logoImgHTML(set,cls){
     +'data-fb="'+esc(urls.slice(1).join("|"))+'" onerror="logoFallback(this)">'+badge+'</span>';
 }
 
+/* Vrai booster de l'extension si connu (set.booster, côté serveur),
+   sinon logo ; si l'image booster échoue, logoFallback enchaîne sur
+   les logos FR/EN puis le badge initiales. */
+function boosterImgHTML(set,cls){
+  if(!set||!set.booster)return logoImgHTML(set,cls);
+  const badge='<span class="setbadge" aria-hidden="true" hidden>'+setInitials(set.name)+'</span>';
+  const fb=set.logoCard?[set.logo]:logoFallbacks(set.logo);
+  return '<span class="setlogo has-booster"><img class="boosterimg '+(cls||"")+'" src="'+esc(set.booster)+'" alt="Booster '+esc(set.name||"")+'" loading="lazy" referrerpolicy="no-referrer" '
+    +'data-fb="'+esc(fb.join("|"))+'" onerror="logoFallback(this)">'+badge+'</span>';
+}
+/* Pochette d'ouverture : vrai booster plein cadre par-dessus le visuel
+   dessiné (logo + titre), qui réapparaît si l'image échoue. */
+function packVisualHTML(set,title,foot,id){
+  return '<div class="packvisual'+(set&&set.booster?" has-booster":"")+'"'+(id?' id="'+id+'"':"")+'>'
+    +(set?logoImgHTML(set,""):"")
+    +'<div class="pt">'+esc(title)+'</div><div>'+(foot||"✨")+'</div>'
+    +(set&&set.booster?'<img class="packbooster" src="'+esc(set.booster)+'" alt="Booster '+esc(set.name||title)+'" referrerpolicy="no-referrer" onerror="this.remove()">':"")
+    +'</div>';
+}
+
 /* ---------------- Helpers cartes ---------------- */
 function rarityClass(card){
   const r=String((card&&card.rarity)||"").toLowerCase();
@@ -3112,7 +3145,7 @@ function renderShop(){
   h+='<div class="panel"><div class="showcase-head">'
     +'<button class="arrowbtn" data-act="set-prev" aria-label="Extension précédente">◀</button>'
     +'<div style="flex:1;text-align:center">'
-    +(set?logoImgHTML(set,"logoimg"):"")
+    +(set?boosterImgHTML(set,"logoimg"):"")
     +'<div style="font-weight:900;font-size:1.25rem;margin-top:4px">'+esc(set?set.name:"Extension")+'</div>'
     +'<div class="muted small">'+(set&&set.count?fmt(set.count)+" cartes à collectionner":"")+'</div>'
     +'</div>'
@@ -3174,7 +3207,7 @@ function renderShop(){
       const pp=parsePackKey(key),pset=setById[pp.setId];
       if(!packQty[key]||packQty[key]>n)packQty[key]=clamp(packQty[key]||1,1,n);
       const q=packQty[key];
-      h+='<div class="packrow">'+logoImgHTML(pset,"packlogo")
+      h+='<div class="packrow">'+boosterImgHTML(pset,"packlogo")
         +'<div class="grow"><b>'+esc(pset?pset.name:pp.setId)+'</b> <span class="countbadge" style="position:static">×'+fmt(n)+'</span>'
         +(pp.type?'<div class="small muted">'+(TYPE_ICON[pp.type]||"")+" Booster typé "+esc(pp.type)+"</div>"
                 :'<div class="small muted">Booster classique</div>')
@@ -3216,7 +3249,7 @@ function renderSetGrid(){
   el.innerHTML='<div class="setgrid">'+list.map(s=>{
     const owned=ownedBySet[s.id]||0, pct=s.count?Math.floor(owned/s.count*100):0;
     return '<button class="setcard'+(s.id===shop.setId?" on":"")+'" data-act="select-set" data-id="'+esc(s.id)+'">'
-    +logoImgHTML(s,"")
+    +boosterImgHTML(s,"")
     +'<div class="grow"><div class="nm">'+esc(s.name)+'</div></div>'
     +'<span class="setprice">🪙 '+fmt(specialPrices[s.id]||price)+'</span>'
     +'</button>';}).join("")+'</div>';
@@ -3739,9 +3772,7 @@ function renderOpening(){
       +'<p class="muted" style="text-align:center">'
       +(packCount>1?fmt(packCount)+' boosters · ':"")
       +fmt(o.cards.length)+' carte'+(o.cards.length>1?"s":"")+' t’attendent…</p>'
-      +'<div class="packvisual" id="packVisual">'
-      +(o.set?logoImgHTML(o.set,""):"")
-      +'<div class="pt">'+esc(o.title)+'</div><div>✨</div></div>'
+      +packVisualHTML(o.set,o.title,"✨","packVisual")
       +(packCount>1
         ?'<div class="pack-queue" aria-label="Ordre des boosters">'
           +o.groups.map(g=>'<span>🎴 Booster '+(g.index+1)+" / "+g.count+'</span>').join("")
@@ -4020,9 +4051,7 @@ async function claimHolidayGift(){
     openModal('<div class="holiday-gift-modal"><h2>🎉 Ton cadeau est ouvert !</h2>'
       +'<p class="holiday-gift-note">Tu as reçu <b>1 pack '+esc(setName)+'</b>, '
       +'déjà rangé dans ton sac 🎒</p>'
-      +'<div class="holiday-gift-pack"><div class="packvisual">'
-      +(set?logoImgHTML(set,""):"")
-      +'<div class="pt">'+esc(setName)+'</div><div>🎁 Pack offert</div></div></div>'
+      +'<div class="holiday-gift-pack">'+packVisualHTML(set,setName,"🎁 Pack offert")+'</div>'
       +'<div class="btnrow" style="justify-content:center">'
       +(set?'<button class="btn redbtn" data-act="holiday-gift-open" data-id="'+esc(set.id)+'">✨ Ouvrir maintenant</button>':"")
       +'<button class="btn alt" data-act="holiday-gift-keep">🎒 Garder dans mon sac</button>'
@@ -5647,7 +5676,7 @@ function passRewardVisual(r){
   const pk=(r.packDetails||[])[0];
   if(pk){
     const set=setById[pk.setId]||{};
-    return logoImgHTML({name:pk.setName||set.name||pk.setId,logo:pk.logo||set.logo,logoCard:pk.logoCard||set.logoCard},"passpacklogo");
+    return boosterImgHTML({name:pk.setName||set.name||pk.setId,logo:pk.logo||set.logo,logoCard:pk.logoCard||set.logoCard,booster:pk.booster||set.booster},"passpacklogo");
   }
   if(r.coins)return '<span class="passicon" aria-hidden="true">🪙</span>';
   return '<span class="passicon" aria-hidden="true">🎁</span>';
