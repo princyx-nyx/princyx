@@ -1013,7 +1013,7 @@ body .setlogo img.setcardimg,body .setcard .setlogo img.setcardimg{object-fit:co
 
 /* ---------- Écran de chargement Glyphonyx — Noël ---------- */
 body.boot-lock{overflow:hidden}
-#bootSplash{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;
+#bootSplash{position:fixed;inset:0;z-index:1000;display:flex;align-items:flex-end;justify-content:center;
   padding:24px;color:#fff;opacity:1;transition:opacity .45s ease;overflow:hidden;
   background:
     linear-gradient(180deg,rgba(10,16,48,.18) 0%,rgba(10,16,48,.05) 42%,rgba(8,12,38,.78) 100%),
@@ -1024,11 +1024,11 @@ body.boot-lock{overflow:hidden}
 .boot-snow i{position:absolute;top:-4%;border-radius:50%;background:#fff;opacity:.85;
   box-shadow:0 0 8px rgba(255,255,255,.9);animation:bootSnow linear infinite}
 @keyframes bootSnow{to{transform:translate3d(var(--drift,18px),112vh,0)}}
-.boot-card{position:relative;width:min(560px,92vw);max-height:92dvh;text-align:center;padding:30px 28px 26px;border-radius:30px;
+.boot-card{position:relative;width:min(380px,88vw);max-height:92dvh;text-align:center;padding:22px 20px 18px;border-radius:24px;
   background:rgba(10,16,48,.52);border:1px solid rgba(255,255,255,.28);
   box-shadow:0 18px 50px rgba(0,0,0,.45);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
 .boot-logo{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 8px;
-  font-size:clamp(2.8rem,13vw,4.6rem);line-height:1;font-weight:950;letter-spacing:.2px;color:#fff;
+  font-size:clamp(2.2rem,11vw,3.4rem);line-height:1;font-weight:950;letter-spacing:.2px;color:#fff;
   text-shadow:0 8px 28px rgba(0,0,0,.55)}
 .boot-logo .ball{width:44px;height:44px;border-radius:50%;flex:none;position:relative;
   background:linear-gradient(180deg,#ee1515 0 46%,#222 46% 54%,#fff 54% 100%);
@@ -1036,13 +1036,13 @@ body.boot-lock{overflow:hidden}
 .boot-logo .ball::after{content:"";position:absolute;left:50%;top:50%;width:13px;height:13px;border-radius:50%;
   background:#fff;border:2px solid #141414;transform:translate(-50%,-50%)}
 .boot-logo em{font-style:normal;color:var(--yellow)}
-.boot-fetes{margin:0;font-size:1.3rem;font-weight:900;letter-spacing:.04em;color:#ffe9a8;
+.boot-fetes{margin:0;font-size:1.05rem;font-weight:900;letter-spacing:.04em;color:#ffe9a8;
   text-shadow:0 3px 14px rgba(0,0,0,.6)}
 /* Barre sucre d'orge (demande Nyx 20/12) : rayures rouges et blanches qui
    grandissent sur 5 s, sans crochet ; un mini Dracaufeu SVG vole au bout
    de la barre et avance avec elle (ailes qui battent, flamme de queue). */
-.boot-bar-wrap{position:relative;margin:54px 28px 0}
-.boot-bar{height:24px;overflow:hidden;border-radius:999px;
+.boot-bar-wrap{position:relative;margin:44px 18px 0}
+.boot-bar{height:18px;overflow:hidden;border-radius:999px;
   background:repeating-linear-gradient(45deg,rgba(255,255,255,.16) 0 10px,rgba(214,40,40,.16) 10px 20px);
   border:1px solid rgba(255,255,255,.5);box-shadow:inset 0 2px 5px rgba(0,0,0,.4)}
 .boot-bar i{display:block;width:0;height:100%;border-radius:999px;
@@ -1051,7 +1051,7 @@ body.boot-lock{overflow:hidden}
   animation:bootFill 5s linear forwards,bootCaneStripes .7s linear infinite}
 @keyframes bootFill{from{width:0}to{width:100%}}
 @keyframes bootCaneStripes{from{background-position:0 0}to{background-position:34px 0}}
-.boot-dracaufeu{position:absolute;bottom:10px;left:0;width:78px;height:60px;margin-left:-39px;
+.boot-dracaufeu{position:absolute;bottom:8px;left:0;width:62px;height:48px;margin-left:-31px;
   pointer-events:none;filter:drop-shadow(0 5px 8px rgba(0,0,0,.5));
   animation:bootDragonFly 5s linear forwards}
 @keyframes bootDragonFly{from{left:0}to{left:100%}}
@@ -1063,9 +1063,9 @@ body.boot-lock{overflow:hidden}
 @keyframes bootWingFlap{from{transform:rotate(16deg)}to{transform:rotate(-24deg)}}
 .boot-dracaufeu .flame{transform-origin:9px 45px;animation:bootFlame .34s ease-in-out infinite alternate}
 @keyframes bootFlame{from{transform:scale(.86) rotate(-5deg)}to{transform:scale(1.14) rotate(6deg)}}
-.boot-text{margin-top:16px;color:#eef2ff;font-size:1.1rem;font-weight:750;letter-spacing:.02em;
+.boot-text{margin-top:12px;color:#eef2ff;font-size:.95rem;font-weight:750;letter-spacing:.02em;
   text-shadow:0 2px 10px rgba(0,0,0,.65)}
-@media(min-width:760px){#bootSplash{background-position:center,center 32%,center}.boot-card{width:min(640px,92vw);padding:38px 40px 32px}}
+@media(min-width:760px){#bootSplash{align-items:center;background-position:center,center 32%,center}.boot-card{width:min(640px,92vw);padding:38px 40px 32px;border-radius:30px}.boot-logo{font-size:clamp(2.8rem,13vw,4.6rem)}.boot-logo .game-logo{width:78px;height:78px}.boot-fetes{font-size:1.3rem}.boot-bar-wrap{margin:54px 28px 0}.boot-bar{height:24px}.boot-dracaufeu{bottom:10px;width:78px;height:60px;margin-left:-39px}.boot-text{margin-top:16px;font-size:1.1rem}}
 @media(prefers-reduced-motion:reduce){#bootSplash{transition:none}.boot-snow i{animation:none}
   .boot-bar i{animation-duration:.01s,0s}.boot-dracaufeu{animation-duration:.01s}
   .boot-dracaufeu svg,.boot-dracaufeu .wing,.boot-dracaufeu .wing-far,.boot-dracaufeu .flame{animation:none}}
@@ -1540,10 +1540,10 @@ header#topbar .minichip{background:rgba(10,12,40,.88)!important;
 /* Logo officiel du jeu (Évoli sur les cartes) : chargement, connexion, menu */
 .game-logo{display:block;object-fit:cover;border-radius:50%;border:2px solid rgba(255,203,5,.85);
   box-shadow:0 8px 24px rgba(0,0,0,.5);background:#141432}
-.boot-logo .game-logo{width:78px;height:78px;flex:none}
+.boot-logo .game-logo{width:58px;height:58px;flex:none}
 .authcard .game-logo{width:118px;height:118px;margin:0 auto 10px}
 .menu-foot .game-logo{width:58px;height:58px;margin:2px auto 6px}
-@media(max-width:560px){.boot-logo .game-logo{width:64px;height:64px}.authcard .game-logo{width:104px;height:104px}}
+@media(max-width:560px){.boot-logo .game-logo{width:58px;height:58px}.authcard .game-logo{width:104px;height:104px}}
 /* Badges quantité / numéros (capture Nyx 21/12, sac boosters ×2) :
    l'ombre de texte globale écrasait les chiffres sombres sur fond
    jaune. Badges nets, sans ombre, chiffres alignés, jamais compressés. */
