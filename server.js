@@ -1262,7 +1262,7 @@ function newState() {
   return {
     coins: 300, packs: {}, collection: {}, wishlist: [], lastDaily: 0, streak: 0, lastDraw: 0,
     opened: 0, team: [], guildTeam: [], guild: null, guildLeader: null, guildRole: null, season: 0, seasonKey: monthKey(), discount: 0, event: null,
-    pity: 0, displayName: '', avatar: 'pikachu', title: 'debutant', unlockedTitles: ['none', 'debutant'], friends: [], lastSeen: 0, lastPvp: 0, tutorialRewardClaimed: false, holidayGift: null, newYearGift: null,
+    pity: 0, displayName: '', avatar: 'pikachu', frameBg: 'theme', title: 'debutant', unlockedTitles: ['none', 'debutant'], friends: [], lastSeen: 0, lastPvp: 0, tutorialRewardClaimed: false, holidayGift: null, newYearGift: null,
     duelsWon: 0, duelsLost: 0, trades: 0, draws: 0, questsDone: 0, globalChatRulesAcceptedAt: 0,
     quests: { date: dayKey(), week: weekKey(), progress: {}, weeklyProgress: 0, claimed: [] },
     achievements: [], albumRewards: {}, bestPull: null, pulls: [], pass: null,
@@ -1288,6 +1288,7 @@ function migrate(p) {
   if (!s.guild) { s.guildLeader = null; s.guildRole = null; }
   if (!['leader', 'deputy', 'member'].includes(s.guildRole)) s.guildRole = s.guild ? (s.guildLeader === p.username ? 'leader' : 'member') : null;
   if (!AVATARS.some(a => a.id === s.avatar)) s.avatar = 'pikachu';
+  s.frameBg = frameBgOf(s);
   if (!Array.isArray(s.friends)) s.friends = [];
   s.friends = [...new Set(s.friends.filter(u => typeof u === 'string' && u && u !== p.username))];
   if (!Number.isFinite(s.lastSeen)) s.lastSeen = 0;
@@ -1825,12 +1826,16 @@ function playerSummary(x, record) {
   const motif = record ? guildMotifById(record.payload && record.payload.motif) : null;
   return {
     username: x.username, displayName: x.state.displayName || x.username,
-    avatar: x.state.avatar || 'pikachu', title: titleSummary(x.state), online: isOnline(x), lastSeen: x.state.lastSeen || 0,
+    avatar: x.state.avatar || 'pikachu', frameBg: frameBgOf(x.state), title: titleSummary(x.state), online: isOnline(x), lastSeen: x.state.lastSeen || 0,
     guild: x.state.guild || null,
     guildMotif: motif, guildRole: record ? guildRoleOf(record, x.username) : (x.state.guildRole || null),
     cards: distinct(x.state), grade: grade(x.state), passPremium: hasPremiumPass(x.state), gameAdmin: isGameAdminUsername(x.username), glyphonyxPlus: hasGlyphonyxPlus(x), plusStyle: plusStyle(x)
   };
 }
+/* Fonds du cadre de profil (bannière) : liste fermée, choix du
+   joueur dans son profil, visible par les autres. */
+const FRAME_BGS = new Set(['theme','noel','noel-scene','nouvelan','saintvalentin','paques','printemps','ete','rentree','halloween','blackfriday']);
+const frameBgOf = state => FRAME_BGS.has(state && state.frameBg) ? state.frameBg : 'theme';
 const fallbackSummary = u => ({ username: u, displayName: u, avatar: 'pikachu', title: titleSummary({ title: 'debutant' }), online: false, lastSeen: 0, guild: null, guildMotif: null, guildRole: null, cards: 0, grade: GRADES[0][1], passPremium: false, gameAdmin: isGameAdminUsername(u), glyphonyxPlus: isGameAdminUsername(u), plusStyle: isGameAdminUsername(u) ? { chatColor: '#ffcb05', frame: 'crown' } : null });
 const byOnlineThenName = (a, b) => (b.online - a.online) || String(a.displayName).localeCompare(String(b.displayName), 'fr');
 /* Profil ACTUEL de l'auteur pour les chats : les anciens messages suivent
@@ -2534,6 +2539,12 @@ const server = http.createServer(async (req, res) => {
       s.avatar = av.id;
       return doneLight({ avatar: av.id, message: `Avatar ${av.name} choisi !` });
     }
+    if (url.pathname === '/api/frame-bg') {
+      if (!FRAME_BGS.has(String(b.frameBg || '')))
+        return send(res, 400, { error: 'Fond inconnu : choisis un fond dans la liste.' });
+      s.frameBg = String(b.frameBg);
+      return doneLight({ frameBg: s.frameBg, message: '🖼️ Fond du cadre de profil enregistré !' });
+    }
     if (url.pathname === '/api/title') {
       const t = titleById(b.titleId || b.title);
       if (!t) return send(res, 400, { error: 'Titre inconnu' });
@@ -2607,7 +2618,7 @@ const server = http.createServer(async (req, res) => {
         ((o.from_user === p.username && o.to_user === target.username) || (o.from_user === target.username && o.to_user === p.username)));
       return send(res, 200, { player: {
         username: target.username, displayName: ts.displayName || target.username,
-        avatar: ts.avatar || 'pikachu', title: titleSummary(ts), online: isOnline(target), lastSeen: ts.lastSeen || 0,
+        avatar: ts.avatar || 'pikachu', frameBg: frameBgOf(ts), title: titleSummary(ts), online: isOnline(target), lastSeen: ts.lastSeen || 0,
         grade: grade(ts), score: score(ts), season: ts.season || 0,
         cards: distinct(ts), total: totalCards(ts), guild: ts.guild || null,
         guildMotif: guildRecord ? guildMotifById(guildRecord.payload.motif) : null,
@@ -3534,7 +3545,7 @@ const server = http.createServer(async (req, res) => {
         const { offers, records } = await syncGuilds(players);
         await leaveGuildInternal(p, players, offers, records);
       }
-      const keep = { avatar: s.avatar, friends: s.friends, lastSeen: Date.now(), tutorialRewardClaimed: s.tutorialRewardClaimed === true, holidayGift: s.holidayGift || null, newYearGift: s.newYearGift || null, globalChatRulesAcceptedAt: s.globalChatRulesAcceptedAt || 0, pass: s.pass, ban: s.ban || null, glyphonyxPlus: s.glyphonyxPlus || null, guildNotices: s.guildNotices || [],
+      const keep = { avatar: s.avatar, frameBg: frameBgOf(s), friends: s.friends, lastSeen: Date.now(), tutorialRewardClaimed: s.tutorialRewardClaimed === true, holidayGift: s.holidayGift || null, newYearGift: s.newYearGift || null, globalChatRulesAcceptedAt: s.globalChatRulesAcceptedAt || 0, pass: s.pass, ban: s.ban || null, glyphonyxPlus: s.glyphonyxPlus || null, guildNotices: s.guildNotices || [],
         ...(s.title === 'admin' ? { title: 'admin', unlockedTitles: ['none', 'debutant'] } : {}) };
       p.state = newState(); p.state.displayName = p.username;
       Object.assign(p.state, keep);
