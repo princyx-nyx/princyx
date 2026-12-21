@@ -1871,6 +1871,53 @@ html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemp
   body:not(.view-mobile) .poke:hover,
   body:not(.view-mobile) .setcard:hover{transform:none}
 }
+
+/* Header profil retravaillé (capture Nyx 21/12 : pseudo + Admin/PASS empilés).
+   Avatar aligné sur un bloc 2 lignes : pseudo + grade, puis badges
+   côte à côte en une seule rangée compacte, jamais empilés. */
+.topbar-in .hprofile{display:flex;align-items:center;gap:8px;min-width:0;
+  background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.13);
+  border-radius:16px;padding:4px 10px 4px 4px}
+.topbar-in .hprofile .avatar-ring{flex:0 0 42px;width:42px;height:42px}
+.topbar-in .hmeta{display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0}
+.topbar-in .hrow{display:flex;align-items:baseline;flex-wrap:wrap;gap:1px 7px;min-width:0}
+.topbar-in .hprofile .hname{font-weight:900;font-size:1.02rem;line-height:1.12;color:#fff;
+  min-width:0;overflow-wrap:anywhere}
+.topbar-in .hprofile .hg{font-size:8.5px;font-weight:800;letter-spacing:.14em;color:var(--muted);
+  text-transform:uppercase;white-space:nowrap;line-height:1.2}
+.topbar-in .hbadges{display:flex;align-items:center;flex-wrap:nowrap;gap:4px;min-width:0}
+.topbar-in .hbadges:empty{display:none}
+.topbar-in .hbadges .titlebadge,.topbar-in .hbadges .passbadge{margin-left:0;flex:0 1 auto;min-width:0;
+  font-size:.62rem;font-weight:900;line-height:1.25;padding:2px 7px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;text-shadow:none}
+.topbar-in .hbadges .passbadge{flex:none}
+@media(max-width:560px){
+  .topbar-in{gap:3px;padding:7px 5px}
+  .topbar-in .menubtn{padding:8px 7px;gap:4px;font-size:.86rem}
+  .topbar-in .hprofile{gap:6px;padding:3px 7px 3px 3px;border-radius:14px}
+  .topbar-in .hprofile .avatar-ring{flex-basis:36px;width:36px;height:36px}
+  .topbar-in .hmeta{gap:2px}
+  .topbar-in .hprofile .hname{font-size:.98rem}
+  .topbar-in .hprofile .hg{font-size:7.5px;letter-spacing:.1em}
+  .topbar-in .hbadges{gap:3px}
+  .topbar-in .hbadges .titlebadge,.topbar-in .hbadges .passbadge{font-size:.58rem;padding:1px 5px}
+  .topbar-in .streakflame{min-width:40px;height:32px;padding:0 3px}
+  .topbar-in .iconbtn{flex-basis:31px;width:31px;height:32px}
+}
+@media(min-width:1024px){
+  body:not(.view-mobile) .topbar-in .hprofile{gap:10px;padding:5px 14px 5px 5px;border-radius:18px}
+  body:not(.view-mobile) .topbar-in .hprofile .avatar-ring{flex-basis:46px;width:46px;height:46px}
+  body:not(.view-mobile) .topbar-in .hprofile .hname{font-size:1.08rem;white-space:nowrap}
+  body:not(.view-mobile) .topbar-in .hprofile .hg{font-size:9px}
+  body:not(.view-mobile) .topbar-in .hbadges .titlebadge,
+  body:not(.view-mobile) .topbar-in .hbadges .passbadge{font-size:.66rem;padding:2px 8px}
+}
+@media(max-width:380px){
+  .topbar-in .menubtn{padding:7px 6px;font-size:.82rem}
+  .topbar-in .hprofile .avatar-ring{flex-basis:34px;width:34px;height:34px}
+  .topbar-in .streakflame{min-width:38px}
+  .topbar-in .iconbtn{flex-basis:29px;width:29px}
+}
 </style>
 <link rel="preload" as="image" href="/noel.webp">
 <script>
@@ -1938,7 +1985,7 @@ html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemp
 <div class="xmas-snow" aria-hidden="true"><i style="left:2%;width:5px;height:5px;animation-duration:11s;animation-delay:-2s;--drift:26px"></i><i style="left:7%;width:3px;height:3px;animation-duration:14s;animation-delay:-7s;--drift:-18px"></i><i style="left:12%;width:6px;height:6px;animation-duration:12s;animation-delay:-4s;--drift:30px"></i><i style="left:17%;width:4px;height:4px;animation-duration:15s;animation-delay:-10s;--drift:-24px"></i><i style="left:22%;width:3px;height:3px;animation-duration:11s;animation-delay:-1s;--drift:16px"></i><i style="left:27%;width:5px;height:5px;animation-duration:13s;animation-delay:-8s;--drift:-28px"></i><i style="left:32%;width:4px;height:4px;animation-duration:12s;animation-delay:-5s;--drift:22px"></i><i style="left:37%;width:3px;height:3px;animation-duration:15s;animation-delay:-12s;--drift:-16px"></i><i style="left:42%;width:6px;height:6px;animation-duration:11s;animation-delay:-3s;--drift:28px"></i><i style="left:47%;width:4px;height:4px;animation-duration:14s;animation-delay:-9s;--drift:-22px"></i><i style="left:52%;width:3px;height:3px;animation-duration:12s;animation-delay:-6s;--drift:18px"></i><i style="left:57%;width:5px;height:5px;animation-duration:13s;animation-delay:-11s;--drift:-26px"></i><i style="left:62%;width:4px;height:4px;animation-duration:11s;animation-delay:-2s;--drift:24px"></i><i style="left:67%;width:3px;height:3px;animation-duration:15s;animation-delay:-8s;--drift:-18px"></i><i style="left:72%;width:6px;height:6px;animation-duration:12s;animation-delay:-5s;--drift:30px"></i><i style="left:77%;width:4px;height:4px;animation-duration:14s;animation-delay:-13s;--drift:-24px"></i><i style="left:82%;width:3px;height:3px;animation-duration:11s;animation-delay:-4s;--drift:16px"></i><i style="left:87%;width:5px;height:5px;animation-duration:13s;animation-delay:-9s;--drift:-28px"></i><i style="left:92%;width:4px;height:4px;animation-duration:12s;animation-delay:-1s;--drift:22px"></i><i style="left:96%;width:3px;height:3px;animation-duration:15s;animation-delay:-7s;--drift:-16px"></i></div>
 <header id="topbar" class="hidden">
   <div class="topbar-in">
-    <button class="menubtn" id="menuBtn" data-act="menu-open" aria-label="Ouvrir le menu"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button><button class="hprofile" data-act="go" data-page="profile"><span class="avatar-ring avatar-sm" id="hAvatar"></span><span><span class="hn" id="hWho">…</span><br><span class="hg" id="hGrade">Grade</span></span></button>
+    <button class="menubtn" id="menuBtn" data-act="menu-open" aria-label="Ouvrir le menu"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button><button class="hprofile" data-act="go" data-page="profile"><span class="avatar-ring avatar-sm" id="hAvatar"></span><span class="hmeta"><span class="hrow"><span class="hname" id="hWho">…</span><span class="hg" id="hGrade">Grade</span></span><span class="hbadges" id="hBadges"></span></span></button>
     <span class="spacer"></span>
     <span class="streakflame" id="hStreak" title="Série quotidienne" aria-label="Série de 0 jour(s)"><span class="fl" aria-hidden="true">🔥</span><span class="n" id="hStreakN">0</span></span>
     <button class="iconbtn" id="mailboxBtn" data-act="go" data-page="mailbox" title="Boîte notifications et cadeaux" aria-label="Ouvrir la boîte notifications et cadeaux"></button>
@@ -2718,7 +2765,8 @@ function openMenu(){renderMenu();$("menuOverlay").classList.remove("hidden");}
 function closeMenu(){const o=$("menuOverlay");if(o)o.classList.add("hidden");}
 function renderHeader(){
   if(!me)return;
-  $("hWho").innerHTML='<span class="hname">'+esc(displayName())+'</span>'+titleBadgeHTML(myTitle())+myPassBadgeHTML();
+  $("hWho").textContent=displayName();
+  if($("hBadges"))$("hBadges").innerHTML=titleBadgeHTML(myTitle())+myPassBadgeHTML();
   renderMailboxBtn();
   const hs=$("hStreak"),hsn=$("hStreakN");
   if(hs){hs.title="Série quotidienne : "+fmt(S().streak||0)+" jour(s) — elle augmente chaque jour";
@@ -2727,7 +2775,7 @@ function renderHeader(){
   const g=String(M().grade||"Débutant");const ge=g.match(/^(\S+)\s+(.*)$/);
   const ha=$("hAvatar");
   if(ha)ha.outerHTML=avatarHTML(S().avatar,"avatar-sm",displayName()).replace('class="avatar-ring','id="hAvatar" class="avatar-ring');
-  if($("hGrade"))$("hGrade").textContent="Grade "+(ge?ge[2]:g);
+  if($("hGrade")){$("hGrade").textContent=(ge?ge[2]:g);$("hGrade").title="Grade "+(ge?ge[2]:g);}
   const ib=$("infoBar");
   if(ib){
     const s=S(),m=M();
