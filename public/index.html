@@ -2256,6 +2256,48 @@ html[data-theme="blackfriday"] .menu-head{background-image:
   url("/blackfriday.webp");background-position:center,center 24%;background-size:auto,cover}
 html[data-theme="normal"] .menu-head{background:
   linear-gradient(165deg,rgba(35,42,105,.92),rgba(13,18,51,.96))}
+
+/* Boutons du menu stylés (demande Nyx 21/12) : chaque bouton a son logo
+   en couleur dans une tuile dégradée, teinte assortie sur le bouton.
+   Couleurs permanentes, aucun motif de Noël : identiques sur tous les
+   thèmes. Aucune animation ni flou : rendu statique, fluide au scroll. */
+#menuPanel .menu-item{--mi1:#3b82f6;--mi2:#1d4ed8;gap:12px;padding:10px 12px;margin:7px 0;
+  border-radius:16px;color:#fff;font-size:1.02rem;letter-spacing:.01em;
+  background:linear-gradient(90deg,rgba(255,255,255,.16),rgba(255,255,255,.07) 58%);
+  background:linear-gradient(90deg,color-mix(in srgb,var(--mi1) 26%,transparent),rgba(255,255,255,.07) 58%);
+  border:1.5px solid rgba(255,255,255,.26);
+  border-color:color-mix(in srgb,var(--mi1) 52%,transparent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 3px 10px rgba(0,0,0,.28);
+  text-shadow:0 1px 3px rgba(0,0,0,.55);
+  transition:transform .08s ease,background-color .12s ease,border-color .12s ease}
+#menuPanel .menu-item:active{transform:scale(.985)}
+#menuPanel .menu-item .icn{flex:none;width:40px;height:40px;padding:9px;border-radius:13px;
+  color:#fff;stroke-width:2.2;background:linear-gradient(145deg,var(--mi1),var(--mi2));
+  border:1px solid rgba(255,255,255,.45);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -3px 6px rgba(0,0,0,.22),0 4px 10px rgba(0,0,0,.38)}
+#menuPanel .menu-item.on{color:#fff;border-color:var(--mi1);
+  background:linear-gradient(90deg,rgba(255,255,255,.30),rgba(255,255,255,.12) 62%);
+  background:linear-gradient(90deg,color-mix(in srgb,var(--mi1) 44%,transparent),rgba(255,255,255,.12) 62%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 0 0 1.5px var(--mi1),0 4px 14px rgba(0,0,0,.34)}
+#menuPanel .menu-item.on .icn{color:#fff}
+#menuPanel .menu-item[data-page="home"]{--mi1:#38bdf8;--mi2:#2563eb}
+#menuPanel .menu-item[data-page="shop"]{--mi1:#fbbf24;--mi2:#f97316}
+#menuPanel .menu-item[data-page="collection"]{--mi1:#c084fc;--mi2:#7c3aed}
+#menuPanel .menu-item[data-page="arena"]{--mi1:#fb7185;--mi2:#dc2626}
+#menuPanel .menu-item[data-page="guilds"]{--mi1:#2dd4bf;--mi2:#0f766e}
+#menuPanel .menu-item[data-page="friends"]{--mi1:#f472b6;--mi2:#db2777}
+#menuPanel .menu-item[data-page="mailbox"]{--mi1:#22d3ee;--mi2:#0284c7}
+#menuPanel .menu-item[data-page="quests"]{--mi1:#a3e635;--mi2:#16a34a}
+#menuPanel .menu-item[data-page="pass"]{--mi1:#fb923c;--mi2:#ea580c}
+#menuPanel .menu-item[data-page="plus"]{--mi1:#fde047;--mi2:#d97706}
+#menuPanel .menu-item[data-page="profile"]{--mi1:#818cf8;--mi2:#4f46e5}
+#menuPanel .menu-item[data-page="settings"]{--mi1:#94a3b8;--mi2:#475569}
+#menuPanel .menu-item[data-act="fullscreen"]{--mi1:#67e8f9;--mi2:#0891b2}
+/* Logos pleins (flamme, couronne, cartes) : remplissage clair sur tuile colorée */
+#menuPanel .menu-item[data-page="pass"] .icn path,
+#menuPanel .menu-item[data-page="plus"] .icn path,
+#menuPanel .menu-item[data-page="collection"] .icn rect{fill:rgba(255,255,255,.38);stroke:#fff}
+#menuPanel .menu-item[data-page="quests"] .icn circle:last-child{fill:#fff}
 </style>
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
@@ -3333,7 +3375,7 @@ function toggleView(){
 const PAGES=[
   {id:"home",icon:"home",label:"Accueil"},
   {id:"shop",icon:"shop",label:"Boutique"},
-  {id:"collection",icon:"book",label:"Collection"},
+  {id:"collection",icon:"cards",label:"Collection"},
   {id:"arena",icon:"swords",label:"Arène"},
   {id:"guilds",icon:"shield",label:"Guildes"},
   {id:"friends",icon:"users",label:"Amis"},
