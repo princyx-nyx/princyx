@@ -2482,6 +2482,55 @@ html[data-theme="normal"] .topframe .hprofile{background:
   .topframe .iconbtn{flex-basis:25px;width:25px}
   .topframe .streakflame{min-width:32px}
 }
+
+/* Correction Nyx 21/12 : la PDP est RONDE et pas compacte, ce n'est
+   pas elle le cadre ovale. Le cadre stylé, c'est la zone À CÔTÉ de la
+   PDP (comme les captures) : pseudo, grade, barre de niveau et
+   titre/badges dedans. Le profil entier n'est plus un ovale. */
+.topframe .hprofile{grid-template-columns:62px minmax(0,1fr);grid-template-rows:auto;
+  column-gap:9px;row-gap:0;align-items:center;padding:2px;
+  border:0;border-radius:0;overflow:visible;background:none;box-shadow:none}
+.topframe .hprofile .avatar-ring{grid-column:1;grid-row:1;flex:none;align-self:center;
+  width:62px;height:62px;aspect-ratio:1;border-radius:50%;box-sizing:border-box}
+.topframe .hmeta{grid-column:2;grid-row:1;display:flex;flex-direction:column;
+  justify-content:center;gap:3px;min-width:0;padding:7px 15px 8px 13px;
+  border:2px solid #ffd83d;border-radius:16px 24px 24px 16px;overflow:hidden;
+  background:linear-gradient(90deg,rgba(8,12,38,.80),rgba(8,12,38,.42) 70%,rgba(8,12,38,.55)),
+    url("/menu-noel.webp") 68% 36%/cover no-repeat,linear-gradient(165deg,#1a2060,#0d1233);
+  box-shadow:inset 0 0 0 1px rgba(120,72,0,.85),inset 0 1px 0 rgba(255,255,255,.35),
+    0 5px 14px rgba(0,0,0,.45)}
+.topframe .hrow{display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:0}
+.topframe .hprofile .hname{font-size:1.08rem;line-height:1.12}
+.topframe .hprofile .hg{font-size:8px;letter-spacing:.11em;line-height:1.25}
+.topframe .hlevel{width:100%;height:13px;margin:1px 0 0}
+.topframe .hlevel b{font-size:.56rem}
+.topframe .hprofile .hbadges{display:flex;flex-wrap:nowrap;align-items:center;gap:3px;min-width:0}
+html[data-theme="nouvelan"] .topframe .hmeta{background-image:
+  linear-gradient(90deg,rgba(20,10,54,.80),rgba(20,10,54,.42) 70%,rgba(20,10,54,.55)),
+  url("/nouvelan.webp");background-position:center,center 30%;background-size:auto,cover}
+html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemps"],
+  [data-theme="ete"],[data-theme="rentree"],[data-theme="halloween"],
+  [data-theme="blackfriday"]) .topframe .hmeta{border-color:var(--t-accent);
+  background-image:linear-gradient(90deg,rgba(8,12,38,.80),rgba(8,12,38,.42) 70%,rgba(8,12,38,.55)),
+    var(--t-scene);background-position:center,center 30%;background-size:auto,cover}
+html[data-theme="normal"] .topframe .hmeta{background:
+  linear-gradient(120deg,rgba(35,42,105,.96),rgba(13,18,51,.98))}
+/* Même correction dans le haut du menu : PDP ronde, pas compacte. */
+.menu-head .menu-me{grid-template-columns:58px minmax(0,1fr)}
+.menu-head .avatar-md{width:58px;height:58px;aspect-ratio:1;border-radius:50%;box-sizing:border-box}
+@media(max-width:560px){
+  .topframe .hprofile{grid-template-columns:54px minmax(0,1fr);column-gap:7px;padding:1px}
+  .topframe .hprofile .avatar-ring{width:54px;height:54px}
+  .topframe .hmeta{padding:6px 12px 7px 11px;border-radius:14px 20px 20px 14px}
+  .topframe .hprofile .hname{font-size:1rem}
+  .topframe .hprofile .hg{font-size:7.2px}
+}
+@media(max-width:380px){
+  .topframe .hprofile{grid-template-columns:48px minmax(0,1fr);column-gap:6px}
+  .topframe .hprofile .avatar-ring{width:48px;height:48px}
+  .menu-head .menu-me{grid-template-columns:52px minmax(0,1fr)}
+  .menu-head .avatar-md{width:52px;height:52px}
+}
 </style>
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
