@@ -1696,6 +1696,84 @@ html[data-theme="normal"] footer::before{content:none;display:none}
 @media(prefers-reduced-motion:reduce){
   html[data-theme="nouvelan"] .xmas-snow i{animation:none;opacity:.5}
 }
+/* ---------- Version PC écran large (mobile inchangé) ---------- */
+@media(min-width:1024px){
+  body:not(.view-mobile) main,
+  body:not(.view-mobile) .topbar-in,
+  body:not(.view-mobile) .infobar,
+  body:not(.view-mobile) footer{
+    max-width:min(1400px,calc(100vw - 48px));margin-left:auto;margin-right:auto}
+  body:not(.view-mobile) main{padding:22px 28px 48px}
+  body:not(.view-mobile) .topbar-in{flex-wrap:nowrap;padding:10px 28px;gap:12px}
+  body:not(.view-mobile) .infobar{padding:0 28px 10px}
+  body:not(.view-mobile) footer{padding-left:28px;padding-right:28px}
+  /* Connexion centrée, largeur raisonnable */
+  body:not(.view-mobile) #authWrap{width:min(520px,calc(100vw - 48px));max-width:520px;margin:6vh auto 48px;padding:0}
+  /* Header propre sur une ligne */
+  body:not(.view-mobile) .hprofile{flex:1 1 auto;min-width:0}
+  body:not(.view-mobile) .hprofile .hn,
+  body:not(.view-mobile) .hprofile .hg{max-width:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* Menu adapté PC */
+  body:not(.view-mobile) #menuPanel{width:360px;padding:20px 18px 22px}
+  body:not(.view-mobile) .menu-item{padding:13px 15px;transition:transform .15s,background .15s,border-color .15s}
+  body:not(.view-mobile) .menu-item:hover{transform:translateX(4px)}
+  /* Multi-colonnes lisibles */
+  body:not(.view-mobile) .cols2{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  body:not(.view-mobile) .cols3{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+  body:not(.view-mobile) .home-best-news{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px}
+  body:not(.view-mobile) .actions4{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  body:not(.view-mobile) .panel{padding:20px 22px;margin:16px 0}
+  body:not(.view-mobile) .hero{padding:28px 30px}
+  /* Cartes / collection / album / sélecteurs */
+  body:not(.view-mobile) .cardgrid{grid-template-columns:repeat(auto-fill,minmax(182px,1fr));gap:16px}
+  body:not(.view-mobile) .admcardgrid{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px}
+  body:not(.view-mobile) .avatargrid{grid-template-columns:repeat(10,minmax(0,1fr))}
+  /* Boutique : extensions en 2 colonnes sur PC */
+  body:not(.view-mobile) .setgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px}
+  body:not(.view-mobile) .setcard{padding:14px 16px}
+  /* Stats, succès, quêtes */
+  body:not(.view-mobile) .statgrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+  body:not(.view-mobile) .achgrid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+  /* Guildes, amis, offres : lignes aérées, pas étirées */
+  body:not(.view-mobile) .guildrow,
+  body:not(.view-mobile) .offerrow,
+  body:not(.view-mobile) .playerrow,
+  body:not(.view-mobile) .packrow{padding:13px 16px;gap:14px}
+  body:not(.view-mobile) .lbrow{padding:11px 10px}
+  /* Pass de saison : colonnes plus larges et lisibles */
+  body:not(.view-mobile) .passcol{flex-basis:112px;width:112px;grid-template-rows:170px 40px 156px}
+  /* Chat global plus grand sur PC */
+  body:not(.view-mobile) #globalChatPanel{right:22px;width:min(430px,calc(100vw - 44px));
+    height:min(680px,calc(100dvh - var(--xmas-garland-h,0px) - 84px))}
+  body:not(.view-mobile) .chatbox{max-height:520px}
+  /* Modales et détail carte */
+  body:not(.view-mobile) .modal{max-width:640px}
+  body:not(.view-mobile) .modal.wide{max-width:980px}
+  body:not(.view-mobile) #toasts{width:min(480px,calc(100vw - 48px))}
+  /* Survols souris, sans effet tactile */
+  body:not(.view-mobile) .poke,
+  body:not(.view-mobile) .setcard,
+  body:not(.view-mobile) .pickcard{transition:transform .15s,border-color .15s}
+  body:not(.view-mobile) .poke:hover,
+  body:not(.view-mobile) .setcard:hover{transform:translateY(-3px)}
+}
+@media(min-width:1600px){
+  body:not(.view-mobile) main,
+  body:not(.view-mobile) .topbar-in,
+  body:not(.view-mobile) .infobar,
+  body:not(.view-mobile) footer{max-width:min(1520px,calc(100vw - 96px))}
+  body:not(.view-mobile) .cardgrid{grid-template-columns:repeat(auto-fill,minmax(196px,1fr))}
+  body:not(.view-mobile) .setgrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(min-width:1024px) and (prefers-reduced-motion:reduce){
+  body:not(.view-mobile) .menu-item,
+  body:not(.view-mobile) .poke,
+  body:not(.view-mobile) .setcard,
+  body:not(.view-mobile) .pickcard{transition:none}
+  body:not(.view-mobile) .menu-item:hover,
+  body:not(.view-mobile) .poke:hover,
+  body:not(.view-mobile) .setcard:hover{transform:none}
+}
 </style>
 <link rel="preload" as="image" href="/noel.webp">
 <script>
