@@ -2204,7 +2204,7 @@ body::before,body::after{filter:none!important}
 }
 
 /* Haut du menu façon capture rose (demande Nyx 21/12) : la carte profil
-   prend le fond Pokémon du thème actif (Noël par défaut) dans un cadre
+   prend l'image Noël dédiée au menu (fond du thème actif sinon) dans un cadre
    doré double, au lieu du panneau sombre + barre guirlande séparée.
    Structure et infos inchangées : avatar, pseudo, badges Admin/PASS/👑+,
    @pseudo · grade, pièces · boosters, bouton fermer. */
@@ -2212,8 +2212,8 @@ html[data-theme="noel"] #menuPanel::before{display:none}
 .menu-head{position:relative;align-items:flex-start;gap:12px;min-height:176px;
   padding:18px 14px 16px;margin-bottom:14px;border:2px solid #ffcb05;border-radius:20px;
   background:
-    linear-gradient(180deg,rgba(8,12,38,.58) 0%,rgba(8,12,38,.30) 42%,rgba(8,12,38,.52) 100%),
-    url("/noel.webp") center 6%/cover no-repeat,
+    linear-gradient(180deg,rgba(8,12,38,.62) 0%,rgba(8,12,38,.34) 42%,rgba(8,12,38,.58) 100%),
+    url("/menu-noel.webp") 60% center/cover no-repeat,
     linear-gradient(165deg,#1a2060,#0d1233);
   box-shadow:0 10px 26px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.22)}
 .menu-head::before{content:"";position:absolute;inset:6px;border:1px solid rgba(255,216,61,.68);
