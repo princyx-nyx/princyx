@@ -366,10 +366,15 @@ const isGameAdminUsername = u => !!u && GAME_ADMIN_USERNAMES.has(String(u).trim(
    déblocage d'un joueur uniquement par la commande ADM (code serveur).
    Avantages ACTIFS pour les débloqués/admins : badge + pseudo doré,
    cadre de profil, chat coloré, récompense quotidienne à réclamer
-   (pièces + 1 booster, une fois par jour Europe/Paris) et cadeau
+   (pièces + 1 booster, une fois par jour Europe/Paris), cadeau
    hebdomadaire déposé dans la boîte notifications (une fois par
-   semaine Europe/Paris). Aucun achat : « Bientôt... » pour les autres. */
-const PLUS_DAILY_COINS = 500, PLUS_WEEKLY_COINS = 2500, PLUS_WEEKLY_PACKS = 2;
+   semaine Europe/Paris), Pass premium gratuit + 1 000 points de
+   pass offerts une fois par saison (automatique, anti-double),
+   +20 % de chances shiny (rang Chromatique, cumulable avec le
+   week-end ×2) et −10 % en boutique. Aucun achat : « Bientôt... »
+   pour les autres. */
+const PLUS_DAILY_COINS = 500, PLUS_WEEKLY_COINS = 2500, PLUS_WEEKLY_PACKS = 2, PLUS_PASS_POINTS = 1000;
+const PLUS_SHINY_MULT = 1.2, PLUS_SHOP_MULT = 0.9;
 const glyphonyxPlusGranted = state => !!(state && state.glyphonyxPlus && state.glyphonyxPlus.unlocked === true);
 const hasGlyphonyxPlus = player => !!player &&
   (isGameAdminUsername(player.username) || glyphonyxPlusGranted(player.state));
@@ -404,7 +409,11 @@ const glyphonyxPlusView = player => {
       available: active && !dailyClaimed, claimed: dailyClaimed,
       set: dailySet ? holidayGiftSetView(dailySet) : null },
     weekly: { week, coins: PLUS_WEEKLY_COINS, packCount: PLUS_WEEKLY_PACKS,
-      giftSent: active && g.weeklyGiftWeek === week } };
+      giftSent: active && g.weeklyGiftWeek === week },
+    pass: { seasonId: passSeason().id, seasonName: passSeason().name,
+      premiumFree: active, points: PLUS_PASS_POINTS,
+      granted: active && g.passSeasonId === passSeason().id,
+      premiumActive: active && hasPremiumPass(player && player.state) } };
 };
 const GRADES = [[0, 'Débutant'], [500, 'Collectionneur'], [2000, 'Chasseur de rares'], [6000, 'Expert TCG'], [15000, 'Maître collectionneur'], [40000, 'Légende Glyphonyx']];
 /* Avatars : vraies cartes TCGdex FR où le Pokémon est bien centré, recadrées
@@ -1107,6 +1116,54 @@ async function ensurePlusWeeklyGift(p, offers) {
   await putPlayer(p);
   return true;
 }
+/* Pass premium Glyphonyx+ : offert aux débloqués/admins, avec
+   1 000 points de pass gratuits, une seule fois par saison.
+   Octroi automatique (connexion/rafraîchissement, déblocage ADM,
+   avant tout achat/réclamation de pass pour ne jamais faire payer
+   un premium déjà offert). Anti-double : marqueur passSeasonId
+   dans l'état (conservé au reset, au reverrouillage et au
+   redéblocage) + insert unique dans offers. Si le verrou existe
+   déjà sans marqueur (requête concurrente en cours, ou plantage
+   entre le verrou et la sauvegarde), on n'écrase pas l'état de
+   l'autre requête : premium affiché tout de suite, et les points
+   ne sont accordés que si le verrou est ancien (> 2 min), donc
+   qu'aucune autre requête ne peut encore être en train de sauver. */
+async function ensurePlusPass(p, offers) {
+  if (!hasGlyphonyxPlus(p) || isGameBanned(p)) return false;
+  const { season, pass } = ensurePass(p.state);
+  const g = p.state.glyphonyxPlus;
+  if (g.passSeasonId === season.id) {
+    if (!pass.premium) { pass.premium = true; await putPlayer(p); return true; }
+    return false;
+  }
+  const id = deterministicUuid(`plus-pass:${p.username}:${season.id}`);
+  const locked = await insertOfferOnce({
+    id, from_user: p.username, to_user: p.username,
+    kind: 'glyphonyxpluspass',
+    payload: { seasonId: season.id, premium: true, points: PLUS_PASS_POINTS },
+    status: 'claimed', created_at: new Date().toISOString()
+  });
+  if (!locked) {
+    const existing = (offers || []).find(o => o.id === id);
+    const age = existing ? Date.now() - Date.parse(existing.created_at || '') : NaN;
+    if (!(age > 120000)) {
+      /* Octroi déjà en cours ailleurs : premium visible dès cette
+         réponse, sans sauvegarder un état possiblement périmé. */
+      pass.premium = true;
+      g.passSeasonId = season.id;
+      return false;
+    }
+    /* Verrou ancien sans marqueur : l'octroi précédent n'a jamais
+       été sauvegardé, on l'applique maintenant (une seule fois,
+       le marqueur ci-dessous bloque ensuite tout nouvel octroi). */
+  }
+  pass.premium = true;
+  pass.points += PLUS_PASS_POINTS;
+  g.passSeasonId = season.id;
+  g.passGrantedAt = Date.now();
+  await putPlayer(p);
+  return true;
+}
 
 /* ---------- Bannissement du jeu (ADM) ---------- */
 function normalizeGameBan(raw) {
@@ -1154,7 +1211,7 @@ function newState() {
     quests: { date: dayKey(), week: weekKey(), progress: {}, weeklyProgress: 0, claimed: [] },
     achievements: [], albumRewards: {}, bestPull: null, pulls: [], pass: null,
     stats: { bestRank: 0, wishesGranted: 0 }, guildNotices: [], ban: null,
-    glyphonyxPlus: { unlocked: false, grantedAt: null, grantedBy: null, dailyClaimedDate: null, dailySetId: null, weeklyGiftWeek: null, chatColor: '#ffcb05', frame: 'crown' }
+    glyphonyxPlus: { unlocked: false, grantedAt: null, grantedBy: null, dailyClaimedDate: null, dailySetId: null, weeklyGiftWeek: null, passSeasonId: null, passGrantedAt: null, chatColor: '#ffcb05', frame: 'crown' }
   };
 }
 function migrate(p) {
@@ -1188,6 +1245,8 @@ function migrate(p) {
     dailyClaimedDate: /^\d{4}-\d{2}-\d{2}$/.test(s.glyphonyxPlus.dailyClaimedDate || '') ? s.glyphonyxPlus.dailyClaimedDate : null,
     dailySetId: s.glyphonyxPlus.dailySetId ? String(s.glyphonyxPlus.dailySetId).slice(0, 40) : null,
     weeklyGiftWeek: /^\d{4}-\d{2}-\d{2}$/.test(s.glyphonyxPlus.weeklyGiftWeek || '') ? s.glyphonyxPlus.weeklyGiftWeek : null,
+    passSeasonId: typeof s.glyphonyxPlus.passSeasonId === 'string' && s.glyphonyxPlus.passSeasonId ? s.glyphonyxPlus.passSeasonId.slice(0, 40) : null,
+    passGrantedAt: Number.isFinite(+s.glyphonyxPlus.passGrantedAt) && +s.glyphonyxPlus.passGrantedAt > 0 ? +s.glyphonyxPlus.passGrantedAt : null,
     chatColor: normalizePlusColor(s.glyphonyxPlus.chatColor),
     frame: normalizePlusFrame(s.glyphonyxPlus.frame) };
   if (!s.holidayGift || typeof s.holidayGift !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(s.holidayGift.date || '') || typeof s.holidayGift.setId !== 'string') s.holidayGift = null;
@@ -1209,10 +1268,11 @@ function migrate(p) {
   if (s.event && s.event.until && Date.now() > s.event.until) s.event = null;
   return p;
 }
-function priceFor(s, typed, setId) {
+function priceFor(s, typed, setId, plus = false) {
   const special = SPECIAL_PACK_PRICES[setId];
   let price = special ? (typed ? special * 1.25 : special) : (typed ? PRICE_TYPED : PRICE);
   if (isWeekend()) price *= 0.8;
+  if (plus) price *= PLUS_SHOP_MULT; /* Glyphonyx+ : −10 % boutique, cumulable */
   if (s.discount) price *= 1 - Math.min(90, Math.max(0, s.discount)) / 100;
   return Math.round(price);
 }
@@ -1871,6 +1931,7 @@ async function meta(p) {
   if (!players.some(x => x.username === p.username)) players.push(p);
   const { offers, records } = await syncGuilds(players);
   await ensurePlusWeeklyGift(p, offers); /* cadeau hebdo Glyphonyx+ dans la boîte */
+  await ensurePlusPass(p, offers); /* Pass premium + 1 000 points Glyphonyx+, 1 fois/saison */
   const bannedNames = bannedUsernameSet(players);
   const visible = visiblePlayers(players);
   const summaryOf = x => playerSummary(x, x.state.guild ? records.get(x.state.guild) : null);
@@ -1910,10 +1971,12 @@ async function meta(p) {
     events: eventsList(s, p.username, gameSettingsFromOffers(offers)),
     dailyAvailableAt: (s.lastDaily || 0) + 20 * 3600e3, drawAvailableAt: (s.lastDraw || 0) + 12 * 3600e3,
     typeOfDay: typeOfDay(), weekend: isWeekend(),
-    discountPct: (isWeekend() ? 20 : 0) + (s.discount || 0),
-    priceNormal: priceFor(s, false), priceTyped: priceFor(s, true),
-    specialPrices: Object.fromEntries(Object.keys(SPECIAL_PACK_PRICES).map(id => [id, priceFor(s, false, id)])),
-    specialPricesTyped: Object.fromEntries(Object.keys(SPECIAL_PACK_PRICES).map(id => [id, priceFor(s, true, id)])),
+    discountPct: Math.round(100 * (1 - (isWeekend() ? 0.8 : 1) *
+      (hasGlyphonyxPlus(p) ? PLUS_SHOP_MULT : 1) *
+      (1 - Math.min(90, Math.max(0, s.discount || 0)) / 100))),
+    priceNormal: priceFor(s, false, null, hasGlyphonyxPlus(p)), priceTyped: priceFor(s, true, null, hasGlyphonyxPlus(p)),
+    specialPrices: Object.fromEntries(Object.keys(SPECIAL_PACK_PRICES).map(id => [id, priceFor(s, false, id, hasGlyphonyxPlus(p))])),
+    specialPricesTyped: Object.fromEntries(Object.keys(SPECIAL_PACK_PRICES).map(id => [id, priceFor(s, true, id, hasGlyphonyxPlus(p))])),
     counts: { distinct: distinct(s), total: totalCards(s), packs: Object.values(s.packs).reduce((a, n) => a + n, 0) },
     albumRewards: s.albumRewards, topPulls, leaderboard,
     guilds: guildBoard, guildLeaderboard: guildBoard, myGuild,
@@ -2076,12 +2139,15 @@ async function ensureSet(id) {
   bySet.set(id, cards); cards.forEach(c => byId.set(c.id, c));
   return cards;
 }
-function weightedPick(cards, shinyBoost, rankWeights = [0, 0, 58, 24, 9, 3.5, 1.2, 0.8, 0]) {
+function weightedPick(cards, shinyMult, rankWeights = [0, 0, 58, 24, 9, 3.5, 1.2, 0.8, 0]) {
+  /* shinyMult : multiplicateur du poids Chromatique/shiny (rang 6).
+     Week-end/événement ×2, Glyphonyx+ ×1,2 (+20 %), cumulables. */
+  const mult = shinyMult === true ? 2 : (Number(shinyMult) > 0 ? Number(shinyMult) : 1);
   const weights = cards.map(c => {
     if (isLegendaryPull(c)) return 0; /* jamais via un emplacement pondéré */
     const r = rank(c.rarity);
     let w = rankWeights[r] || 0;
-    if (shinyBoost && r === 6) w *= 2;
+    if (r === 6) w *= mult;
     return w;
   });
   let x = Math.random() * weights.reduce((a, b) => a + b, 0);
@@ -2103,7 +2169,8 @@ async function drawPack(p, setId, type) {
   add(pool(1).length ? pool(1) : ordinaryCards, 3);
   add(pool(2).length ? pool(2) : ordinaryCards, 1);
   // Emplacement rare pondéré, avec garantie (pity) au bout de 25 boosters sans rang ≥ 4.
-  const shinyBoost = isWeekend() || (s.event && s.event.kind === 'shiny');
+  const shinyBoost = ((isWeekend() || (s.event && s.event.kind === 'shiny')) ? 2 : 1) *
+    (hasGlyphonyxPlus(p) ? PLUS_SHINY_MULT : 1); /* Glyphonyx+ : +20 % shiny */
   let rarePool = ordinaryCards.filter(c => rank(c.rarity) >= 2);
   if ((s.pity || 0) >= PITY_AT - 1) {
     const guaranteed = ordinaryCards.filter(c => rank(c.rarity) >= 4);
@@ -2766,7 +2833,7 @@ const server = http.createServer(async (req, res) => {
       let type = b.type ? String(b.type) : null;
       if (type === 'Électrik') type = 'Électrique';
       if (type && !TYPES.includes(type)) return send(res, 400, { error: 'Type inconnu' });
-      const price = priceFor(s, !!type, setId) * qty;
+      const price = priceFor(s, !!type, setId, hasGlyphonyxPlus(p)) * qty;
       if (s.coins < price) return send(res, 400, { error: `Pas assez de pièces (${price.toLocaleString('fr')} nécessaires)` });
       s.coins -= price;
       const k = setId + (type ? '|' + type : '');
@@ -3250,6 +3317,7 @@ const server = http.createServer(async (req, res) => {
       return done({ tutorialReward: true, message: '🎉 Tutoriel terminé : +1 booster 30e Anniversaire dans ton sac !' });
     }
     if (url.pathname === '/api/pass/buy') {
+      await ensurePlusPass(p); /* Glyphonyx+ : premium déjà offert, jamais à payer */
       const { pass } = ensurePass(s);
       if (pass.premium) return send(res, 409, { error: 'Tu as déjà le Pass premium de cette saison' });
       if (s.coins < PASS_PRICE) return send(res, 400, { error: `Pass premium : ${PASS_PRICE.toLocaleString('fr')} pièces (tu en as ${s.coins.toLocaleString('fr')})` });
@@ -3257,6 +3325,7 @@ const server = http.createServer(async (req, res) => {
       return done({ message: '🔥 Pass premium activé ! Toutes les récompenses premium déjà atteintes sont réclamables.' });
     }
     if (url.pathname === '/api/pass/claim-all') {
+      await ensurePlusPass(p); /* Glyphonyx+ : premium + 1 000 points avant de tout récupérer */
       /* Tout récupérer : d'abord les quêtes terminées (leurs points
          peuvent débloquer de nouveaux niveaux), puis toutes les
          récompenses atteintes et pas encore réclamées, gratuites et
@@ -3351,6 +3420,7 @@ const server = http.createServer(async (req, res) => {
       return done({ message: `🔥 +${PASS_QUEST_POINTS} points de pass (${pass.points} au total)${after > before ? ` — niveau ${after} atteint !` : ''}` });
     }
     if (url.pathname === '/api/pass/claim') {
+      await ensurePlusPass(p); /* Glyphonyx+ : premium offert avant réclamation premium */
       const { season, pass } = ensurePass(s);
       const level = Math.floor(+b.level || 0);
       const track = b.track === 'premium' ? 'premium' : b.track === 'free' ? 'free' : null;
@@ -3648,7 +3718,10 @@ const server = http.createServer(async (req, res) => {
         ts.glyphonyxPlus = enabled
           ? { ...ts.glyphonyxPlus, unlocked: true, grantedAt: Date.now(), grantedBy: p.username }
           : { ...ts.glyphonyxPlus, unlocked: false, grantedAt: null, grantedBy: null };
-        gift = enabled ? '👑 Glyphonyx+ débloqué (test, sans paiement)'
+        /* Pass premium + 1 000 points offerts dès le déblocage
+           (marqueur conservé : reverrouiller/redébloquer ne redonne rien). */
+        if (enabled) await ensurePlusPass(target);
+        gift = enabled ? '👑 Glyphonyx+ débloqué (test, sans paiement) + Pass premium et 1 000 points de pass offerts'
           : '🔒 Glyphonyx+ reverrouillé' + (isGameAdminUsername(target.username) ? ' (admin : accès direct conservé)' : '');
       }
       else if (b.action === 'resetTimers') { ts.lastDaily = 0; ts.lastDraw = 0; gift = 'délais quotidien et pioche réinitialisés'; }
