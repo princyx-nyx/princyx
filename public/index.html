@@ -2184,6 +2184,7 @@ button:not(:disabled):active,[data-act]:active{transform:scale(.96);filter:brigh
   .topbar-in .streakflame{min-width:34px}
   .topbar-in .iconbtn{flex-basis:28px;width:28px}
 }
+button.tapped{transform:scale(.96);filter:brightness(1.18)}
 </style>
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
@@ -2490,15 +2491,66 @@ function applyData(d,opts){
   if(d&&Array.isArray(d.events))d.events.forEach(ev=>toast(String(ev),"gold"));
   if(d&&Array.isArray(d.guildChat)&&social.data){social.data.guildChat=d.guildChat;updateGuildChatLive();}
   if(d&&Array.isArray(d.globalChat))setGlobalChatMessages(d.globalChat,d.online,d);
-  if(d&&d.state){renderAll();refreshOwnChatMessages();
+  if(d&&d.state){renderInstant();refreshOwnChatMessages();
     try{live.lastSig=liveSignature();live.pending=false;}catch(e){}
     if(derivedChanged)refreshDerivedAfterState();}
   return d;
 }
+const ACT_DEDUPE=new Set(["/api/daily","/api/pass/buy","/api/pass/claim-all",
+  "/api/pass/claim-quest","/api/pass/claim","/api/plus/claim-daily",
+  "/api/mailbox/claim","/api/tutorial/complete","/api/draw"]);
+const actInFlight=new Map();
 async function act(path,body,opts){
-  try{const d=await api(path,body===undefined?{}:body);return applyData(d,opts);}
-  catch(e){toast(e.message,"error");return null;}
+  /* Anti-double : un double clic sur une réclamation ne part qu'une fois. */
+  const key=ACT_DEDUPE.has(path)?path+"|"+JSON.stringify(body||{}):null;
+  if(key&&actInFlight.has(key))return actInFlight.get(key);
+  const run=(async()=>{
+    try{const d=await api(path,body===undefined?{}:body);return applyData(d,opts);}
+    catch(e){toast(e.message,"error");return null;}
+  })();
+  if(key){actInFlight.set(key,run);run.finally(()=>actInFlight.delete(key));}
+  return run;
 }
+
+/* ---------------- Actions instantanées (optimistes) ----------------
+   Chat, amis, guildes/salons, échanges, notifications et actions
+   courantes s'appliquent TOUT DE SUITE en local ; le serveur confirme
+   en arrière-plan avec des réponses légères. En cas d'échec, retour
+   automatique à l'état d'avant + toast. Anti-double par clé d'action. */
+const actionInFlight=new Map();
+function onceAction(key,fn){
+  if(actionInFlight.has(key))return actionInFlight.get(key);
+  const run=(async()=>fn())();
+  actionInFlight.set(key,run);
+  run.finally(()=>{if(actionInFlight.get(key)===run)actionInFlight.delete(key);});
+  return run;
+}
+function cloneLocal(v){try{return JSON.parse(JSON.stringify(v));}catch(e){return v;}}
+function renderInstant(){
+  if(!me)return;
+  renderHeader();
+  renderMenu(liveMenuOpen());
+  /* Profil / Glyphonyx+ : patch ciblé, reconstruire la page (20 avatars,
+     cadres, plus beaux tirages) redécodait toutes les images sur mobile. */
+  if(currentPage==="profile"||currentPage==="plus")patchProfileChangeDOM();
+  else renderCurrentPageLive();
+  renderMailboxBtn();
+  renderGlobalChatBtn();
+}
+function backgroundSync(what){
+  if(what==="social")loadSocial(true).catch(()=>{});
+  if(what==="offers")loadOffers(true).catch(()=>{});
+  try{scheduleLive(1800);}catch(e){}
+}
+function playerSummaryLocal(username){
+  const d=socialData();
+  const found=[...(d.players||[]),...(d.friends||[]),
+    ...(d.requestsIn||[]).map(r=>r.from),...(d.requestsOut||[]).map(r=>r.to),
+    ...(d.guildMembers||[])].find(x=>x&&x.username===username);
+  return found?cloneLocal(found):{username,displayName:username,avatar:"pikachu"};
+}
+let globalChatSendQueue=Promise.resolve();
+let guildChatSendQueue=Promise.resolve();
 function normalizeState(){
   const s=me.state;
   s.coins=s.coins||0;s.packs=s.packs||{};s.collection=s.collection||{};
@@ -2607,6 +2659,49 @@ function chatVisualSig(msg){
 }
 /* Après un changement de mon avatar / couleur / cadre, mes anciens
    messages (global + guilde) prennent tout de suite le nouveau style. */
+function patchAvatarRing(ring,keepFrame){
+  if(!ring||!me)return;
+  const def=avatarDef(S().avatar),st=myPlusStyle();
+  if(!keepFrame){
+    ring.classList.toggle("plus-frame",!!st);
+    PLUS_FRAMES.forEach(f=>ring.classList.toggle("plus-frame-"+f.id,!!st&&st.frame===f.id));
+  }
+  if(!def)return;
+  const pos=Array.isArray(def.pos)?def.pos:[.5,.3];
+  ring.style.setProperty("--az",def.zoom||1.9);
+  ring.style.setProperty("--ax",pos[0]);
+  ring.style.setProperty("--ay",pos[1]);
+  ring.title=(def.name||S().avatar)
+    +(st&&!keepFrame?" · Glyphonyx+ · "+plusFrameDef(st.frame).label:"");
+  const url=avatarImgURL(def.image);
+  const img=ring.querySelector("img");
+  if(img&&url&&img.getAttribute("src")!==url){img.src=url;img.alt=def.name||"";}
+  else if(!img&&url)
+    ring.insertAdjacentHTML("beforeend",
+      '<span class="avatar-clip"><img src="'+esc(url)+'" alt="'+esc(def.name||"")+'"></span>');
+}
+function patchOwnChatDOM(){
+  if(!me)return;
+  const st=myPlusStyle();
+  document.querySelectorAll(".chatmsg.me").forEach(msg=>{
+    patchAvatarRing(msg.querySelector(".avatar-ring"));
+    const bubble=msg.querySelector(".bubble");
+    if(bubble){
+      if(st)bubble.style.setProperty("--plus-chat",st.chatColor);
+      else bubble.style.removeProperty("--plus-chat");
+    }
+    const who=msg.querySelector(".who");
+    if(who){
+      const nameEl=who.querySelector(".admin-name,.plus-name");
+      if(nameEl)nameEl.textContent=displayName();
+      const old=who.querySelector(".titlebadge");
+      const html=titleBadgeHTML(myTitle());
+      if(old&&html)old.outerHTML=html;
+      else if(old)old.remove();
+      else if(html&&nameEl)nameEl.insertAdjacentHTML("afterend",html);
+    }
+  });
+}
 function refreshOwnChatMessages(){
   if(!me)return;
   const patch=m=>{
@@ -2622,12 +2717,15 @@ function refreshOwnChatMessages(){
   globalChat.pending=(globalChat.pending||[]).map(patch);
   if(social.data&&Array.isArray(social.data.guildChat))
     social.data.guildChat=social.data.guildChat.map(patch);
-  /* Re-rendu forcé : la PDP (et le style) des anciens messages suit
-     immédiatement, même si la signature semblait inchangée. */
-  globalChat.renderedSig="";
-  social.guildChatRenderedSig="";
-  if(globalChat.open)renderGlobalChatPanel(true);
-  updateGuildChatLive();
+  /* Patch en place uniquement : reconstruire les chats (30 + 50 messages
+     avec images) bloquait le paint sur mobile, d'où l'impression de lenteur
+     malgré l'optimiste. On met aussi les signatures à jour pour que le
+     prochain sondage ne re-rende rien. */
+  patchOwnChatDOM();
+  const visible=globalChat.messages.slice(-GLOBAL_CHAT_VISIBLE_MAX);
+  globalChat.renderedSig=(globalChat.loading&&!visible.length?"loading"
+    :visible.map(chatVisualSig).join("|"))+"#"+(adm.unlocked?"adm":"");
+  if(social.data)social.guildChatRenderedSig=guildChatSig(social.data.guildChat||[]);
 }
 /* avatar : id, ou résumé joueur {avatar,displayName,username} */
 function avatarHTML(avatar,sizeCls,label){
@@ -2664,7 +2762,8 @@ function adminNameHTML(p,name){
 }
 function myNameHTML(){return adminNameHTML({username:me&&me.username,gameAdmin:!!(M()&&M().gameAdmin),glyphonyxPlus:plusAccess()},displayName());}
 function myAvatarHTML(sizeCls){
-  return avatarHTML({avatar:S().avatar,displayName:displayName(),username:me&&me.username,glyphonyxPlus:plusAccess(),plusStyle:myPlusStyle()},sizeCls,displayName());
+  return avatarHTML({avatar:S().avatar,displayName:displayName(),username:me&&me.username,glyphonyxPlus:plusAccess(),plusStyle:myPlusStyle()},sizeCls,displayName())
+    .replace('class="avatar-ring','data-own-avatar="1" class="avatar-ring');
 }
 /* Titres : résumé {id,label,icon,adminOnly} venu du serveur, ou id du joueur courant */
 function titleList(){return (me&&M().titles)||[];}
@@ -4062,11 +4161,36 @@ async function searchWishlist(){
   }catch(e){toast(e.message,"error");coll.wishResults=[];}
   const b2=$("wishResults");if(b2){b2.innerHTML=wishResultsHTML();observeLazy(b2);}
 }
+const wishlistQueues=new Map();
 async function toggleWishlist(cardId){
-  const d=await act("/api/wishlist",{cardId});
-  if(!d)return;
-  coll.wishCards=null;
-  if(currentPage==="collection"&&coll.tab==="wishlist")ensureWishlist();
+  if(!me)return;
+  const list=S().wishlist||(S().wishlist=[]);
+  const adding=!list.includes(cardId);
+  if(adding&&list.length>=25){toast("Tes souhaits sont pleins (25 cartes max).","error");return;}
+  /* Bascule immédiate en local, sauvegarde en file en arrière-plan */
+  S().wishlist=adding?list.concat([cardId]):list.filter(x=>x!==cardId);
+  coll.wishCards=cardListFromIds(S().wishlist);
+  renderInstant();
+  toast(adding?"💫 Ajoutée à tes souhaits":"Retirée de tes souhaits","success");
+  const prev=wishlistQueues.get(cardId)||Promise.resolve();
+  const run=prev.then(async()=>{
+    try{
+      const d=await api("/api/wishlist",{cardId});
+      if(d&&Array.isArray(d.wishlist)
+         &&JSON.stringify(d.wishlist)!==JSON.stringify(S().wishlist)
+         &&wishlistQueues.get(cardId)===run){
+        S().wishlist=d.wishlist;coll.wishCards=cardListFromIds(S().wishlist);renderInstant();
+      }
+    }catch(e){
+      if(wishlistQueues.get(cardId)===run){
+        S().wishlist=adding?S().wishlist.filter(x=>x!==cardId):S().wishlist.concat([cardId]);
+        coll.wishCards=cardListFromIds(S().wishlist);renderInstant();
+        toast(e.message,"error");
+      }
+    }
+  });
+  wishlistQueues.set(cardId,run);
+  return run;
 }
 async function sellDuplicates(){
   const tot=sellSelected();
@@ -4173,6 +4297,7 @@ async function showCardDetail(cardId){
       :"")
     +'</div></div>');
 }
+const teamSaveQueue={q:Promise.resolve(),seq:0,confirmed:null};
 async function toggleTeam(cardId){
   let team=S().team.slice();
   if(team.includes(cardId))team=team.filter(id=>id!==cardId);
@@ -4180,8 +4305,25 @@ async function toggleTeam(cardId){
     if(team.length>=3){toast("Ton équipe est pleine (3 cartes). Retire-en une dans l’Arène.","error");return;}
     team.push(cardId);
   }
-  const d=await act("/api/team",{cardIds:team});
-  if(d){arena.teamCards=null;closeModal();ensureTeamCards();}
+  if(!teamSaveQueue.seq)teamSaveQueue.confirmed=S().team.slice();
+  const seq=++teamSaveQueue.seq;
+  S().team=team;
+  arena.teamCards=team.map(id=>cardCache[id]||{id,name:id});
+  closeModal();renderInstant();
+  toast("⚔️ Équipe mise à jour","success");
+  teamSaveQueue.q=teamSaveQueue.q.then(async()=>{
+    try{
+      await api("/api/team",{cardIds:team});
+      teamSaveQueue.confirmed=team.slice();
+    }catch(e){
+      if(seq===teamSaveQueue.seq){
+        S().team=teamSaveQueue.confirmed.slice();
+        arena.teamCards=S().team.map(id=>cardCache[id]||{id,name:id});
+        renderInstant();toast(e.message,"error");
+      }
+    }
+  });
+  return teamSaveQueue.q;
 }
 /* Sélecteur de carte : source "collection" ou "catalog" */
 function pickCard(source,title,cb,opts){
@@ -4940,14 +5082,12 @@ function bestTeamSelectorPicks(){
 async function saveTeamSelector(){
   const sel=teamSel;if(!sel||sel.loading||sel.saving||sel.error)return;
   const picks=sel.selected.map(p=>({cardId:String(p.cardId),owner:String(p.owner??"")}));
-  sel.saving=true;drawTeamSelector();
-  const d=await act("/api/team",{mode:sel.mode,picks},{silent:true});
-  if(!d){
-    if(teamSel===sel){sel.saving=false;drawTeamSelector();}
-    return;
-  }
+  const snap={team:cloneLocal(S().team||[]),guildTeam:cloneLocal(S().guildTeam||[]),
+    teamCards:arena.teamCards,guildTeamDetails:arena.guildTeamDetails,
+    guildTeamKey:arena.guildTeamKey};
   const byKey={};
   sel.candidates.forEach(cand=>{byKey[teamPickKey(cand.card.id,cand.owner)]=cand;});
+  /* Équipe appliquée et modale fermée tout de suite, sauvegarde derrière */
   if(sel.mode==="gdg"){
     S().guildTeam=picks;
     const details={};
@@ -4968,9 +5108,17 @@ async function saveTeamSelector(){
   const wasGdg=sel.mode==="gdg";
   closeModal();
   toast(wasGdg?"🛡️ Équipe GDG sauvegardée !":"⚔️ Équipe PvP sauvegardée !","success");
-  if(currentPage==="arena"){renderArena();observeLazy($("page-arena"));}
-  else if(currentPage==="guilds"){renderGuilds();observeLazy($("page-guilds"));scrollChatBottom();}
-  else renderAll();
+  renderInstant();
+  if(currentPage==="guilds")scrollChatBottom();
+  try{
+    await api("/api/team",{mode:sel.mode,picks});
+  }catch(e){
+    S().team=snap.team;S().guildTeam=snap.guildTeam;
+    arena.teamCards=snap.teamCards;arena.guildTeamDetails=snap.guildTeamDetails;
+    arena.guildTeamKey=snap.guildTeamKey;
+    renderInstant();
+    toast(e.message,"error");
+  }
 }
 function guildTeamKeyOf(picks){
   return (picks||[]).map(p=>teamPickKey(p.cardId,p.owner)).join("|");
@@ -5502,7 +5650,7 @@ function guildChatMsgHTML(msg){
     +avatarHTML(summary,"avatar-xs")
     +'<div class="bubble"'+(pst?' style="--plus-chat:'+pst.chatColor+'"':"")+'><div class="who">'
     +(isMe?adminNameHTML(summary,name)+titleBadgeHTML(myTitle())+myPlusBadgeHTML():playerNameBtn(summary))
-    +(when?' <span class="when">'+esc(when)+'</span>':"")
+    +(msg.pending?' <span class="when">envoi…</span>':when?' <span class="when">'+esc(when)+'</span>':"")
     +'</div>'+esc(payload.text||msg.text||msg.message||"")+'</div></div>';
 }
 function guildChatMessagesHTML(msgs){
@@ -5685,18 +5833,77 @@ async function sendOffer(){
   if(!to){toast("Choisis d’abord un joueur.","error");return;}
   if(!arena.give){toast("Choisis la carte que tu proposes.","error");return;}
   if(!arena.want){toast("Choisis la carte que tu veux en retour.","error");return;}
-  const d=await act("/api/offer",{kind:"trade",to,
-    give:arena.give.id||arena.give,want:arena.want.id||arena.want});
-  if(d){
+  const give=arena.give,want=arena.want;
+  const giveId=give.id||give,wantId=want.id||want;
+  return onceAction("offer:"+to+":"+giveId+":"+wantId,async()=>{
+    /* Proposition affichée tout de suite dans « Mes propositions envoyées » */
+    const temp={id:"temp-"+Date.now(),from_user:me.username,to_user:to,kind:"trade",
+      status:"en attente",payload:{give:giveId,want:wantId},give,want,
+      from:{username:me.username,displayName:displayName(),avatar:S().avatar},
+      to:playerSummaryLocal(to),created_at:new Date().toISOString()};
+    arena.offers=(arena.offers||[]).concat([temp]);
     arena.give=null;arena.want=null;
-    if(!d.message)toast("Proposition d’échange envoyée !","success");
-    loadOffers(true);
-    renderArena();observeLazy($("page-arena"));
-  }
+    renderInstant();
+    toast("🔁 Proposition d’échange envoyée !","success");
+    try{
+      const d=await api("/api/offer",{kind:"trade",to,give:giveId,want:wantId});
+      if(d&&d.offer)arena.offers=arena.offers.map(o=>o.id===temp.id?d.offer:o);
+      renderInstant();
+      backgroundSync("offers");
+      return d;
+    }catch(e){
+      arena.offers=(arena.offers||[]).filter(o=>o.id!==temp.id);
+      if(!arena.give)arena.give=give;
+      if(!arena.want)arena.want=want;
+      renderInstant();
+      toast(e.message,"error");
+      return null;
+    }
+  });
 }
 async function respondOffer(id,accept){
-  const d=await act("/api/offer/respond",{id,accept:!!accept});
-  if(d)loadOffers(true);
+  return onceAction("offer-respond:"+id,async()=>{
+    const offer=(arena.offers||[]).find(o=>String(o.id)===String(id));
+    if(!offer)return null;
+    const snap={offers:cloneLocal(arena.offers||[]),
+      collection:cloneLocal(S().collection||{}),trades:S().trades||0};
+    /* Réponse appliquée tout de suite : la demande disparaît des reçues,
+       et un échange accepté échange les cartes en local. */
+    offer.status=accept?"accepted":"refused";
+    if(accept&&offer.kind==="trade"){
+      const giveId=(offer.payload&&offer.payload.give)||(offerGive(offer)&&offerGive(offer).id);
+      const wantId=(offer.payload&&offer.payload.want)||(offerWant(offer)&&offerWant(offer).id);
+      if(giveId&&wantId&&(S().collection[wantId]||0)>0){
+        S().collection[wantId]--;
+        if(S().collection[wantId]<=0)delete S().collection[wantId];
+        S().collection[giveId]=(S().collection[giveId]||0)+1;
+        S().trades=(S().trades||0)+1;
+        offer.payload=Object.assign({},offer.payload,{result:"Échange accepté"});
+      }
+    }
+    renderInstant();
+    toast(accept?(offer.kind==="duel"?"⚔️ Duel accepté !":"🔁 Échange accepté !"):"Demande refusée.","success");
+    try{
+      const d=await api("/api/offer/respond",{id,accept:!!accept});
+      if(d&&d.offer){
+        offer.status=d.offer.status||offer.status;
+        if(d.offer.payload&&d.offer.payload.result){
+          offer.payload=Object.assign({},offer.payload,{result:d.offer.payload.result});
+          if(offer.kind==="duel")toast(d.offer.payload.result,"gold");
+        }
+      }
+      if(d&&Array.isArray(d.events))d.events.forEach(ev=>toast(String(ev),"gold"));
+      renderInstant();
+      backgroundSync("offers");
+      return d;
+    }catch(e){
+      arena.offers=snap.offers;S().collection=snap.collection;S().trades=snap.trades;
+      renderInstant();
+      toast(e.message,"error");
+      backgroundSync("offers");
+      return null;
+    }
+  });
 }
 
 /* ---------------- Chat global du jeu ----------------
@@ -5754,8 +5961,9 @@ function setGlobalChatMessages(messages,online,extra){
      affichés, sauf si leur version serveur est arrivée entre-temps. */
   globalChat.pending=(globalChat.pending||[]).filter(temp=>{
     const confirmed=messages.some(m=>m&&me&&m.from_user===me.username
-      &&(m.text||m.message)===temp.text
-      &&parseTime(m.created_at)>=parseTime(temp.created_at)-10000);
+      &&(m.clientId?m.clientId===temp.id
+        :(m.text||m.message)===temp.text
+          &&parseTime(m.created_at)>=parseTime(temp.created_at)-10000));
     return !confirmed;
   });
   globalChat.messages=messages.concat(globalChat.pending).slice(-GLOBAL_CHAT_VISIBLE_MAX);
@@ -5849,7 +6057,7 @@ function renderGlobalChatPanel(keepScroll){
     if((err.style.display!=="none")!==show)err.style.display=show?"":"none";
   }
   const sendBtn=$("globalChatSend");
-  if(sendBtn&&sendBtn.disabled!==!!globalChat.sending)sendBtn.disabled=!!globalChat.sending;
+  if(sendBtn&&sendBtn.disabled)sendBtn.disabled=false; /* envois enchaînés : file séquentielle, jamais bloqué */
   /* Messages : seuls les 30 derniers, et aucun re-rendu si rien n'a changé
      (sondage sans nouveau message = panneau parfaitement immobile). */
   const visible=globalChat.messages.slice(-GLOBAL_CHAT_VISIBLE_MAX);
@@ -5925,13 +6133,14 @@ function toggleGlobalChat(){
   if(globalChat.open)closeGlobalChat();else openGlobalChat();
 }
 async function sendGlobalChat(){
-  const inp=$("globalChatInput");if(!inp||globalChat.sending||!me)return;
+  const inp=$("globalChatInput");if(!inp||!me)return;
   const message=inp.value.trim();
   if(!message)return;
-  globalChat.sending=true;globalChat.error="";
+  globalChat.error="";
   inp.value="";
-  /* Envoi optimiste : le message s’affiche tout de suite, le serveur
-     confirme juste après (anti-spam et modération inchangés). */
+  /* Envoi optimiste instantané, même enchaîné : chaque message s'affiche
+     tout de suite, les envois partent en file séquentielle en arrière-plan
+     (anti-spam et modération serveur inchangés). */
   const temp={id:"temp-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),pending:true,
     from_user:me.username,text:message,message,
     displayName:displayName(),avatar:S().avatar,title:myTitle(),gameAdmin:!!(M()&&M().gameAdmin),
@@ -5939,22 +6148,29 @@ async function sendGlobalChat(){
   globalChat.pending.push(temp);
   globalChat.messages=globalChat.messages.concat([temp]).slice(-GLOBAL_CHAT_VISIBLE_MAX);
   if(globalChat.open)renderGlobalChatPanel(false);
-  try{
-    const d=await api("/api/chat",{message});
-    globalChat.pending=globalChat.pending.filter(t=>t.id!==temp.id);
-    if(Array.isArray(d.globalChat))setGlobalChatMessages(d.globalChat,d.online,d);
-    else await loadGlobalChat();
-  }catch(e){
-    globalChat.pending=globalChat.pending.filter(t=>t.id!==temp.id);
-    globalChat.messages=globalChat.messages.filter(m=>m.id!==temp.id);
-    globalChat.error=e.message||"Message non envoyé";
-    toast(globalChat.error,"error");
-    if(globalChat.open)renderGlobalChatPanel(true);
-    const again=$("globalChatInput");
-    if(again&&!again.value)again.value=message;
-  }
-  globalChat.sending=false;
-  if(globalChat.open)renderGlobalChatPanel(true);
+  const username=me.username;
+  globalChatSendQueue=globalChatSendQueue.then(async()=>{
+    try{
+      const d=await api("/api/chat",{message,clientId:temp.id});
+      if(!me||me.username!==username)return;
+      globalChat.pending=globalChat.pending.filter(t=>t.id!==temp.id);
+      if(d&&d.chatMessage){
+        globalChat.messages=globalChat.messages.map(m=>m.id===temp.id?d.chatMessage:m);
+        if(globalChat.open)renderGlobalChatPanel(true);
+      }else if(Array.isArray(d.globalChat))setGlobalChatMessages(d.globalChat,d.online,d);
+      else loadGlobalChat();
+    }catch(e){
+      if(!me||me.username!==username)return;
+      globalChat.pending=globalChat.pending.filter(t=>t.id!==temp.id);
+      globalChat.messages=globalChat.messages.filter(m=>m.id!==temp.id);
+      globalChat.error=e.message||"Message non envoyé";
+      toast(globalChat.error,"error");
+      if(globalChat.open)renderGlobalChatPanel(true);
+      const again=$("globalChatInput");
+      if(again&&!again.value)again.value=message;
+    }
+  });
+  return globalChatSendQueue;
 }
 async function deleteGlobalChatMessage(id){
   if(!adm.unlocked){toast("Déverrouille le panneau ADM pour modérer le chat.","error");return;}
@@ -5969,16 +6185,42 @@ async function deleteGlobalChatMessage(id){
   }catch(e){toast(e.message,"error");}
 }
 async function sendGuildChat(){
-  const inp=$("guildChatInput");if(!inp)return;
+  const inp=$("guildChatInput");if(!inp||!me)return;
   const message=inp.value.trim();
   if(!message)return;
   inp.value="";
-  const d=await act("/api/guild/chat",{message},{silent:true});
-  if(d){
-    if(Array.isArray(d.guildChat)&&social.data)social.data.guildChat=d.guildChat;
-    renderGuilds();observeLazy($("page-guilds"));scrollChatBottom();
-    loadSocial(true);
-  }else if($("guildChatInput"))$("guildChatInput").value=message;
+  /* Optimiste instantané comme le chat global : affiché tout de suite,
+     envoi en file séquentielle en arrière-plan. */
+  if(!social.data)social.data={friends:[],requestsIn:[],requestsOut:[],players:[],guildChat:[],guildMembers:[],guild:null,myGuild:null,guildRequestsIn:[],guildRequestsOut:[]};
+  const temp={id:"temp-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),pending:true,
+    from_user:me.username,to_user:S().guild||"",guild:S().guild||"",
+    text:message,message,payload:{text:message},
+    displayName:displayName(),avatar:S().avatar,title:myTitle(),
+    gameAdmin:!!(M()&&M().gameAdmin),glyphonyxPlus:plusAccess(),plusStyle:myPlusStyle(),
+    created_at:new Date().toISOString()};
+  social.data.guildChat=(social.data.guildChat||[]).concat([temp]).slice(-50);
+  updateGuildChatLive();scrollChatBottom();
+  const username=me.username;
+  guildChatSendQueue=guildChatSendQueue.then(async()=>{
+    try{
+      const d=await api("/api/guild/chat",{message,clientId:temp.id});
+      if(!me||me.username!==username||!social.data)return;
+      if(d&&d.chatMessage){
+        social.data.guildChat=social.data.guildChat.map(m=>m.id===temp.id?d.chatMessage:m);
+        updateGuildChatLive();
+      }else if(Array.isArray(d.guildChat)){social.data.guildChat=d.guildChat;updateGuildChatLive();}
+      if(d&&Array.isArray(d.events))d.events.forEach(ev=>toast(String(ev),"gold"));
+      backgroundSync();
+    }catch(e){
+      if(!me||me.username!==username||!social.data)return;
+      social.data.guildChat=social.data.guildChat.filter(m=>m.id!==temp.id);
+      updateGuildChatLive();
+      toast(e.message||"Message non envoyé","error");
+      const again=$("guildChatInput");
+      if(again&&!again.value)again.value=message;
+    }
+  });
+  return guildChatSendQueue;
 }
 
 async function guildAction(action,name,extra){
@@ -6034,32 +6276,182 @@ async function guildAction(action,name,extra){
       +"Il pourra de nouveau rejoindre ou demander à rejoindre la guilde.","✅ Oui, débannir");
     if(!ok){reopenProfile();return;}
   }
-  const payload=Object.assign({},extra);delete payload.displayName;
-  const d=await act("/api/guild",Object.assign({action,name:name||""},payload));
-  if(d){
-    await loadSocial(true);
-    if(profileOpen)openGuildProfile(arena.guildProfileName);
-    if(currentPage==="guilds"){renderGuilds();observeLazy($("page-guilds"));scrollChatBottom();}
-  }
-  return d;
+  const key="guild:"+action+":"+(name||"")+":"+(extra.id||extra.username||extra.motif||extra.joinMode||"");
+  return onceAction(key,async()=>{
+    if(!social.data)await loadSocial();
+    const snap={coins:S().coins,guild:S().guild||null,guildLeader:S().guildLeader||null,
+      guildRole:S().guildRole||null,guildTeam:cloneLocal(S().guildTeam||[]),
+      social:cloneLocal(social.data),guilds:cloneLocal(M().guilds||[]),
+      myGuild:cloneLocal(M().myGuild||null)};
+    const d=socialData();
+    const mine=myGuildInfo();
+    const guildRow=(M().guilds||[]).find(g=>g.name===name);
+    const removeRequest=()=>{
+      d.guildRequestsIn=(d.guildRequestsIn||[]).filter(r=>String(r.id)!==String(extra.id));
+      if(mine&&Array.isArray(mine.requests))
+        mine.requests=mine.requests.filter(r=>String(r.id)!==String(extra.id));
+    };
+    const memberLists=()=>[d.guildMembers||[],(mine&&mine.membersList)||[]];
+    /* Application locale immédiate, avant tout appel serveur */
+    if(action==="create"){
+      S().coins=Math.max(0,(S().coins||0)-50000);
+      S().guild=name;S().guildLeader=me.username;S().guildRole="leader";S().guildTeam=[];
+      const motif=guildMotifList().find(m=>m.id===extra.motif)||guildMotifList()[0];
+      const mode=guildModeList().find(m=>m.id===extra.joinMode)||guildModeList()[0];
+      const g={name,mine:true,myRole:"leader",isLeader:true,isDeputy:false,canManage:true,
+        members:1,membersOnline:1,weeklyWarPoints:0,warPoints:0,victories:0,honors:0,level:1,
+        motif,motifId:motif.id,joinMode:mode.id,joinModeLabel:mode.label,joinModeIcon:mode.icon,
+        leader:me.username,leaderName:displayName(),deputies:[],banned:[],requests:[],
+        membersList:[Object.assign(playerSummaryLocal(me.username),
+          {username:me.username,displayName:displayName(),avatar:S().avatar,role:"leader",online:true})],
+        guildTeam:[],myRequestPending:false};
+      d.myGuild=g;d.guild=g;M().myGuild=g;
+      d.guildMembers=g.membersList;d.guildChat=[];d.guildRequestsIn=[];d.guildRequestsOut=[];
+      M().guilds=[g].concat((M().guilds||[]).filter(x=>x.name!==name));
+    }else if(action==="join"){
+      S().coins=Math.max(0,(S().coins||0)-2000);
+      S().guild=name;S().guildRole="member";
+      S().guildLeader=guildRow?(guildRow.leader||null):null;
+      if(guildRow){guildRow.mine=true;guildRow.myRole="member";guildRow.myRequestPending=false;
+        guildRow.members=(guildRow.members||0)+1;}
+      const g=guildRow?cloneLocal(guildRow):{name,members:1};
+      g.mine=true;g.myRole="member";g.canManage=false;
+      if(!Array.isArray(g.membersList))g.membersList=[];
+      g.membersList.push(Object.assign(playerSummaryLocal(me.username),
+        {username:me.username,displayName:displayName(),avatar:S().avatar,role:"member",online:true}));
+      if(!Array.isArray(g.requests))g.requests=[];
+      if(!Array.isArray(g.banned))g.banned=[];
+      d.myGuild=g;d.guild=g;M().myGuild=g;d.guildMembers=g.membersList;d.guildRequestsOut=[];
+    }else if(action==="request"){
+      if(guildRow)guildRow.myRequestPending=true;
+      if(!(d.guildRequestsOut||[]).some(r=>r.to_user===name))
+        d.guildRequestsOut.push({id:"temp-"+Date.now(),to_user:name,guild:name,status:"pending"});
+    }else if(action==="cancelRequest"){
+      if(guildRow)guildRow.myRequestPending=false;
+      d.guildRequestsOut=(d.guildRequestsOut||[]).filter(r=>r.to_user!==name);
+    }else if(action==="acceptRequest"){
+      const req=(d.guildRequestsIn||[]).find(r=>String(r.id)===String(extra.id))
+        ||((mine&&mine.requests)||[]).find(r=>String(r.id)===String(extra.id));
+      removeRequest();
+      if(req){
+        const from=req.from||{username:req.from_user};
+        memberLists().forEach(list=>{
+          if(!list.some(m=>m.username===from.username))
+            list.push(Object.assign(cloneLocal(from),{role:"member"}));
+        });
+        if(mine)mine.members=(mine.members||0)+1;
+      }
+    }else if(action==="refuseRequest"){
+      removeRequest();
+    }else if(action==="setMotif"){
+      const motif=guildMotifList().find(m=>m.id===extra.motif);
+      if(mine&&motif){mine.motif=motif;mine.motifId=motif.id;}
+      const row=(M().guilds||[]).find(g=>g.name===S().guild);
+      if(row&&motif){row.motif=motif;row.motifId=motif.id;}
+    }else if(action==="setJoinMode"){
+      const mode=guildModeList().find(m=>m.id===extra.joinMode);
+      if(mine&&mode){mine.joinMode=mode.id;mine.joinModeLabel=mode.label;mine.joinModeIcon=mode.icon;}
+      const row=(M().guilds||[]).find(g=>g.name===S().guild);
+      if(row&&mode){row.joinMode=mode.id;row.joinModeLabel=mode.label;row.joinModeIcon=mode.icon;}
+      if(extra.joinMode==="closed"){d.guildRequestsIn=[];if(mine)mine.requests=[];}
+    }else if(action==="appointDeputy"||action==="removeDeputy"){
+      const role=action==="appointDeputy"?"deputy":"member";
+      memberLists().forEach(list=>list.forEach(m=>{if(m.username===extra.username)m.role=role;}));
+      if(mine){
+        mine.deputies=(mine.deputies||[]).filter(u=>u!==extra.username);
+        if(role==="deputy")mine.deputies.push(extra.username);
+      }
+    }else if(action==="kickMember"||action==="banMember"){
+      memberLists().forEach((list,i)=>{
+        const kept=list.filter(m=>m.username!==extra.username);
+        if(i===0)d.guildMembers=kept;else if(mine)mine.membersList=kept;
+      });
+      if(mine){
+        mine.members=Math.max(0,(mine.members||1)-1);
+        mine.deputies=(mine.deputies||[]).filter(u=>u!==extra.username);
+        if(action==="banMember"){
+          mine.banned=(mine.banned||[]).filter(x=>x.username!==extra.username);
+          mine.banned.push({username:extra.username,
+            displayName:extra.displayName||extra.username,by:me.username,at:Date.now()});
+        }
+      }
+    }else if(action==="unbanMember"){
+      if(mine)mine.banned=(mine.banned||[]).filter(x=>x.username!==extra.username);
+    }else if(action==="leave"){
+      const old=S().guild;
+      S().guild=null;S().guildLeader=null;S().guildRole=null;S().guildTeam=[];
+      d.myGuild=null;d.guild=null;M().myGuild=null;
+      d.guildMembers=[];d.guildChat=[];d.guildRequestsIn=[];
+      const row=(M().guilds||[]).find(g=>g.name===old);
+      if(row){row.mine=false;row.myRole=null;row.members=Math.max(0,(row.members||1)-1);}
+    }
+    renderInstant();
+    const payload=Object.assign({},extra);delete payload.displayName;
+    try{
+      const res=await api("/api/guild",Object.assign({action,name:name||""},payload));
+      if(res&&res.message)toast(res.message,"success");
+      if(res&&Array.isArray(res.events))res.events.forEach(ev=>toast(String(ev),"gold"));
+      backgroundSync("social");
+      if(profileOpen&&$("modalRoot").innerHTML)openGuildProfile(arena.guildProfileName);
+      return res;
+    }catch(e){
+      S().coins=snap.coins;S().guild=snap.guild;S().guildLeader=snap.guildLeader;
+      S().guildRole=snap.guildRole;S().guildTeam=snap.guildTeam;
+      social.data=snap.social;M().guilds=snap.guilds;M().myGuild=snap.myGuild;
+      renderInstant();
+      toast(e.message,"error");
+      backgroundSync("social");
+      if(profileOpen&&$("modalRoot").innerHTML)openGuildProfile(arena.guildProfileName);
+      return null;
+    }
+  });
 }
 
 /* ---------------- Amis ---------------- */
 async function friendAction(action,username,id){
-  const payload={action};
-  if(username)payload.username=username;
-  if(id!==undefined&&id!==null&&id!=="")payload.id=isNaN(Number(id))?id:Number(id);
-  const d=await act("/api/friend",payload);
-  if(d){
-    if(!d.message)toast(
-      action==="request"?"Demande d’ami envoyée !":
+  const key="friend:"+action+":"+(username||"")+":"+(id||"");
+  return onceAction(key,async()=>{
+    if(!social.data)await loadSocial();
+    const snapSocial=cloneLocal(social.data);
+    const snapFriends=cloneLocal(S().friends||[]);
+    const d=socialData();
+    const summary=playerSummaryLocal(username);
+    /* Application locale immédiate */
+    if(action==="request"){
+      if(!isFriendUser(username)&&!friendPendingUser(username))
+        d.requestsOut.push({id:"temp-"+Date.now(),to_user:username,to:summary,status:"pending"});
+    }else if(action==="accept"){
+      d.requestsIn=d.requestsIn.filter(r=>String(r.id)!==String(id)&&r.from_user!==username);
+      if(!d.friends.some(f=>f.username===username))d.friends.push(summary);
+      S().friends=S().friends||[];
+      if(!S().friends.includes(username))S().friends.push(username);
+    }else if(action==="refuse"){
+      d.requestsIn=d.requestsIn.filter(r=>String(r.id)!==String(id)&&r.from_user!==username);
+    }else if(action==="remove"){
+      d.friends=d.friends.filter(f=>f.username!==username);
+      S().friends=(S().friends||[]).filter(u=>u!==username);
+    }
+    renderInstant();
+    toast(action==="request"?"Demande d’ami envoyée !":
       action==="accept"?"Vous êtes maintenant amis !":
       action==="remove"?"Ami retiré.":"Demande refusée.","success");
-    await loadSocial(true);
-    if(publicPlayer&&username&&publicPlayer.username===username
-       &&$("modalRoot").innerHTML)openPlayerProfile(username);
-  }
-  return d;
+    const payload={action};
+    if(username)payload.username=username;
+    if(id!==undefined&&id!==null&&id!=="")payload.id=isNaN(Number(id))?id:Number(id);
+    try{
+      const res=await api("/api/friend",payload);
+      backgroundSync("social");
+      if(publicPlayer&&username&&publicPlayer.username===username
+         &&$("modalRoot").innerHTML)openPlayerProfile(username);
+      return res;
+    }catch(e){
+      social.data=snapSocial;S().friends=snapFriends;
+      renderInstant();
+      toast(e.message,"error");
+      backgroundSync("social");
+      return null;
+    }
+  });
 }
 function friendStateBtn(p){
   const un=p.username;
@@ -6200,17 +6592,40 @@ function renderMailbox(){
 async function markMailboxRead(){
   if(!me||mailboxMarkingRead||!mailboxData().unread)return;
   mailboxMarkingRead=true;
-  try{
-    const d=await api("/api/mailbox/read",{});
-    applyData(d,{silent:true});
-  }catch(e){/* le badge à accepter reste visible */}
+  /* Badge « non lu » éteint tout de suite, serveur en arrière-plan */
+  const box=mailboxData();
+  (box.items||[]).forEach(x=>{if(x.status!=="claimed")x.read=true;});
+  box.unread=0;
+  renderMailboxBtn();renderMenu(liveMenuOpen());
+  if(currentPage==="mailbox")renderMailbox();
+  try{await api("/api/mailbox/read",{});}
+  catch(e){/* le badge à accepter reste visible */}
   mailboxMarkingRead=false;
 }
 async function claimMailboxGift(id,btn){
-  if(btn){btn.disabled=true;btn.textContent="⏳ Réclamation…";}
-  const d=await act("/api/mailbox/claim",{id});
-  if(!d&&btn){btn.disabled=false;btn.textContent="🎁 Accepter le cadeau";}
-  if(d)renderMailbox();
+  return onceAction("mailbox-claim:"+id,async()=>{
+    const box=mailboxData();
+    const item=(box.items||[]).find(x=>String(x.id)===String(id));
+    const snap=item?{status:item.status,read:item.read,claimedAt:item.claimedAt,
+      pending:box.pending,unread:box.unread,claimed:box.claimed}:null;
+    /* Cadeau marqué accepté tout de suite, badge décrémenté */
+    if(item&&item.status==="pending"){
+      if(!item.read)box.unread=Math.max(0,(box.unread||0)-1);
+      item.status="claimed";item.read=true;item.claimedAt=Date.now();
+      box.pending=Math.max(0,(box.pending||0)-1);
+      box.claimed=(box.claimed||0)+1;
+      renderInstant();
+    }else if(btn){btn.disabled=true;btn.textContent="⏳ Réclamation…";}
+    const d=await act("/api/mailbox/claim",{id});
+    if(!d){
+      if(item&&snap){Object.assign(item,{status:snap.status,read:snap.read,claimedAt:snap.claimedAt});
+        box.pending=snap.pending;box.unread=snap.unread;box.claimed=snap.claimed;}
+      renderInstant();
+      return null;
+    }
+    renderMailbox();
+    return d;
+  });
 }
 function renderQuests(){
   if(!me)return;
@@ -6626,10 +7041,38 @@ function renderPublicProfile(pl){
       :'<p class="muted">Aucune carte dans ses souhaits pour le moment.</p>');
   openModal(h,true);
 }
+const titleSaveQueue={q:Promise.resolve(),seq:0,confirmed:null};
 async function pickTitle(id){
-  if(S().title===id)return;
-  const d=await act("/api/title",{titleId:id});
-  if(d&&!d.state){S().title=id;renderAll();observeLazy(document);}
+  if(!me||S().title===id)return;
+  if(!titleSaveQueue.seq||titleSaveQueue.confirmed===null)
+    titleSaveQueue.confirmed=S().title||"none";
+  const seq=++titleSaveQueue.seq;
+  S().title=id;
+  document.querySelectorAll(".titlepick").forEach(b=>{
+    const on=b.dataset.title===id;
+    b.classList.toggle("on",on);
+    if(on)b.disabled=true;
+    else if(!b.classList.contains("locked")&&!b.classList.contains("adminonly"))b.disabled=false;
+    const st=b.querySelector(".tstate");
+    if(st&&on)st.innerHTML='<span class="yellow">✓ Équipé</span>';
+    else if(st&&st.textContent.indexOf("Équipé")>=0)st.textContent="Choisir";
+  });
+  patchProfileChangeDOM();refreshOwnChatMessages();
+  titleSaveQueue.q=titleSaveQueue.q.then(async()=>{
+    try{
+      const d=await api("/api/title",{titleId:id});
+      titleSaveQueue.confirmed=(d&&d.title)||id;
+      if(d&&d.message)toast(d.message,"success");
+    }catch(e){
+      if(seq===titleSaveQueue.seq){
+        S().title=titleSaveQueue.confirmed;
+        if(currentPage==="profile")renderProfile();
+        patchProfileChangeDOM();refreshOwnChatMessages();
+        toast(e.message,"error");
+      }
+    }
+  });
+  return titleSaveQueue.q;
 }
 function titlesHTML(){
   const list=titleList();
@@ -6669,10 +7112,10 @@ function titlesHTML(){
    sauvegarde serveur en arrière-plan (file séquentielle si clics rapides),
    aucun rechargement complet. En cas d'échec du dernier changement, on
    revient au dernier état confirmé par le serveur. */
-let profileSaveQueue=Promise.resolve();
 let profileChangeSeq=0;
 let confirmedProfile=null;
-let profileSavesPending=0;
+let profileSaveRunning=false;
+const profileSavePending=new Map(); /* path -> dernier changement seulement */
 function profileSnapshot(){
   const st=myPlusStyle();
   return {avatar:S().avatar||"",chatColor:st?st.chatColor:null,frame:st?st.frame:null};
@@ -6688,51 +7131,81 @@ function applyProfileSnapshot(snap){
     if(g){g.style={chatColor:snap.chatColor,frame:snap.frame};g.chatColor=snap.chatColor;g.frame=snap.frame;}
   }
 }
-function renderProfileChangeLocal(){
-  const y=window.scrollY;
-  renderHeader();
-  const overlay=$("menuOverlay"),panel=$("menuPanel");
-  if(overlay&&panel&&!overlay.classList.contains("hidden")){
-    const menuY=panel.scrollTop;renderMenu();panel.scrollTop=menuY;
+/* Patch DOM chirurgical : anneaux, boutons .on, bulles, en-tête.
+   Aucune reconstruction de page, aucune image recréée (sauf la nouvelle
+   PDP, déjà affichée dans la grille donc en cache) : le paint suit le
+   clic immédiatement, même sur mobile. */
+function patchProfileChangeDOM(){
+  if(!me)return;
+  const st=myPlusStyle();
+  const rings=new Set();
+  document.querySelectorAll("[data-own-avatar],#hAvatar,.menu-me .avatar-ring")
+    .forEach(r=>rings.add(r));
+  rings.forEach(r=>patchAvatarRing(r));
+  /* Aperçus de cadres : seule l'image suit, chaque cadre garde le sien */
+  document.querySelectorAll(".plusframepick .avatar-ring")
+    .forEach(r=>patchAvatarRing(r,true));
+  document.querySelectorAll(".avatarpick")
+    .forEach(b=>b.classList.toggle("on",b.dataset.avatar===S().avatar));
+  document.querySelectorAll(".pluscolor")
+    .forEach(b=>b.classList.toggle("on",!!st&&b.dataset.color===st.chatColor));
+  document.querySelectorAll(".plusframepick")
+    .forEach(b=>b.classList.toggle("on",!!st&&b.dataset.frame===st.frame));
+  const colorInp=$("plusChatColor");
+  if(colorInp&&st&&colorInp.value!==st.chatColor)colorInp.value=st.chatColor;
+  const hw=$("hWho");
+  if(hw){hw.textContent=displayName();
+    hw.classList.toggle("admin-name",isGameAdmin({username:me.username,gameAdmin:!!(M()&&M().gameAdmin)}));
+    hw.classList.toggle("plus-name",plusAccess());}
+  const hb=titleBadgeHTML(myTitle())+myPassBadgeHTML()+myPlusBadgeHTML();
+  if($("hBadges"))$("hBadges").innerHTML=hb;
+  if($("hBadgesRow"))$("hBadgesRow").innerHTML=hb;
+  patchOwnChatDOM();
+}
+function renderProfileChangeLocal(){patchProfileChangeDOM();}
+async function runProfileSaves(){
+  if(profileSaveRunning)return;
+  profileSaveRunning=true;
+  const username=me.username;
+  while(profileSavePending.size){
+    const entries=[...profileSavePending.entries()];
+    profileSavePending.clear();
+    for(const [path,item] of entries){
+      try{
+        const d=await api(path,item.body);
+        if(!me||me.username!==username){profileSaveRunning=false;return;}
+        const saved=Object.assign({},confirmedProfile||item.wanted);
+        if(d&&typeof d.avatar==="string")saved.avatar=d.avatar;
+        if(d&&d.plusStyle){saved.chatColor=validPlusColor(d.plusStyle.chatColor)||saved.chatColor;
+          saved.frame=plusFrameDef(d.plusStyle.frame).id;}
+        confirmedProfile=saved;
+        if(item.seq===profileChangeSeq&&!profileSavePending.size
+           &&JSON.stringify(saved)!==JSON.stringify(profileSnapshot())){
+          applyProfileSnapshot(saved);patchProfileChangeDOM();
+        }
+      }catch(e){
+        if(!me||me.username!==username){profileSaveRunning=false;return;}
+        if(item.seq===profileChangeSeq&&!profileSavePending.size&&confirmedProfile){
+          applyProfileSnapshot(confirmedProfile);patchProfileChangeDOM();
+          toast(e.message,"error");
+        }
+      }
+    }
   }
-  if(currentPage==="profile")renderProfile();
-  else if(currentPage==="plus")renderPlus();
-  refreshOwnChatMessages();
-  observeLazy($("page-"+currentPage));
-  window.scrollTo(0,y);
+  profileSaveRunning=false;
 }
 function queueProfileSave(path,body){
-  if(!confirmedProfile)confirmedProfile=profileSnapshot();
+  if(!profileSaveRunning&&!profileSavePending.size)
+    confirmedProfile=profileSnapshot();
   const seq=++profileChangeSeq;
-  const username=me.username;
-  const wanted=profileSnapshot();
-  profileSavesPending++;
-  renderProfileChangeLocal();
-  profileSaveQueue=profileSaveQueue.then(async()=>{
-    try{
-      const d=await api(path,body);
-      if(!me||me.username!==username)return;
-      const saved={...wanted};
-      if(d&&typeof d.avatar==="string")saved.avatar=d.avatar;
-      if(d&&d.plusStyle){saved.chatColor=validPlusColor(d.plusStyle.chatColor)||saved.chatColor;
-        saved.frame=plusFrameDef(d.plusStyle.frame).id;}
-      confirmedProfile=saved;
-      if(seq===profileChangeSeq&&JSON.stringify(saved)!==JSON.stringify(profileSnapshot())){
-        applyProfileSnapshot(saved);renderProfileChangeLocal();
-      }
-    }catch(e){
-      if(!me||me.username!==username)return;
-      if(seq===profileChangeSeq&&confirmedProfile){
-        applyProfileSnapshot(confirmedProfile);renderProfileChangeLocal();
-        toast(e.message,"error");
-      }
-    }finally{profileSavesPending=Math.max(0,profileSavesPending-1);}
-  });
-  return profileSaveQueue;
+  /* Fusion : clics rapides = seul le dernier choix part au serveur,
+     pas une file de sauvegardes qui s'accumule derrière. */
+  profileSavePending.set(path,{body,seq,wanted:profileSnapshot()});
+  patchProfileChangeDOM();
+  runProfileSaves();
 }
 function pickAvatar(id){
   if(!me||S().avatar===id)return;
-  if(!profileSavesPending)confirmedProfile=profileSnapshot();
   S().avatar=id;
   queueProfileSave("/api/avatar",{avatar:id});
 }
@@ -6742,9 +7215,10 @@ function pickPlusStyle(patch){
   const next={chatColor:validPlusColor(patch.chatColor)||cur.chatColor,
     frame:patch.frame?plusFrameDef(patch.frame).id:cur.frame};
   if(next.chatColor===cur.chatColor&&next.frame===cur.frame)return;
-  if(!profileSavesPending)confirmedProfile=profileSnapshot();
   applyProfileSnapshot({avatar:S().avatar,chatColor:next.chatColor,frame:next.frame});
-  queueProfileSave("/api/plus/style",patch);
+  /* Corps complet du style : la fusion des clics rapides garde le dernier
+     état entier, couleur et cadre ne se perdent jamais entre deux clics. */
+  queueProfileSave("/api/plus/style",{chatColor:next.chatColor,frame:next.frame});
 }
 
 /* ---------------- Profil ---------------- */
@@ -6805,7 +7279,17 @@ function renderProfile(){
 }
 async function saveDisplayName(){
   const v=$("displayName").value.trim();
-  await act("/api/profile",{displayName:v});
+  if(v.length<2){toast("Nom affiché : 2 caractères minimum","error");return;}
+  const before=S().displayName;
+  S().displayName=v;
+  renderInstant();refreshOwnChatMessages();
+  toast("Nom affiché mis à jour","success");
+  try{await api("/api/profile",{displayName:v});backgroundSync("social");}
+  catch(e){
+    S().displayName=before;
+    renderInstant();refreshOwnChatMessages();
+    toast(e.message,"error");
+  }
 }
 function openResetModal(){
   openModal('<h2>🗑️ Réinitialiser mon compte</h2>'
@@ -7257,6 +7741,12 @@ document.addEventListener("click",async e=>{
   const el=e.target.closest("[data-act]");
   if(!el)return;
   const actName=el.dataset.act;
+  /* Retour instantané au toucher : le bouton réagit dès le clic, avant
+     toute réponse serveur (les actions optimistes font le reste). */
+  if(el.tagName==="BUTTON"&&!el.disabled){
+    el.classList.add("tapped");
+    setTimeout(()=>el.classList.remove("tapped"),180);
+  }
   /* Sélecteur de carte : un clic sur une carte choisit au lieu d'ouvrir le détail */
   if(actName==="card-detail"&&pickerCb){
     const cb=pickerCb;pickerCb=null;
