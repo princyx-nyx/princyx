@@ -357,6 +357,11 @@ const RARITY_ICONS = ['⚪', '🟢', '🔵', '🟣', '🔥', '💎', '🌈', '�
 const SEASON_PTS = [1, 2, 5, 12, 30, 70, 150, 300, 400];
 const PITY_AT = 25;
 const PRICE = 400, PRICE_TYPED = 500;
+/* Admins du jeu (demande Nyx 21/12) : pseudo bleu partout.
+   Basé sur le nom de COMPTE (unique), jamais sur le pseudo affiché
+   modifiable, pour éviter toute usurpation de la distinction. */
+const GAME_ADMIN_USERNAMES = new Set(['nyx', 'princeleonidas']);
+const isGameAdminUsername = u => !!u && GAME_ADMIN_USERNAMES.has(String(u).trim().toLowerCase());
 const GRADES = [[0, 'Débutant'], [500, 'Collectionneur'], [2000, 'Chasseur de rares'], [6000, 'Expert TCG'], [15000, 'Maître collectionneur'], [40000, 'Légende Glyphonyx']];
 /* Avatars : vraies cartes TCGdex FR où le Pokémon est bien centré, recadrées
    sur l'illustration (pos = centre du Pokémon dans la carte, zoom) pour un
@@ -1505,7 +1510,7 @@ function guildSummary(record, members, viewer, offers, bannedNames) {
   return {
     name: record.to_user, motif, motifId: motif.id,
     joinMode: mode.id, joinModeLabel: mode.label, joinModeIcon: mode.icon, joinModeDesc: mode.desc,
-    leader: leader ? leader.username : null, leaderName: leader ? (leader.state.displayName || leader.username) : null,
+    leader: leader ? leader.username : null, leaderName: leader ? (leader.state.displayName || leader.username) : null, leaderGameAdmin: leader ? isGameAdminUsername(leader.username) : false,
     avatar: leader ? (leader.state.avatar || 'pikachu') : 'pikachu',
     deputies: (pl.deputies || []).filter(u => !hidden.has(u) && members.some(x => x.username === u)),
     members: members.length, membersOnline: members.filter(isOnline).length,
@@ -1605,10 +1610,10 @@ function playerSummary(x, record) {
     avatar: x.state.avatar || 'pikachu', title: titleSummary(x.state), online: isOnline(x), lastSeen: x.state.lastSeen || 0,
     guild: x.state.guild || null,
     guildMotif: motif, guildRole: record ? guildRoleOf(record, x.username) : (x.state.guildRole || null),
-    cards: distinct(x.state), grade: grade(x.state), passPremium: hasPremiumPass(x.state)
+    cards: distinct(x.state), grade: grade(x.state), passPremium: hasPremiumPass(x.state), gameAdmin: isGameAdminUsername(x.username)
   };
 }
-const fallbackSummary = u => ({ username: u, displayName: u, avatar: 'pikachu', title: titleSummary({ title: 'debutant' }), online: false, lastSeen: 0, guild: null, guildMotif: null, guildRole: null, cards: 0, grade: GRADES[0][1], passPremium: false });
+const fallbackSummary = u => ({ username: u, displayName: u, avatar: 'pikachu', title: titleSummary({ title: 'debutant' }), online: false, lastSeen: 0, guild: null, guildMotif: null, guildRole: null, cards: 0, grade: GRADES[0][1], passPremium: false, gameAdmin: isGameAdminUsername(u) });
 const byOnlineThenName = (a, b) => (b.online - a.online) || String(a.displayName).localeCompare(String(b.displayName), 'fr');
 function guildChatView(offers, guild, bannedNames) {
   if (!guild) return [];
@@ -1621,7 +1626,7 @@ function guildChatView(offers, guild, bannedNames) {
       text: (o.payload && o.payload.text) || '', message: (o.payload && o.payload.text) || '',
       displayName: (o.payload && o.payload.displayName) || o.from_user,
       avatar: (o.payload && o.payload.avatar) || 'pikachu',
-      title: (o.payload && o.payload.title) || null,
+      title: (o.payload && o.payload.title) || null, gameAdmin: isGameAdminUsername(o.from_user),
       guildMotif: (o.payload && o.payload.guildMotif) || null,
       guildRole: (o.payload && o.payload.guildRole) || null,
       created_at: o.created_at
@@ -1649,7 +1654,7 @@ function globalChatView(offers, bannedNames) {
       text: (o.payload && o.payload.text) || '', message: (o.payload && o.payload.text) || '',
       displayName: (o.payload && o.payload.displayName) || o.from_user,
       avatar: (o.payload && o.payload.avatar) || 'pikachu',
-      title: (o.payload && o.payload.title) || null,
+      title: (o.payload && o.payload.title) || null, gameAdmin: isGameAdminUsername(o.from_user),
       guild: (o.payload && o.payload.guild) || null,
       guildMotif: (o.payload && o.payload.guildMotif) || null,
       created_at: o.created_at
@@ -1760,7 +1765,7 @@ async function meta(p) {
     .sort((a, b) => b.score - a.score).slice(0, 10);
   const ends = new Date(); ends.setMonth(ends.getMonth() + 1, 1); ends.setHours(0, 0, 0, 0);
   const result = {
-    grade: grade(s), quests: questView(s), achievements: achievementView(s),
+    grade: grade(s), gameAdmin: isGameAdminUsername(p.username), quests: questView(s), achievements: achievementView(s),
     season: { key: s.seasonKey, points: s.season || 0, rank: seasonBoard.findIndex(x => x.username === p.username) + 1 || null, endsAt: ends.getTime() },
     events: eventsList(s, p.username, gameSettingsFromOffers(offers)),
     dailyAvailableAt: (s.lastDaily || 0) + 20 * 3600e3, drawAvailableAt: (s.lastDraw || 0) + 12 * 3600e3,
@@ -2331,7 +2336,7 @@ const server = http.createServer(async (req, res) => {
         team: [...new Set(ts.team || [])].filter(id => ts.collection[id] > 0 && byId.has(id)).slice(0, 3).map(id => publicCard(byId.get(id))),
         isFriend: (s.friends || []).includes(target.username),
         friendPending: pending ? (pending.from_user === p.username ? 'out' : 'in') : null,
-        duelsWon: ts.duelsWon || 0, duelsLost: ts.duelsLost || 0, passPremium: hasPremiumPass(ts)
+        duelsWon: ts.duelsWon || 0, duelsLost: ts.duelsLost || 0, passPremium: hasPremiumPass(ts), gameAdmin: isGameAdminUsername(target.username)
       } });
     }
     if (url.pathname === '/api/guild/chat') {
@@ -2413,7 +2418,7 @@ const server = http.createServer(async (req, res) => {
         oppTeam = battleTeam(opp.state);
         if (!oppTeam.length) return send(res, 400, { error: 'Cet adversaire n’a pas encore de cartes' });
         const online = isOnline(opp);
-        opponent = { username: opp.username, displayName: opp.state.displayName || opp.username, avatar: opp.state.avatar || 'pikachu', title: titleSummary(opp.state), online, botSubstitute: !online };
+        opponent = { username: opp.username, displayName: opp.state.displayName || opp.username, avatar: opp.state.avatar || 'pikachu', title: titleSummary(opp.state), online, botSubstitute: !online, gameAdmin: isGameAdminUsername(opp.username) };
         message = online
           ? `⚔️ Duel contre ${opponent.displayName} (en ligne) !`
           : `🤖 ${opponent.displayName} est hors ligne : un bot joue à sa place avec son équipe.`;
@@ -3205,7 +3210,7 @@ const server = http.createServer(async (req, res) => {
             return (rankOf(a) - rankOf(c)) || ((isOnline(c) ? 1 : 0) - (isOnline(a) ? 1 : 0)) || a.username.localeCompare(c.username, 'fr');
           })
           .slice(0, 20)
-          .map(x => ({ username: x.username, displayName: x.state.displayName || x.username, avatar: x.state.avatar || 'pikachu', title: titleSummary(x.state), online: isOnline(x), guild: x.state.guild || null, ban: gameBanView(x) }));
+          .map(x => ({ username: x.username, displayName: x.state.displayName || x.username, avatar: x.state.avatar || 'pikachu', title: titleSummary(x.state), online: isOnline(x), guild: x.state.guild || null, ban: gameBanView(x), gameAdmin: isGameAdminUsername(x.username) }));
         return send(res, 200, { players: found });
       }
       if (b.action === 'stats') {
