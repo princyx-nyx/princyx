@@ -131,6 +131,94 @@ SETS.forEach(x => {
     x.logoCard = true;
   }
 });
+/* Vraies images de boosters par extension (recherche 21/12) :
+   - Scrydex (images.scrydex.com, produits scellés) : 125 extensions,
+     vérifiées une à une (image réelle, pas le placeholder Scrydex ;
+     coffrets/ETB/blisters écartés : cel25, me06, xy0, mep, si1, miscp, basep).
+   - Bulbagarden Archives (miniatures 400px) : 19 extensions sans image
+     Scrydex (Set de Base FR, Jungle, Fossile, Team Rocket, Gym, Neo,
+     Legendary Collection, Célébrations, 30e Anniversaire, McDonald's
+     2021-2024, Poké Card Creator, Règne Delta).
+   - Galeries/coffres/classiques : booster de l'extension parente
+     (même pochette physique) : 9 extensions.
+   Total : 153/203 extensions, 148/194 en boutique. Sans booster réel
+   connu (repli logo côté client) : promos, kits dresseur, McDonald's
+   2011-2019, Southern Islands, Rumble, Futsal, énergies, Best of Game,
+   My First Battle, Yellow A, Zarbi, Bienvenue à Kalos. */
+const BOOSTER_SCRYDEX_IDS = new Set(["base4", "bw1", "bw10", "bw11", "bw2", "bw3", "bw4", "bw5", "bw6", "bw7", "bw8", "bw9", "col1", "dc1", "det1", "dp1", "dp2", "dp3", "dp4", "dp5", "dp6", "dp7", "dv1", "ecard1", "ecard2", "ecard3", "ex1", "ex10", "ex11", "ex12", "ex13", "ex14", "ex15", "ex16", "ex2", "ex3", "ex4", "ex5", "ex6", "ex7", "ex8", "ex9", "g1", "hgss1", "hgss2", "hgss3", "hgss4", "pl1", "pl2", "pl3", "pl4", "pop1", "pop2", "pop3", "pop4", "pop5", "pop6", "pop7", "pop8", "pop9", "sm1", "sm10", "sm11", "sm115", "sm12", "sm2", "sm3", "sm4", "sm5", "sm6", "sm7", "sm8", "sm9", "sv10", "swsh1", "swsh10", "swsh11", "swsh12", "swsh2", "swsh3", "swsh4", "swsh5", "swsh6", "swsh7", "swsh8", "swsh9", "xy1", "xy10", "xy11", "xy12", "xy2", "xy3", "xy4", "xy5", "xy6", "xy7", "xy8", "xy9"]);
+const BOOSTER_SCRYDEX_ALIAS = {
+  "me01": "me1",
+  "me02": "me2",
+  "me02.5": "me2pt5",
+  "me03": "me3",
+  "me04": "me4",
+  "me05": "me5",
+  "sm3.5": "sm35",
+  "sm7.5": "sm75",
+  "sv01": "sv1",
+  "sv02": "sv2",
+  "sv03": "sv3",
+  "sv03.5": "sv3pt5",
+  "sv04": "sv4",
+  "sv04.5": "sv4pt5",
+  "sv05": "sv5",
+  "sv06": "sv6",
+  "sv06.5": "sv6pt5",
+  "sv07": "sv7",
+  "sv08": "sv8",
+  "sv08.5": "sv8pt5",
+  "sv09": "sv9",
+  "sv10.5b": "zsv10pt5",
+  "sv10.5w": "rsv10pt5",
+  "swsh10.5": "pgo",
+  "swsh12.5": "swsh12pt5",
+  "swsh3.5": "swsh35",
+  "swsh4.5": "swsh45"
+};
+const BOOSTER_BULBA = {
+  "2021swsh": "https://archives.bulbagarden.net/media/upload/thumb/c/c3/McDonalds_Collection_2021_Booster.jpg/400px-McDonalds_Collection_2021_Booster.jpg",
+  "2022swsh": "https://archives.bulbagarden.net/media/upload/thumb/5/5a/McDonalds_Collection_2022_Booster.jpg/400px-McDonalds_Collection_2022_Booster.jpg",
+  "2023sv": "https://archives.bulbagarden.net/media/upload/thumb/7/78/McDonalds_Collection_2023_Booster.jpg/400px-McDonalds_Collection_2023_Booster.jpg",
+  "2024sv": "https://archives.bulbagarden.net/media/upload/b/b1/McDonalds_Collection_2024_Booster.jpg",
+  "30th": "https://archives.bulbagarden.net/media/upload/thumb/4/47/30th_Celebration_Booster.png/400px-30th_Celebration_Booster.png",
+  "base1": "https://archives.bulbagarden.net/media/upload/thumb/4/4d/Base_Set_Booster_Charizard_FR.jpg/400px-Base_Set_Booster_Charizard_FR.jpg",
+  "base2": "https://archives.bulbagarden.net/media/upload/thumb/c/c4/Jungle_Booster_Flareon.jpg/400px-Jungle_Booster_Flareon.jpg",
+  "base3": "https://archives.bulbagarden.net/media/upload/1/1b/Fossil_Booster_Zapdos.jpg",
+  "base5": "https://archives.bulbagarden.net/media/upload/thumb/1/1c/Team_Rocket_Booster_Giovanni.jpg/400px-Team_Rocket_Booster_Giovanni.jpg",
+  "cel25": "https://archives.bulbagarden.net/media/upload/thumb/b/b9/Celebrations_Booster.jpg/400px-Celebrations_Booster.jpg",
+  "ex5.5": "https://archives.bulbagarden.net/media/upload/8/8e/Pok%C3%A9_Card_Creator_Pack_front.png",
+  "gym1": "https://archives.bulbagarden.net/media/upload/thumb/4/4b/Gym_Heroes_Booster_Brock.jpg/400px-Gym_Heroes_Booster_Brock.jpg",
+  "gym2": "https://archives.bulbagarden.net/media/upload/8/8a/Gym_Challenge_Booster_Giovanni.jpg",
+  "lc": "https://archives.bulbagarden.net/media/upload/d/d9/Legendary_Collection_Booster_Mewtwo.jpg",
+  "me06": "https://archives.bulbagarden.net/media/upload/thumb/9/9c/ME6_Booster_Mega_Rayquaza.png/400px-ME6_Booster_Mega_Rayquaza.png",
+  "neo1": "https://archives.bulbagarden.net/media/upload/8/80/Neo_Genesis_Booster_Lugia.jpg",
+  "neo2": "https://archives.bulbagarden.net/media/upload/7/7a/Neo_Discovery_Booster_Umbreon.jpg",
+  "neo3": "https://archives.bulbagarden.net/media/upload/thumb/5/56/Neo_Revelation_Booster_Suicune.jpg/400px-Neo_Revelation_Booster_Suicune.jpg",
+  "neo4": "https://archives.bulbagarden.net/media/upload/e/e0/Neo_Destiny_Booster_Tyranitar.jpg"
+};
+const BOOSTER_PARENT = {
+  "30th-c": "30th",
+  "cel25cc": "cel25",
+  "sma": "sm115",
+  "swsh10tg": "swsh10",
+  "swsh11tg": "swsh11",
+  "swsh12.5gg": "swsh12.5",
+  "swsh12tg": "swsh12",
+  "swsh4.5sv": "swsh4.5",
+  "swsh9tg": "swsh9"
+};
+SETS.forEach(x => {
+  if (BOOSTER_BULBA[x.id]) x.booster = BOOSTER_BULBA[x.id];
+  else if (BOOSTER_SCRYDEX_ALIAS[x.id]) x.booster = 'https://images.scrydex.com/pokemon/' + BOOSTER_SCRYDEX_ALIAS[x.id] + '-s1/medium';
+  else if (BOOSTER_SCRYDEX_IDS.has(x.id)) x.booster = 'https://images.scrydex.com/pokemon/' + x.id + '-s1/medium';
+  else x.booster = null;
+});
+SETS.forEach(x => {
+  if (!x.booster && BOOSTER_PARENT[x.id]) {
+    const p = SETS.find(y => y.id === BOOSTER_PARENT[x.id]);
+    if (p && p.booster) x.booster = p.booster;
+  }
+});
 const SB = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
 const localFile = path.join(ROOT, 'data/local-db.json');
@@ -513,7 +601,7 @@ function holidayGiftDate(now = new Date()) {
   return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
 }
 function holidayGiftSetView(set) {
-  return set ? { id: set.id, name: set.name, logo: set.logo || null, logoCard: !!set.logoCard, count: set.count || (bySet.get(set.id) || []).length } : null;
+  return set ? { id: set.id, name: set.name, logo: set.logo || null, logoCard: !!set.logoCard, booster: set.booster || null, count: set.count || (bySet.get(set.id) || []).length } : null;
 }
 function holidayGiftView(s, now = new Date()) {
   const date = holidayGiftDate(now);
@@ -723,7 +811,7 @@ function passRewardView(s, level, track) {
     card: r.cardId ? publicCard(byId.get(r.cardId)) : null,
     title: r.titleId ? (() => { const t = titleById(r.titleId); return t ? { id: t.id, label: t.label, icon: t.icon } : null; })() : null,
     packDetails: (r.packs || []).map(pk => { const st = SETS.find(x => x.id === pk.setId);
-      return { ...pk, setName: st?.name || pk.setId, logo: st?.logo || null, logoCard: !!st?.logoCard }; }),
+      return { ...pk, setName: st?.name || pk.setId, logo: st?.logo || null, logoCard: !!st?.logoCard, booster: st?.booster || null }; }),
     legacy: track === 'free' && level % 2 !== 0,
     claimed, reached, locked, claimable: reached && !claimed && !locked
   };
@@ -869,7 +957,7 @@ function mailGiftView(o, playersByName) {
       ...rewards,
       packs: rewards.packs.map(pk => {
         const set = SETS.find(x => x.id === pk.setId);
-        return { ...pk, setName: set?.name || pk.setId, logo: set?.logo || null, logoCard: !!set?.logoCard };
+        return { ...pk, setName: set?.name || pk.setId, logo: set?.logo || null, logoCard: !!set?.logoCard, booster: set?.booster || null };
       }),
       cards: rewards.cards.map(c => ({ ...c, card: publicCard(byId.get(c.cardId)) })),
       title: rewards.titleId ? (() => { const t = titleById(rewards.titleId); return t ? { id: t.id, label: t.label, icon: t.icon } : null; })() : null
