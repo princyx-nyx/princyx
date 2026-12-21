@@ -2635,6 +2635,69 @@ function logoImgHTML(set,cls){
     +'data-fb="'+esc(urls.slice(1).join("|"))+'" onerror="logoFallback(this)">'+badge+'</span>';
 }
 
+/* Recadrage des sachets : certaines images de boosters ont du blanc
+   (ou du transparent) autour du sachet. On analyse les pixels d'une
+   copie CORS de l'image, on ne garde que la boîte englobante du
+   sachet (marges quasi blanches/transparentes retirées, 1 px de
+   sécurité conservé pour ne rien couper), et on remplace l'image
+   par la version recadrée. Si l'analyse est impossible (pas de
+   CORS, image déjà serrée), l'image d'origine est gardée telle
+   quelle, en object-fit:contain : le sachet reste entier. */
+const boosterTrimCache={};
+function applyBoosterTrim(img,entry){
+  if(!img||!entry||entry==="none")return;
+  img.dataset.trimmed="1";
+  if(img.classList.contains("packbooster")&&img.parentElement)
+    img.parentElement.style.aspectRatio=entry.w+"/"+entry.h;
+  img.src=entry.url;
+}
+function trimBooster(img){
+  if(!img||img.dataset.trimmed)return;
+  const src=img.dataset.bsrc||"";
+  if(!src||img.getAttribute("src")!==src)return; /* repli logo : on ne touche pas */
+  const cached=boosterTrimCache[src];
+  if(cached!==undefined){applyBoosterTrim(img,cached);return;}
+  boosterTrimCache[src]="none"; /* évite les analyses en double */
+  const probe=new Image();
+  probe.crossOrigin="anonymous";
+  probe.referrerPolicy="no-referrer";
+  probe.onload=function(){
+    try{
+      const w=probe.naturalWidth,h=probe.naturalHeight;
+      if(!w||!h)return;
+      const cv=document.createElement("canvas");cv.width=w;cv.height=h;
+      const cx=cv.getContext("2d",{willReadFrequently:true});
+      cx.drawImage(probe,0,0);
+      const d=cx.getImageData(0,0,w,h).data;
+      let minX=w,minY=h,maxX=-1,maxY=-1;
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        const i=(y*w+x)*4;
+        if(d[i+3]<=16)continue;                              /* transparent */
+        if(d[i]>=250&&d[i+1]>=250&&d[i+2]>=250)continue;    /* blanc du fond */
+        if(x<minX)minX=x;if(x>maxX)maxX=x;
+        if(y<minY)minY=y;if(y>maxY)maxY=y;
+      }
+      if(maxX<0)return;
+      /* Rien à recadrer, ou boîte suspecte : on garde l'original. */
+      if(minX<3&&minY<3&&w-1-maxX<3&&h-1-maxY<3)return;
+      if(maxX-minX+1<w*.4||maxY-minY+1<h*.4)return;
+      minX=Math.max(0,minX-1);minY=Math.max(0,minY-1);
+      maxX=Math.min(w-1,maxX+1);maxY=Math.min(h-1,maxY+1);
+      const cw=maxX-minX+1,ch=maxY-minY+1;
+      const out=document.createElement("canvas");out.width=cw;out.height=ch;
+      out.getContext("2d").drawImage(cv,minX,minY,cw,ch,0,0,cw,ch);
+      const entry={url:out.toDataURL("image/png"),w:cw,h:ch};
+      boosterTrimCache[src]=entry;
+      /* Applique à toutes les occurrences déjà affichées de ce sachet. */
+      document.querySelectorAll("img[data-bsrc]").forEach(el=>{
+        if(el.dataset.bsrc===src&&el.getAttribute("src")===src)applyBoosterTrim(el,entry);
+      });
+    }catch(e){/* canvas bloqué : image d'origine conservée */}
+  };
+  probe.onerror=function(){/* pas de CORS : image d'origine conservée */};
+  probe.src=src;
+}
+
 /* Vrai booster de l'extension si connu (set.booster, côté serveur),
    sinon logo ; si l'image booster échoue, logoFallback enchaîne sur
    les logos FR/EN puis le badge initiales. */
@@ -2643,6 +2706,7 @@ function boosterImgHTML(set,cls){
   const badge='<span class="setbadge" aria-hidden="true" hidden>'+setInitials(set.name)+'</span>';
   const fb=set.logoCard?[set.logo]:logoFallbacks(set.logo);
   return '<span class="setlogo has-booster"><img class="boosterimg '+(cls||"")+'" src="'+esc(set.booster)+'" alt="Booster '+esc(set.name||"")+'" loading="lazy" referrerpolicy="no-referrer" '
+    +'data-bsrc="'+esc(set.booster)+'" onload="trimBooster(this)" '
     +'data-fb="'+esc(fb.join("|"))+'" onerror="logoFallback(this)">'+badge+'</span>';
 }
 /* Pochette d'ouverture : vrai booster plein cadre par-dessus le visuel
@@ -2651,7 +2715,7 @@ function packVisualHTML(set,title,foot,id){
   return '<div class="packvisual'+(set&&set.booster?" has-booster":"")+'"'+(id?' id="'+id+'"':"")+'>'
     +(set?logoImgHTML(set,""):"")
     +'<div class="pt">'+esc(title)+'</div><div>'+(foot||"✨")+'</div>'
-    +(set&&set.booster?'<img class="packbooster" src="'+esc(set.booster)+'" alt="Booster '+esc(set.name||title)+'" referrerpolicy="no-referrer" onerror="this.parentElement.classList.remove(\'has-booster\');this.remove()">':"")
+    +(set&&set.booster?'<img class="packbooster" src="'+esc(set.booster)+'" alt="Booster '+esc(set.name||title)+'" referrerpolicy="no-referrer" data-bsrc="'+esc(set.booster)+'" onload="trimBooster(this)" onerror="this.parentElement.classList.remove(\'has-booster\');this.remove()">':"")
     +'</div>';
 }
 
