@@ -2597,6 +2597,14 @@ header#topbar{padding:6px 8px 0}
   .topframe .iconbtn{flex-basis:29px;width:29px}
   .topframe .streakflame{min-width:38px}
 }
+
+/* Menu principal corrigé validé par Sonayoh : sections, mobile inchangée */
+#menuPanel .menu-section{margin:16px 4px 7px;color:#ffd83d;font-size:.72rem;font-weight:900;letter-spacing:.16em;text-transform:uppercase;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+#menuPanel .menu-head{min-height:190px;padding-top:34px}
+#menuPanel .menu-item{min-height:56px;margin:6px 0}
+#menuPanel .menu-foot{padding:10px 8px 12px}
+#menuPanel .menu-lock{white-space:nowrap}
+@media(max-width:700px){#menuPanel{width:min(326px,88vw)}#menuPanel .menu-head{min-height:182px}}
 </style>
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
@@ -3674,17 +3682,17 @@ function toggleView(){
 
 /* ---------------- Navigation (menu dépliable) ---------------- */
 const PAGES=[
-  {id:"home",icon:"home",label:"Accueil"},
+  {id:"home",icon:"home",label:"Accueil",group:"Jeu"},
   {id:"shop",icon:"shop",label:"Boutique"},
   {id:"collection",icon:"cards",label:"Collection"},
   {id:"arena",icon:"swords",label:"Arène"},
-  {id:"guilds",icon:"shield",label:"Guildes"},
-  {id:"friends",icon:"users",label:"Amis"},
-  {id:"mailbox",icon:"bell",label:"Notifications & cadeaux"},
   {id:"quests",icon:"target",label:"Quêtes"},
   {id:"pass",icon:"flame",label:"Pass de saison"},
   {id:"plus",icon:"crown",label:"Glyphonyx+"},
-  {id:"profile",icon:"user",label:"Profil"},
+  {id:"guilds",icon:"shield",label:"Guildes",group:"Social"},
+  {id:"friends",icon:"users",label:"Amis"},
+  {id:"mailbox",icon:"bell",label:"Notifications & cadeaux"},
+  {id:"profile",icon:"user",label:"Profil",group:"Compte"},
   {id:"settings",icon:"gear",label:"Paramètres"}
 ];
 function menuBadge(id){
@@ -3750,7 +3758,7 @@ function renderMenu(keepPanel){
       const plusChip=pg.id!=="plus"?"":plusLocked
         ?'<span class="menu-lock">🔒 Bientôt...</span>'
         :'<span class="menu-lock test">👑 TEST</span>';
-      return '<button class="menu-item'+(currentPage===pg.id?" on":"")+(plusLocked?" locked":"")+'" data-act="go" data-page="'+pg.id+'"'+(plusLocked?' aria-label="Glyphonyx+, bientôt"':"")+'>'
+      return (pg.group?'<div class="menu-section">'+pg.group+'</div>':"")+'<button class="menu-item'+(currentPage===pg.id?" on":"")+(plusLocked?" locked":"")+'" data-act="go" data-page="'+pg.id+'"'+(plusLocked?' aria-label="Glyphonyx+, bientôt"':"")+'>'
         +(IC[pg.icon]||"")+'<span class="grow">'+pg.label+'</span>'+plusChip
         +(n?'<span class="menu-badge'+(pg.id==="home"||pg.id==="quests"||pg.id==="pass"||pg.id==="mailbox"||pg.id==="plus"?" gold":"")+'">'+(n>99?"99":n)+'</span>':"")
         +'</button>';
