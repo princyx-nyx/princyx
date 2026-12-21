@@ -2403,6 +2403,85 @@ html[data-theme="normal"] .topframe{background:
   .topframe .hprofile .avatar-ring{width:38px;height:38px}
   .topframe .iconbtn{flex-basis:27px;width:27px}
 }
+
+/* Profil en cadre ovale doré Noël, compact (capture Nyx 21/12) :
+   PDP à gauche, pseudo + grade, barre XP, titre/badges dessous,
+   le tout dans un ovale doré sur l'image Noël. Le haut entier est
+   resserré : aucune hauteur imposée, pas de grand vide entre la
+   rangée du haut et les pièces/boosters. */
+.topframe{height:auto;min-height:0}
+.topframe .topbar-in{height:auto;min-height:0;margin:0;align-items:center;flex-wrap:nowrap}
+.topframe .infobar{height:auto;min-height:0;margin:0}
+.topframe .spacer,.topframe .hbadges-row{display:none!important}
+.topframe .hprofile{position:relative;display:grid;flex:1 1 auto;min-width:0;
+  grid-template-columns:46px minmax(0,1fr);grid-template-rows:auto auto auto;
+  column-gap:8px;row-gap:2px;align-items:center;
+  padding:7px 17px 7px 7px;border:2px solid #ffd83d;border-radius:999px;overflow:hidden;
+  background:linear-gradient(90deg,rgba(8,12,38,.80),rgba(8,12,38,.42) 70%,rgba(8,12,38,.55)),
+    url("/menu-noel.webp") 68% 36%/cover no-repeat,linear-gradient(165deg,#1a2060,#0d1233);
+  box-shadow:inset 0 0 0 1px rgba(120,72,0,.85),inset 0 1px 0 rgba(255,255,255,.35),
+    0 5px 14px rgba(0,0,0,.45)}
+.topframe .hmeta{display:contents}
+.topframe .hprofile .avatar-ring{grid-column:1;grid-row:1/4;flex:none;
+  width:46px;height:46px;align-self:center}
+.topframe .hrow{grid-column:2;grid-row:1;display:flex;flex-direction:column;
+  align-items:flex-start;justify-content:center;gap:0;min-width:0}
+.topframe .hprofile .hname{font-size:1rem;line-height:1.1;max-width:100%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topframe .hprofile .hg{font-size:7.5px;letter-spacing:.1em;line-height:1.2;max-width:100%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topframe .hlevel{grid-column:2;grid-row:2;width:100%;height:12px;margin:1px 0 0}
+.topframe .hlevel b{font-size:.54rem;letter-spacing:.04em}
+.topframe .hprofile .hbadges{grid-column:2;grid-row:3;display:flex;flex-wrap:nowrap;
+  align-items:center;gap:3px;min-width:0}
+.topframe .hprofile .hbadges .titlebadge,
+.topframe .hprofile .hbadges .passbadge,
+.topframe .hprofile .hbadges .plusbadge{margin:0;font-size:.56rem;line-height:1.2;
+  padding:1px 6px;white-space:nowrap}
+.topframe .hprofile .hbadges .titlebadge{flex:0 1 auto;min-width:0;
+  overflow:hidden;text-overflow:ellipsis}
+.topframe .hprofile .hbadges .passbadge,
+.topframe .hprofile .hbadges .plusbadge{flex:none}
+html[data-theme="nouvelan"] .topframe .hprofile{background-image:
+  linear-gradient(90deg,rgba(20,10,54,.80),rgba(20,10,54,.42) 70%,rgba(20,10,54,.55)),
+  url("/nouvelan.webp");background-position:center,center 30%;background-size:auto,cover}
+html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemps"],
+  [data-theme="ete"],[data-theme="rentree"],[data-theme="halloween"],
+  [data-theme="blackfriday"]) .topframe .hprofile{border-color:var(--t-accent);
+  background-image:linear-gradient(90deg,rgba(8,12,38,.80),rgba(8,12,38,.42) 70%,rgba(8,12,38,.55)),
+    var(--t-scene);background-position:center,center 30%;background-size:auto,cover}
+html[data-theme="normal"] .topframe .hprofile{background:
+  linear-gradient(120deg,rgba(35,42,105,.96),rgba(13,18,51,.98))}
+@media(max-width:560px){
+  .topframe .topbar-in{padding:6px 6px 1px;gap:3px}
+  .topframe .infobar{padding:2px 6px 6px}
+  .topframe .menubtn{padding:7px 6px;font-size:.78rem}
+  .topframe .hprofile{grid-template-columns:40px minmax(0,1fr);column-gap:6px;
+    padding:6px 13px 6px 6px}
+  .topframe .hprofile .avatar-ring{width:40px;height:40px}
+  .topframe .hprofile .hname{font-size:.92rem}
+  .topframe .hprofile .hg{font-size:6.8px;letter-spacing:.08em}
+  .topframe .hlevel{height:11px}
+  .topframe .hlevel b{font-size:.5rem}
+  .topframe .hprofile .hbadges .titlebadge,
+  .topframe .hprofile .hbadges .passbadge,
+  .topframe .hprofile .hbadges .plusbadge{font-size:.52rem;padding:1px 4px}
+  .topframe .iconbtn{flex-basis:27px;width:27px;height:30px}
+  .topframe .streakflame{min-width:34px;height:30px;padding:0 3px}
+}
+@media(max-width:430px){
+  /* Recharger masqué sur petit mobile : il débordait du cadre et
+     écrasait le profil ovale (reste visible sur écran plus large). */
+  .topframe #refreshBtn{display:none}
+}
+@media(max-width:380px){
+  .topframe .menubtn{padding:6px 5px;font-size:.74rem}
+  .topframe .hprofile{grid-template-columns:36px minmax(0,1fr);column-gap:5px;
+    padding:5px 11px 5px 5px}
+  .topframe .hprofile .avatar-ring{width:36px;height:36px}
+  .topframe .iconbtn{flex-basis:25px;width:25px}
+  .topframe .streakflame{min-width:32px}
+}
 </style>
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
@@ -3622,7 +3701,7 @@ function renderHeader(){
   const gNext=GRADE_STEPS[gIdx+1];
   const gPct=gNext?clamp(Math.round(100*(gScore-GRADE_STEPS[gIdx][0])/(gNext[0]-GRADE_STEPS[gIdx][0])),0,100):100;
   if($("hLevelFill"))$("hLevelFill").style.width=gPct+"%";
-  if($("hLevelText"))$("hLevelText").textContent=gNext?(g+" · "+fmt(gScore)+" / "+fmt(gNext[0])+" pts"):(g+" · "+fmt(gScore)+" pts");
+  if($("hLevelText"))$("hLevelText").textContent=gNext?(fmt(gScore)+" / "+fmt(gNext[0])+" pts"):(fmt(gScore)+" pts");
   if($("hLevel"))$("hLevel").setAttribute("aria-label","Grade "+g+", "+fmt(gScore)+" points"+(gNext?", prochain grade "+gNext[1]+" à "+fmt(gNext[0])+" points":", grade maximum"));
   const ib=$("infoBar");
   if(ib){
