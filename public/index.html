@@ -3921,9 +3921,8 @@ function renderOpening(){
       +'<div class="muted">'+esc(rarityLabel(c))+(c.setName?" · "+esc(c.setName):"")
       +(c.sellValue!==undefined?' · <span class="yellow">🪙 '+fmt(c.sellValue)+'</span>':"")
       +(c.isNew?' · <b style="color:#ff8ac2">NOUVELLE dans ta collection !</b>':"")+'</div></div>'
-      +'<p class="reveal-swipe-hint">👈 Glisse pour passer d’une carte à l’autre 👉</p>'
+      +'<p class="reveal-swipe-hint">👈 Glisse d’un côté ou de l’autre pour la carte suivante 👉</p>'
       +'<div class="btnrow" style="justify-content:center">'
-      +(o.idx>0?'<button class="btn alt" data-act="reveal-prev">⬅️ Précédente</button>':"")
       +(o.idx<o.cards.length-1
         ?'<button class="btn" data-act="reveal-next">'
           +(next&&next._packIndex!==c._packIndex
@@ -4024,9 +4023,8 @@ function attachRevealSwipe(){
     if(x0===null||e.pointerId!==pid)return;
     const dy=e.clientY-y0,adx=Math.abs(dx);
     const go=adx>=52&&adx>Math.abs(dy)*1.25;
-    const d=dx<0?1:-1;
     reset();
-    if(go)revealStep(d);
+    if(go)revealStep(1); /* swipe gauche ou droite : toujours la carte suivante */
   };
   el.addEventListener("pointerup",end);
   el.addEventListener("pointercancel",reset);
@@ -6747,7 +6745,6 @@ document.addEventListener("click",async e=>{
     case "open-pack":openPack(el.dataset.key);break;
     case "tear-pack":tearPack();break;
     case "reveal-next":revealStep(1);break;
-    case "reveal-prev":revealStep(-1);break;
     case "reveal-all":
       if(openState){openState.stage="bilan";renderOpening();}
       break;
