@@ -6665,13 +6665,86 @@ function titlesHTML(){
   }).join("");
   return h+'</div>';
 }
-async function pickAvatar(id){
-  if(S().avatar===id)return;
-  const d=await act("/api/avatar",{avatar:id});
-  if(d){
-    if(!d.state){S().avatar=id;renderAll();refreshOwnChatMessages();observeLazy(document);}
-    if(!d.message)toast("Avatar mis à jour !","success");
+/* Avatar / personnalisation Glyphonyx+ : application locale immédiate,
+   sauvegarde serveur en arrière-plan (file séquentielle si clics rapides),
+   aucun rechargement complet. En cas d'échec du dernier changement, on
+   revient au dernier état confirmé par le serveur. */
+let profileSaveQueue=Promise.resolve();
+let profileChangeSeq=0;
+let confirmedProfile=null;
+let profileSavesPending=0;
+function profileSnapshot(){
+  const st=myPlusStyle();
+  return {avatar:S().avatar||"",chatColor:st?st.chatColor:null,frame:st?st.frame:null};
+}
+function applyProfileSnapshot(snap){
+  if(!snap||!me)return;
+  S().avatar=snap.avatar;
+  if(snap.chatColor&&snap.frame){
+    if(S().glyphonyxPlus&&typeof S().glyphonyxPlus==="object"){
+      S().glyphonyxPlus.chatColor=snap.chatColor;S().glyphonyxPlus.frame=snap.frame;
+    }
+    const g=plusInfo();
+    if(g){g.style={chatColor:snap.chatColor,frame:snap.frame};g.chatColor=snap.chatColor;g.frame=snap.frame;}
   }
+}
+function renderProfileChangeLocal(){
+  const y=window.scrollY;
+  renderHeader();
+  const overlay=$("menuOverlay"),panel=$("menuPanel");
+  if(overlay&&panel&&!overlay.classList.contains("hidden")){
+    const menuY=panel.scrollTop;renderMenu();panel.scrollTop=menuY;
+  }
+  if(currentPage==="profile")renderProfile();
+  else if(currentPage==="plus")renderPlus();
+  refreshOwnChatMessages();
+  observeLazy($("page-"+currentPage));
+  window.scrollTo(0,y);
+}
+function queueProfileSave(path,body){
+  if(!confirmedProfile)confirmedProfile=profileSnapshot();
+  const seq=++profileChangeSeq;
+  const username=me.username;
+  const wanted=profileSnapshot();
+  profileSavesPending++;
+  renderProfileChangeLocal();
+  profileSaveQueue=profileSaveQueue.then(async()=>{
+    try{
+      const d=await api(path,body);
+      if(!me||me.username!==username)return;
+      const saved={...wanted};
+      if(d&&typeof d.avatar==="string")saved.avatar=d.avatar;
+      if(d&&d.plusStyle){saved.chatColor=validPlusColor(d.plusStyle.chatColor)||saved.chatColor;
+        saved.frame=plusFrameDef(d.plusStyle.frame).id;}
+      confirmedProfile=saved;
+      if(seq===profileChangeSeq&&JSON.stringify(saved)!==JSON.stringify(profileSnapshot())){
+        applyProfileSnapshot(saved);renderProfileChangeLocal();
+      }
+    }catch(e){
+      if(!me||me.username!==username)return;
+      if(seq===profileChangeSeq&&confirmedProfile){
+        applyProfileSnapshot(confirmedProfile);renderProfileChangeLocal();
+        toast(e.message,"error");
+      }
+    }finally{profileSavesPending=Math.max(0,profileSavesPending-1);}
+  });
+  return profileSaveQueue;
+}
+function pickAvatar(id){
+  if(!me||S().avatar===id)return;
+  if(!profileSavesPending)confirmedProfile=profileSnapshot();
+  S().avatar=id;
+  queueProfileSave("/api/avatar",{avatar:id});
+}
+function pickPlusStyle(patch){
+  if(!me||!plusAccess())return;
+  const cur=myPlusStyle()||{chatColor:"#ffcb05",frame:"crown"};
+  const next={chatColor:validPlusColor(patch.chatColor)||cur.chatColor,
+    frame:patch.frame?plusFrameDef(patch.frame).id:cur.frame};
+  if(next.chatColor===cur.chatColor&&next.frame===cur.frame)return;
+  if(!profileSavesPending)confirmedProfile=profileSnapshot();
+  applyProfileSnapshot({avatar:S().avatar,chatColor:next.chatColor,frame:next.frame});
+  queueProfileSave("/api/plus/style",patch);
 }
 
 /* ---------------- Profil ---------------- */
@@ -7315,21 +7388,16 @@ document.addEventListener("click",async e=>{
       el.disabled=true;
       await act("/api/plus/claim-daily",{});
       break;}
-    case "plus-chat-color":{
-      el.disabled=true;
-      await act("/api/plus/style",{chatColor:el.dataset.color});
-      break;}
+    case "plus-chat-color":
+      pickPlusStyle({chatColor:el.dataset.color});break;
     case "plus-chat-color-custom":{
       const inp=$("plusChatColor");
       const color=inp?validPlusColor(inp.value):null;
       if(!color){toast("Choisis une couleur valide.","error");break;}
-      el.disabled=true;
-      await act("/api/plus/style",{chatColor:color});
+      pickPlusStyle({chatColor:color});
       break;}
-    case "plus-frame":{
-      el.disabled=true;
-      await act("/api/plus/style",{frame:el.dataset.frame});
-      break;}
+    case "plus-frame":
+      pickPlusStyle({frame:el.dataset.frame});break;
     case "daily":{
       const d=await act("/api/daily",{});
       if(d&&!d.message)toast("🎁 Quotidien récupéré !","success");
