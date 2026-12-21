@@ -2835,6 +2835,79 @@ body.view-mobile .topframe .hprofile[class*="deco-"] .avatar-ring{width:clamp(62
 .topframe .hprofile[class*="deco-"] .avatar-ring img{width:100%!important;height:100%!important;object-fit:cover!important;display:block}
 @media(max-width:700px){.topframe .hprofile[class*="deco-"]{height:clamp(96px,29vw,132px)}.topframe .hprofile[class*="deco-"] .hlevel{height:15px}}
 body.view-mobile .topframe .hprofile[class*="deco-"]{height:clamp(96px,29vw,132px)}
+
+/* Cadrage optimal des décorations A/B/C/D (mobile + PC) :
+   l'ancien cadre doré et ses positions absolues ne doivent pas se
+   superposer à l'image du collègue. Tout le texte reste dans la zone
+   centrale libre de chaque modèle, sur un voile sombre qui fait
+   ressortir le pseudo sans masquer les Pokémon des côtés. */
+.topframe .hprofile[class*="deco-"]{--deco-name:1.68rem;--deco-grade:9.5px;
+  --deco-bar:16px;--deco-badge:.68rem;height:clamp(104px,24vw,178px);min-height:0}
+.topframe .hprofile[class*="deco-"] .avatar-ring{left:13.2%;width:18.4%;min-width:58px;z-index:3}
+.topframe .hprofile.deco-a .avatar-ring{left:17.5%}
+.topframe .hprofile[class*="deco-"] .hmeta{position:relative;height:100%;min-height:0;
+  box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;
+  gap:4px;margin:0 22% 0 28.5%;padding:12px 16px;border:1px solid rgba(255,216,61,.30);
+  border-radius:18px;background:linear-gradient(90deg,rgba(3,6,24,.78),rgba(3,6,24,.58) 72%,rgba(3,6,24,.34))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 6px 18px rgba(0,0,0,.28)!important}
+.topframe .hprofile.deco-a .hmeta{margin-left:29%;margin-right:21%}
+.topframe .hprofile.deco-b .hmeta{margin-left:28%;margin-right:22%}
+.topframe .hprofile.deco-c .hmeta{margin-left:27%;margin-right:23%}
+.topframe .hprofile.deco-d .hmeta{margin-left:32.5%;margin-right:8.5%}
+.topframe .hprofile[class*="deco-"] .hmeta::before,
+.topframe .hprofile[class*="deco-"] .hmeta::after{display:none!important;content:none!important}
+.topframe .hprofile[class*="deco-"] .hrow{order:1;position:static;display:flex;
+  flex-direction:column;align-items:flex-start;gap:2px;min-width:0;max-width:100%}
+.topframe .hprofile[class*="deco-"] .hname{display:block;max-width:100%;
+  font-size:var(--deco-name);font-weight:1000;line-height:1.02;letter-spacing:.01em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;
+  text-shadow:0 2px 0 rgba(0,0,0,.55),0 3px 10px rgba(0,0,0,.95),0 0 18px rgba(0,0,0,.65)}
+.topframe .hprofile[class*="deco-"] .hname.admin-name,
+.topframe .hprofile[class*="deco-"] .hname.plus-name{text-shadow:none;filter:none}
+.topframe .hprofile[class*="deco-"] .hg{position:static;max-width:100%;
+  font-size:var(--deco-grade);font-weight:900;letter-spacing:.09em;line-height:1.2;
+  color:#ffe9a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  text-shadow:0 1px 4px rgba(0,0,0,.95)}
+.topframe .hprofile[class*="deco-"] .hlevel{order:2;position:relative;left:auto;right:auto;
+  bottom:auto;width:100%;height:var(--deco-bar);margin:1px 0 0;overflow:hidden;
+  border:1px solid rgba(255,216,61,.85);border-radius:999px;background:rgba(3,6,24,.82)}
+.topframe .hprofile[class*="deco-"] .hlevel b{position:absolute;inset:0;top:auto;left:auto;
+  transform:none;display:flex;align-items:center;justify-content:center;padding:0;
+  font-size:.64rem;line-height:1;color:#fff;background:none;
+  text-shadow:0 1px 3px rgba(0,0,0,.95);white-space:nowrap}
+.topframe .hprofile[class*="deco-"] .hbadges{order:3;position:static;left:auto;bottom:auto;
+  transform:none;display:flex;flex-wrap:nowrap;justify-content:flex-start;align-items:center;
+  gap:5px;max-width:100%;min-width:0}
+.topframe .hprofile[class*="deco-"] .hbadges:empty{display:none}
+.topframe .hprofile[class*="deco-"] .hbadges .titlebadge,
+.topframe .hprofile[class*="deco-"] .hbadges .passbadge,
+.topframe .hprofile[class*="deco-"] .hbadges .plusbadge{margin:0;flex:none;
+  font-size:var(--deco-badge);line-height:1.2;padding:2px 9px;white-space:nowrap}
+.topframe .hprofile[class*="deco-"] .hbadges .titlebadge{flex:0 1 auto;min-width:0;
+  overflow:hidden;text-overflow:ellipsis}
+@media(max-width:700px){
+ .topframe .hprofile[class*="deco-"]{--deco-name:1.24rem;--deco-grade:7.4px;
+   --deco-bar:14px;--deco-badge:.58rem;height:clamp(100px,29vw,132px)}
+ .topframe .hprofile[class*="deco-"] .hmeta{gap:3px;padding:8px 11px;border-radius:14px}
+ .topframe .hprofile[class*="deco-"] .hlevel b{font-size:.56rem}
+ .topframe .hprofile[class*="deco-"] .hbadges{gap:3px}
+ .topframe .hprofile[class*="deco-"] .hbadges .titlebadge,
+ .topframe .hprofile[class*="deco-"] .hbadges .passbadge,
+ .topframe .hprofile[class*="deco-"] .hbadges .plusbadge{padding:1px 6px}
+}
+body.view-mobile .topframe .hprofile[class*="deco-"]{--deco-name:1.24rem;--deco-grade:7.4px;
+  --deco-bar:14px;--deco-badge:.58rem;height:clamp(100px,29vw,132px)}
+body.view-mobile .topframe .hprofile[class*="deco-"] .hmeta{gap:3px;padding:8px 11px;border-radius:14px}
+body.view-mobile .topframe .hprofile[class*="deco-"] .hlevel b{font-size:.56rem}
+body.view-mobile .topframe .hprofile[class*="deco-"] .hbadges{gap:3px}
+body.view-mobile .topframe .hprofile[class*="deco-"] .hbadges .titlebadge,
+body.view-mobile .topframe .hprofile[class*="deco-"] .hbadges .passbadge,
+body.view-mobile .topframe .hprofile[class*="deco-"] .hbadges .plusbadge{padding:1px 6px}
+@media(max-width:380px){
+ .topframe .hprofile[class*="deco-"]{--deco-name:1.08rem;--deco-grade:6.6px;
+   --deco-bar:13px;--deco-badge:.53rem}
+ .topframe .hprofile[class*="deco-"] .hmeta{padding:7px 9px}
+}
 </style>
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
