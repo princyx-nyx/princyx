@@ -2332,6 +2332,77 @@ html[data-theme="normal"] .menu-head{background:
 #menuPanel .menu-item[data-page="plus"] .icn path,
 #menuPanel .menu-item[data-page="collection"] .icn rect{fill:rgba(255,255,255,.38);stroke:#fff}
 #menuPanel .menu-item[data-page="quests"] .icn circle:last-child{fill:#fff}
+
+/* Haut du jeu en cadre stylé allégé (capture orange Nyx 21/12) :
+   un seul cadre image selon le thème (Noël par défaut), PDP + pseudo,
+   barre de progression du grade, pièces/boosters dessous, menu/chat
+   et boutons intégrés dans le cadre. Aucun flou ni animation. */
+header#topbar{background:transparent!important;border-bottom:0!important;
+  padding:6px 6px 2px;box-shadow:none!important}
+.topframe{position:relative;max-width:48rem;margin:0 auto;overflow:hidden;
+  border:2px solid #ffcb05;border-radius:20px;
+  background:linear-gradient(90deg,rgba(8,12,38,.72),rgba(8,12,38,.38) 55%,rgba(8,12,38,.55)),
+    url("/menu-noel.webp") 62% 42%/cover no-repeat,linear-gradient(165deg,#1a2060,#0d1233);
+  box-shadow:0 8px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.25)}
+body.view-desktop .topframe{max-width:72rem}
+.topframe::before{content:"";position:absolute;inset:5px;border:1px solid rgba(255,216,61,.55);
+  border-radius:15px;pointer-events:none;z-index:0}
+.topframe::after{content:"✦";position:absolute;top:0;left:50%;transform:translateX(-50%);
+  color:#ffd83d;font-size:.75rem;line-height:1;text-shadow:0 0 8px rgba(255,216,61,.9);
+  pointer-events:none;z-index:1}
+.topframe .topbar-in,.topframe .infobar{position:relative;z-index:1}
+.topframe .topbar-in{max-width:none;padding:8px 10px 2px;gap:5px}
+.topframe .infobar{max-width:none;padding:3px 10px 8px;flex-wrap:nowrap;
+  overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.topframe .infobar::-webkit-scrollbar{display:none}
+.topframe .minichip{flex:none;background:rgba(8,10,34,.78)!important;
+  border:1.5px solid rgba(255,216,61,.55);white-space:nowrap;overflow:hidden}
+.topframe .minichip.event{max-width:74vw;text-overflow:ellipsis}
+.topframe .menubtn{align-self:center;border-radius:12px;padding:8px 9px}
+.topframe .hprofile{background:transparent;border:0;box-shadow:none;padding:2px 4px 2px 2px}
+.topframe .hprofile .avatar-ring{flex-basis:46px;width:46px;height:46px;
+  border:2.5px solid #ffd83d;box-shadow:0 0 0 2px rgba(120,72,0,.75),0 5px 14px rgba(0,0,0,.5)}
+.topframe .hprofile .hname{font-size:1.05rem;text-shadow:0 1px 3px rgba(0,0,0,.95)}
+.topframe .hprofile .hg{color:#ffe9a8;text-shadow:0 1px 3px rgba(0,0,0,.95)}
+.topframe .iconbtn,.topframe .streakflame{align-self:center;background:rgba(8,10,34,.72)!important;
+  border:1.5px solid rgba(255,216,61,.55);border-radius:12px}
+.hlevel{position:relative;display:block;width:min(220px,100%);height:14px;margin-top:4px;
+  overflow:hidden;border:1px solid rgba(255,216,61,.75);border-radius:999px;
+  background:rgba(5,7,26,.78);box-shadow:inset 0 1px 3px rgba(0,0,0,.7)}
+.hlevel i{display:block;height:100%;width:0;border-radius:999px;
+  background:linear-gradient(90deg,#ff8a3d,#ffcb05,#ffe873)}
+.hlevel b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:.58rem;font-weight:900;letter-spacing:.06em;color:#fff;line-height:1;
+  text-shadow:0 1px 2px rgba(0,0,0,.95);white-space:nowrap;overflow:hidden}
+html[data-theme="nouvelan"] .topframe{background-image:
+  linear-gradient(90deg,rgba(20,10,54,.72),rgba(20,10,54,.38) 55%,rgba(20,10,54,.55)),
+  url("/nouvelan.webp");background-position:center,center 30%;background-size:auto,cover}
+html:is([data-theme="saintvalentin"],[data-theme="paques"],[data-theme="printemps"],
+  [data-theme="ete"],[data-theme="rentree"],[data-theme="halloween"],
+  [data-theme="blackfriday"]) .topframe{border-color:var(--t-accent);
+  background-image:linear-gradient(90deg,rgba(8,12,38,.72),rgba(8,12,38,.38) 55%,rgba(8,12,38,.55)),
+    var(--t-scene);background-position:center,center 30%;background-size:auto,cover}
+html[data-theme="normal"] .topframe{background:
+  linear-gradient(120deg,rgba(35,42,105,.96),rgba(13,18,51,.98))}
+@media(max-width:560px){
+  header#topbar{padding:5px 5px 1px}
+  .topframe{border-radius:17px}
+  .topframe .topbar-in{padding:7px 7px 1px;gap:3px}
+  .topframe .infobar{padding:3px 7px 7px}
+  .topframe .menubtn{padding:8px 6px;font-size:.8rem}
+  .topframe .hprofile{grid-template-columns:42px minmax(0,1fr);
+    grid-template-rows:auto auto auto;column-gap:6px;row-gap:2px;padding:1px 2px}
+  .topframe .hprofile .avatar-ring{grid-row:1/3;width:42px;height:42px}
+  .topframe .hprofile .hbadges{grid-column:2;grid-row:2}
+  .topframe .hlevel{grid-column:1/-1;grid-row:3;width:100%;height:13px;margin-top:2px}
+  .topframe .iconbtn{flex-basis:29px;width:29px;height:32px}
+  .topframe .streakflame{min-width:36px;height:32px}
+}
+@media(max-width:380px){
+  .topframe .hprofile{grid-template-columns:38px minmax(0,1fr)}
+  .topframe .hprofile .avatar-ring{width:38px;height:38px}
+  .topframe .iconbtn{flex-basis:27px;width:27px}
+}
 </style>
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
@@ -2407,8 +2478,9 @@ html[data-theme="normal"] .menu-head{background:
 <div class="xmas-garland" aria-hidden="true"></div>
 <div class="xmas-snow" aria-hidden="true"><i style="left:2%;width:5px;height:5px;animation-duration:11s;animation-delay:-2s;--drift:26px"></i><i style="left:7%;width:3px;height:3px;animation-duration:14s;animation-delay:-7s;--drift:-18px"></i><i style="left:12%;width:6px;height:6px;animation-duration:12s;animation-delay:-4s;--drift:30px"></i><i style="left:17%;width:4px;height:4px;animation-duration:15s;animation-delay:-10s;--drift:-24px"></i><i style="left:22%;width:3px;height:3px;animation-duration:11s;animation-delay:-1s;--drift:16px"></i><i style="left:27%;width:5px;height:5px;animation-duration:13s;animation-delay:-8s;--drift:-28px"></i><i style="left:32%;width:4px;height:4px;animation-duration:12s;animation-delay:-5s;--drift:22px"></i><i style="left:37%;width:3px;height:3px;animation-duration:15s;animation-delay:-12s;--drift:-16px"></i><i style="left:42%;width:6px;height:6px;animation-duration:11s;animation-delay:-3s;--drift:28px"></i><i style="left:47%;width:4px;height:4px;animation-duration:14s;animation-delay:-9s;--drift:-22px"></i><i style="left:52%;width:3px;height:3px;animation-duration:12s;animation-delay:-6s;--drift:18px"></i><i style="left:57%;width:5px;height:5px;animation-duration:13s;animation-delay:-11s;--drift:-26px"></i><i style="left:62%;width:4px;height:4px;animation-duration:11s;animation-delay:-2s;--drift:24px"></i><i style="left:67%;width:3px;height:3px;animation-duration:15s;animation-delay:-8s;--drift:-18px"></i><i style="left:72%;width:6px;height:6px;animation-duration:12s;animation-delay:-5s;--drift:30px"></i><i style="left:77%;width:4px;height:4px;animation-duration:14s;animation-delay:-13s;--drift:-24px"></i><i style="left:82%;width:3px;height:3px;animation-duration:11s;animation-delay:-4s;--drift:16px"></i><i style="left:87%;width:5px;height:5px;animation-duration:13s;animation-delay:-9s;--drift:-28px"></i><i style="left:92%;width:4px;height:4px;animation-duration:12s;animation-delay:-1s;--drift:22px"></i><i style="left:96%;width:3px;height:3px;animation-duration:15s;animation-delay:-7s;--drift:-16px"></i></div>
 <header id="topbar" class="hidden">
+  <div class="topframe">
   <div class="topbar-in">
-    <button class="menubtn" id="menuBtn" data-act="menu-open" aria-label="Ouvrir le menu"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button><button class="hprofile" data-act="go" data-page="profile"><span class="avatar-ring avatar-sm" id="hAvatar"></span><span class="hmeta"><span class="hrow"><span class="hname" id="hWho">…</span><span class="hg" id="hGrade">Grade</span></span><span class="hbadges" id="hBadges"></span></span></button>
+    <button class="menubtn" id="menuBtn" data-act="menu-open" aria-label="Ouvrir le menu"><svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button><button class="hprofile" data-act="go" data-page="profile"><span class="avatar-ring avatar-sm" id="hAvatar"></span><span class="hmeta"><span class="hrow"><span class="hname" id="hWho">…</span><span class="hg" id="hGrade">Grade</span></span><span class="hbadges" id="hBadges"></span><span class="hlevel" id="hLevel" role="img" aria-label="Progression du grade"><i id="hLevelFill"></i><b id="hLevelText">Débutant</b></span></span></button>
     <span class="spacer"></span>
     <span class="streakflame" id="hStreak" title="Série quotidienne" aria-label="Série de 0 jour(s)"><span class="fl" aria-hidden="true">🔥</span><span class="n" id="hStreakN">0</span></span>
     <button class="iconbtn" id="mailboxBtn" data-act="go" data-page="mailbox" title="Boîte notifications et cadeaux" aria-label="Ouvrir la boîte notifications et cadeaux"></button>
@@ -2417,7 +2489,8 @@ html[data-theme="normal"] .menu-head{background:
     <button class="iconbtn" id="fullscreenBtn" data-act="fullscreen" title="Plein écran" aria-label="Passer en plein écran" aria-pressed="false"></button>
     <span class="hbadges hbadges-row" id="hBadgesRow"></span>
   </div>
-  <div class="infobar" id="infoBar" aria-label="Tes infos : pièces et événements"></div>
+  <div class="infobar" id="infoBar" aria-label="Tes infos : pièces, boosters et événements"></div>
+  </div>
 </header>
 <div id="menuOverlay" class="hidden" role="dialog" aria-label="Menu principal"><aside id="menuPanel"></aside></div>
 <section id="globalChatPanel" class="hidden" role="dialog" aria-label="Chat du jeu"></section>
@@ -3522,7 +3595,7 @@ function closeMenu(){const o=$("menuOverlay");if(o)o.classList.add("hidden");unl
 let headerRenderSig="";
 function renderHeader(){
   if(!me)return;
-  const headerSig=[me.username,displayName(),S().avatar,S().coins,S().streak,S().pity,
+  const headerSig=[me.username,displayName(),S().avatar,S().coins,M().counts.packs,me.score,S().streak,S().pity,
     M().grade,M().typeOfDay,M().weekend,JSON.stringify(myTitle()),
     plusAccess(),JSON.stringify(myPlusStyle()),!!(M().pass&&M().pass.premium),
     JSON.stringify((M().events||[]).map(e=>e.label))].join("|");
@@ -3543,11 +3616,20 @@ function renderHeader(){
   const ha=$("hAvatar");
   if(ha)ha.outerHTML=myAvatarHTML("avatar-sm").replace('class="avatar-ring','id="hAvatar" class="avatar-ring');
   if($("hGrade")){$("hGrade").textContent=g;$("hGrade").title="Grade "+g;}
+  const GRADE_STEPS=[[0,"Débutant"],[500,"Collectionneur"],[2000,"Chasseur de rares"],[6000,"Expert TCG"],[15000,"Maître collectionneur"],[40000,"Légende Glyphonyx"]];
+  const gScore=Math.max(0,Number(me.score)||0);
+  let gIdx=0;GRADE_STEPS.forEach((st,i)=>{if(gScore>=st[0])gIdx=i;});
+  const gNext=GRADE_STEPS[gIdx+1];
+  const gPct=gNext?clamp(Math.round(100*(gScore-GRADE_STEPS[gIdx][0])/(gNext[0]-GRADE_STEPS[gIdx][0])),0,100):100;
+  if($("hLevelFill"))$("hLevelFill").style.width=gPct+"%";
+  if($("hLevelText"))$("hLevelText").textContent=gNext?(g+" · "+fmt(gScore)+" / "+fmt(gNext[0])+" pts"):(g+" · "+fmt(gScore)+" pts");
+  if($("hLevel"))$("hLevel").setAttribute("aria-label","Grade "+g+", "+fmt(gScore)+" points"+(gNext?", prochain grade "+gNext[1]+" à "+fmt(gNext[0])+" points":", grade maximum"));
   const ib=$("infoBar");
   if(ib){
     const s=S(),m=M();
     /* Bandeaux Week-end / Type du jour fusionnés dans les chips (mêmes infos, en petit) */
     let h='<button class="minichip coins" data-act="go" data-page="shop" title="Tes pièces — ouvrir la Boutique" aria-label="'+fmt(s.coins)+' pièces">'+IC.coin+' <b>'+fmt(s.coins)+'</b></button>'
+      +'<button class="minichip packs" data-act="go" data-page="shop" title="Tes boosters — ouvrir la Boutique" aria-label="'+fmt(m.counts.packs)+' boosters">'+IC.bag+' <b>'+fmt(m.counts.packs)+'</b> boosters</button>'
       +(m.typeOfDay?'<span class="minichip" title="Type du jour : '+esc(m.typeOfDay)+' — le quotidien offre un booster '+esc(m.typeOfDay)+' en plus"><span class="dot" style="background:'+(TYPE_COLOR[m.typeOfDay]||"#ffcb05")+'"></span>'+esc(m.typeOfDay)+' du jour · +1 booster/jour</span>':"")
       +(m.weekend?'<span class="minichip gold" title="Week-end Chromatique : chances Chromatique / Radieux ×2 tout le week-end">'+IC.spark+' Chromatique ×2</span><span class="minichip gold" title="Soldes week-end : boutique −20 % tout le week-end">'+IC.tag+' Soldes −20 %</span>':"")
       +'<span class="minichip">'+IC.clover+' Chance '+fmt(s.pity||0)+'/25</span>';
