@@ -2932,7 +2932,9 @@ body.view-mobile .topframe .hprofile[class*="deco-"] .hbadges .plusbadge{padding
 .topframe .hprofile[class*="deco-"]{margin-left:auto!important;margin-right:auto!important;align-self:center}
 .topframe .hprofile[class*="deco-"] .hmeta{justify-content:center;padding-top:30px;padding-bottom:18px}
 .topframe .hprofile[class*="deco-"] .hlevel{width:min(330px,72%)}
-.topframe .hprofile[class*="deco-"] .avatar-ring img{transform:scale(2.55)!important;object-position:50% 50%!important}
+/* Zoom x2.55 de la PDP déco supprimé à la source (Nyx 22/12) :
+   il rendait l'avatar énorme et recadré sur le modèle A. La PDP
+   déco reste entière, bornée au cercle par le bloc final ci-dessous. */
 @media(max-width:700px){.topframe .hprofile[class*="deco-"] .hmeta{padding-top:20px;padding-bottom:12px}.topframe .hprofile[class*="deco-"] .hlevel{width:min(240px,78%)}}
 
 /* Harmonisation déco (Nyx 21/12) : le carré sombre qui gênait la
