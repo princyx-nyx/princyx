@@ -950,6 +950,18 @@ footer{padding-bottom:34px}
 .plusgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px}
 .plusperk{background:rgba(0,0,0,.24);border:1px solid rgba(255,227,122,.45);border-radius:17px;padding:14px;min-width:0}
 .plusperk h3{margin:0 0 6px}.plusperk p{margin:0;color:var(--muted);line-height:1.5}
+/* Tableau comparatif Glyphonyx+ : fixe, clair, lisible sur mobile */
+.plustablewrap{overflow-x:auto;margin-top:12px;border:1.5px solid rgba(255,227,122,.55);border-radius:16px}
+.plustable{width:100%;min-width:520px;border-collapse:collapse;background:rgba(0,0,0,.28);font-size:.95rem}
+.plustable th,.plustable td{padding:11px 13px;text-align:left;vertical-align:top;line-height:1.45;
+  border-bottom:1px solid rgba(255,227,122,.22)}
+.plustable thead th{background:linear-gradient(120deg,rgba(58,36,0,.95),rgba(123,44,191,.75));
+  color:#ffe27a;font-size:1rem;white-space:nowrap}
+.plustable tbody tr:last-child td{border-bottom:none}
+.plustable tbody tr:nth-child(even) td{background:rgba(255,255,255,.045)}
+.plustable td:first-child{font-weight:900;white-space:nowrap}
+.plustable .with{color:#ffe9a8;font-weight:800}
+.plustable .without{color:var(--muted)}
 .pluspreview{font-weight:900;color:#ffe27a;text-shadow:0 0 12px rgba(255,203,5,.65)}
 /* Glyphonyx+ actif (test) : pseudo jaune brillant animé, cadre doré.
    Admin + Glyphonyx+ : bleu animé uniquement (règle admin ci-dessus), partout, chat compris.
@@ -6314,6 +6326,7 @@ function renderPlus(){
   const g=plusInfo()||{};
   const daily=g.daily||{coins:500,packCount:1,available:true,claimed:false};
   const weekly=g.weekly||{coins:2500,packCount:2,giftSent:false};
+  const plusPass=g.pass||{points:1000,granted:false,premiumActive:false,seasonName:""};
   const status=g.adminAccess&&!g.granted
     ?"Accès direct admin — avantages actifs en test."
     :"Accès test débloqué par l’administration du jeu — avantages actifs.";
@@ -6324,14 +6337,18 @@ function renderPlus(){
     :weeklyItem
       ?"🎁 Ton cadeau de cette semaine t’attend dans ta boîte notifications & cadeaux : accepte-le là-bas."
       :"🎁 Ton cadeau de cette semaine arrive dans ta boîte notifications & cadeaux.";
+  /* Tableau comparatif fixe : [avantage, sans Glyphonyx+, avec Glyphonyx+] */
   const perks=[
-    ["👑","Badge Glyphonyx+","Actif : badge 👑+ à côté de ton pseudo, sur ton profil, dans les classements et le chat."],
-    ["✨","Pseudo doré brillant","Actif : "+myNameHTML()+" en jaune brillant partout (bleu animé pour les admins), chat compris."],
-    ["🎴","Booster quotidien","Actif : 1 booster au hasard à récupérer chaque jour, ci-dessus."],
-    ["🪙","Pièces bonus","Actif : +"+fmt(daily.coins||500)+" pièces chaque jour avec ta récompense Glyphonyx+, en plus du quotidien normal."],
-    ["🖼️","Cadres de profil exclusifs","Actif : choisis ton cadre autour de ta photo de profil, ci-dessous. Les autres joueurs le voient partout."],
-    ["💬","Chat coloré","Actif : pseudo jaune brillant et bulle à la couleur de ton choix dans le chat du jeu et de guilde. Sans Glyphonyx+ ni grade spécial, le pseudo reste blanc."],
-    ["🎁","Récompenses hebdo","Actif : chaque semaine, +"+fmt(weekly.coins||2500)+" pièces et "+fmt(weekly.packCount||2)+" boosters dans ta boîte notifications & cadeaux."]
+    ["👑 Badge","Aucun badge","Badge 👑+ à côté de ton pseudo, profil, classements et chat"],
+    ["✨ Pseudo","Blanc (sans grade spécial)","Jaune brillant animé partout, chat compris (bleu animé pour les admins)"],
+    ["💬 Chat","Bulle normale","Bulle à la couleur de ton choix, chat du jeu et de guilde"],
+    ["🖼️ Cadre de profil","Aucun cadre","Cadre exclusif au choix autour de ta photo de profil, vu par les autres"],
+    ["🎴 Booster du jour","—","1 booster au hasard à récupérer chaque jour"],
+    ["🪙 Pièces du jour","—","+"+fmt(daily.coins||500)+" pièces chaque jour, en plus du quotidien normal"],
+    ["🎁 Cadeau de la semaine","—","+"+fmt(weekly.coins||2500)+" pièces et "+fmt(weekly.packCount||2)+" boosters chaque semaine dans ta boîte cadeaux"],
+    ["🔥 Pass de saison","Pass premium : 50 000 pièces","Pass premium GRATUIT + "+fmt(plusPass.points||1000)+" points de pass offerts, chaque saison"],
+    ["🌈 Chances shiny","Chances normales","<b>+20 % de chances shiny</b> (Chromatique) dans les boosters, cumulable avec le week-end ×2"],
+    ["🏷️ Boutique","Prix normaux","<b>−10 % sur tous les boosters</b>, cumulable avec les promos du week-end"]
   ];
   el.innerHTML='<div class="hero plushero"><h1>'+IC.crown+' Glyphonyx+</h1>'
     +'<p><b>Version test active</b> — aucun paiement, rien à acheter pour le moment.</p>'
@@ -6354,11 +6371,22 @@ function renderPlus(){
     +'<p class="muted">'+esc(weeklyState)+'<br>+'+fmt(weekly.coins||2500)+' pièces et '
     +fmt(weekly.packCount||2)+' boosters chaque semaine.</p>'
     +'<div class="btnrow"><button class="btn alt" data-act="go" data-page="mailbox">🔔 Ouvrir ma boîte cadeaux</button></div>'
+    +'<h3 style="margin-top:20px">🔥 Pass premium gratuit</h3>'
+    +'<p class="muted">'
+    +(plusPass.granted
+      ?'✅ Pass premium offert et +'+fmt(plusPass.points||1000)+' points de pass gratuits déjà ajoutés pour cette saison'
+        +(plusPass.seasonName?' ('+esc(plusPass.seasonName)+')':'')+'. Tu n’as rien à payer : récupère tes récompenses premium dans le pass !'
+      :'🔥 Ton Pass premium gratuit et tes +'+fmt(plusPass.points||1000)+' points de pass arrivent automatiquement, une fois par saison.')
+    +'</p>'
+    +'<div class="btnrow"><button class="btn alt" data-act="go" data-page="pass">🔥 Ouvrir le Pass de saison</button></div>'
     +'</div>'
     +plusCustomHTML()
-    +'<div class="panel"><h2>✨ Avantages actifs</h2>'
-    +'<p class="muted">Ces avantages marchent déjà pour les admins et les joueurs débloqués en test. Aucun prix n’est fixé.</p>'
-    +'<div class="plusgrid">'+perks.map(x=>'<div class="plusperk"><h3>'+x[0]+' '+esc(x[1])+'</h3><p>'+x[2]+'</p></div>').join("")+'</div>'
+    +'<div class="panel"><h2>✨ Avantages Glyphonyx+ : avec ou sans</h2>'
+    +'<p class="muted">Tous ces avantages sont actifs pour les admins et les joueurs débloqués en test. Aucun prix n’est fixé.</p>'
+    +'<div class="plustablewrap"><table class="plustable">'
+    +'<thead><tr><th>Avantage</th><th>Sans Glyphonyx+</th><th>👑 Avec Glyphonyx+</th></tr></thead>'
+    +'<tbody>'+perks.map(x=>'<tr><td>'+esc(x[0])+'</td><td class="without">'+x[1]+'</td><td class="with">✅ '+x[2]+'</td></tr>').join("")+'</tbody>'
+    +'</table></div>'
     +'<p class="small muted" style="margin-top:14px">Pour les autres joueurs, l’onglet reste bloqué avec « Bientôt... ». '
     +'Un joueur ne peut être débloqué que depuis le panneau ADM.</p></div>';
 }
@@ -6876,8 +6904,9 @@ function renderAdmPanel(){
     +'<div class="admbox"><h3>👑 Glyphonyx+ (test)</h3>'
     +'<p class="muted small" style="margin:0">Les admins y ont accès directement. '
     +'Pour un joueur, débloque-le ici : avantages actifs tout de suite '
-    +'(badge, pseudo doré, cadre, chat doré, 500 pièces + 1 booster par jour, '
-    +'cadeau hebdo dans sa boîte), sans paiement. '
+    +'(badge, pseudo doré, cadre, chat coloré, 500 pièces + 1 booster par jour, '
+    +'cadeau hebdo dans sa boîte, Pass premium gratuit + 1 000 points de pass '
+    +'chaque saison, +20 % de chances shiny, −10 % en boutique), sans paiement. '
     +'Sans déblocage, il voit seulement « 🔒 Bientôt... ».</p>'
     +'<div class="btnrow" style="margin-top:8px">'
     +'<button class="btn small" data-act="adm-plus" data-enabled="1">👑 Débloquer Glyphonyx+</button>'
