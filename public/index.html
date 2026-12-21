@@ -1539,7 +1539,7 @@ body.view-mobile header#topbar{
 #menuOverlay{background:rgba(5,7,26,.34);backdrop-filter:none}
 header#topbar{
   background:linear-gradient(90deg,rgba(9,44,34,.62),rgba(20,20,50,.60) 52%,rgba(74,16,28,.62))}
-/* Musique de Noël : bouton flottant sur l'interface */
+/* Musique Pokémon : bouton flottant sur l'interface */
 #musicBox{position:fixed;right:14px;bottom:14px;z-index:90;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 28px)}
 #musicBox.music-hidden{display:none!important}
 #musicBox button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:11px 16px;border-radius:999px;border:1.5px solid rgba(255,216,61,.55);background:linear-gradient(165deg,rgba(24,30,78,.82),rgba(13,17,52,.88));color:#fff;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.16);text-shadow:0 1px 3px rgba(0,0,0,.9)}
@@ -6957,7 +6957,7 @@ function renderSettings(){
     +'<button class="btn alt" data-act="tutorial">'+(s.tutorialRewardClaimed?"Relancer le tutoriel":"🎓 Faire le tutoriel (+1 booster 30e Anniversaire)")+'</button>'
     +'</div></div>';
   const music=window.GlyphonyxMusic?window.GlyphonyxMusic.getState():{enabled:true,buttonVisible:true,volume:35,trackTitle:"Playlist de Noël",playing:false};
-  h+='<div class="panel"><h2>🎄 Musique de Noël</h2>'
+  h+='<div class="panel"><h2>🎄 Musique Pokémon</h2>'
     +'<p class="muted small">Chanson actuelle : <b>'+esc(music.trackTitle)+'</b>'
     +(music.playing?' · en lecture':'')+'</p>'
     +'<div class="btnrow" style="margin-top:0"><button class="btn alt" data-act="music-next">⏭️ Changer de chanson</button></div>'
@@ -6973,7 +6973,7 @@ function renderSettings(){
     +'<div class="music-volume"><span aria-hidden="true">🔈</span>'
     +'<input type="range" id="musicVolume" min="0" max="100" step="1" value="'+music.volume+'" aria-label="Volume de la musique">'
     +'<output id="musicVolumeValue" for="musicVolume">'+music.volume+' %</output></div>'
-    +'<p class="muted small">Playlist : Jingle Bells Pokémon (Pokémon Kids TV, YouTube), '
+    +'<p class="muted small">Playlist : GOTCHA Pokémon (Pokémon Kids TV, YouTube), '
     +'Deck the Halls, Douce nuit, We Wish You a Merry Christmas, Oh Christmas Tree et '
     +'Christmas Theme 2. « Douce nuit » et « Oh Christmas Tree » : Kevin MacLeod '
     +'(incompetech.com), licence CC BY ; « We Wish You a Merry Christmas » : music by '
@@ -8416,7 +8416,7 @@ document.addEventListener("pointerdown",e=>{
 })();
 </script>
 <div id="musicBox">
-  <button id="musicBtn" type="button" aria-pressed="false" title="Musique de Noël">🎵 Musique de Noël</button>
+  <button id="musicBtn" type="button" aria-pressed="false" title="Musique Pokémon">🎵 Musique Pokémon</button>
   <button id="musicNextBtn" type="button" aria-label="Changer de chanson" title="Changer de chanson">⏭️</button>
 </div>
 <audio id="musicAudio" preload="auto"></audio>
@@ -8430,7 +8430,7 @@ document.addEventListener("pointerdown",e=>{
    position mémorisés : après rechargement, reprise à la même seconde. */
 (function(){
   var TRACKS=[
-    {title:"Jingle Bells Pokémon",youtube:"B9t2Uh2qBYI"},
+    {title:"GOTCHA Pokémon",youtube:"BoZ0Zwab6Oc"},
     {title:"Deck the Halls",src:"https://upload.wikimedia.org/wikipedia/commons/transcoded/3/34/Deck_the_Halls_%28USAFB_Concert_Band%29_-_abridged.ogg/Deck_the_Halls_%28USAFB_Concert_Band%29_-_abridged.ogg.mp3"},
     {title:"Douce nuit",src:"https://upload.wikimedia.org/wikipedia/commons/transcoded/2/24/Silent_Night_%28Kevin_MacLeod%29_%28ISRC_USUAN1100075%29.oga/Silent_Night_%28Kevin_MacLeod%29_%28ISRC_USUAN1100075%29.oga.mp3"},
     {title:"We Wish You a Merry Christmas",src:"https://upload.wikimedia.org/wikipedia/commons/c/cd/Audionautix-com-ccby-wewishyouamerryxmas.mp3"},
