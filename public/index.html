@@ -6,6 +6,50 @@
 <title>Glyphonyx — Jeu TCG en ligne</title>
 <meta name="description" content="Glyphonyx, fangame TCG non officiel et gratuit : ouvre des boosters, collectionne les vraies cartes françaises, rejoins une guilde et échange avec de vrais joueurs.">
 <meta name="theme-color" content="#141432">
+<script>
+/* Thème global choisi dans l'ADM (Noël / Nouvel An / Normal), persisté
+   côté serveur pour tous les joueurs. Appliqué dès le chargement depuis
+   le cache local, puis confirmé par /api/theme (écran de connexion inclus). */
+(function(){
+  var THEMES=["noel","nouvelan","normal"];
+  var LABELS={noel:"Joyeuses fêtes !",nouvelan:"Bonne année !",normal:"Bienvenue !"};
+  var MUSIC={noel:"🎵 Musique Noël",nouvelan:"🎵 Musique des fêtes",normal:"🎵 Musique"};
+  function apply(t){
+    if(THEMES.indexOf(t)<0)t="noel";
+    document.documentElement.setAttribute("data-theme",t);
+    try{localStorage.setItem("glyphonyx-theme",t);}catch(e){}
+    var bf=document.querySelector(".boot-fetes");
+    if(bf)bf.textContent=LABELS[t];
+    var splash=document.getElementById("bootSplash");
+    if(splash)splash.setAttribute("aria-label","Chargement de Glyphonyx, "+LABELS[t]);
+    var mb=document.getElementById("musicBtn");
+    if(mb){mb.textContent=MUSIC[t];mb.title=MUSIC[t].replace("🎵 ","");}
+    if(t==="nouvelan"&&!document.querySelector('link[data-theme-preload="nouvelan"]')){
+      var l=document.createElement("link");
+      l.rel="preload";l.as="image";l.href="/nouvelan.webp";
+      l.setAttribute("data-theme-preload","nouvelan");
+      document.head.appendChild(l);
+    }
+    document.querySelectorAll("[data-act='adm-theme']").forEach(function(b){
+      var on=b.getAttribute("data-theme")===t;
+      b.classList.toggle("on",on);
+      b.setAttribute("aria-pressed",on?"true":"false");
+    });
+    return t;
+  }
+  window.applyGameTheme=apply;
+  var cached="noel";
+  try{cached=localStorage.getItem("glyphonyx-theme")||"noel";}catch(e){}
+  apply(cached);
+  document.addEventListener("DOMContentLoaded",function(){
+    apply(document.documentElement.getAttribute("data-theme")||cached);
+  });
+  if(window.fetch){
+    fetch("/api/theme",{cache:"no-store"}).then(function(r){return r.json();})
+      .then(function(d){if(d&&d.theme)apply(d.theme);}).catch(function(){});
+  }
+})();
+</script>
 <link rel="canonical" href="https://princyx.vercel.app/">
 <link rel="icon" type="image/webp" sizes="1600x1600" href="/logo.webp">
 <link rel="shortcut icon" type="image/webp" href="/logo.webp">
@@ -1481,6 +1525,133 @@ header#topbar .minichip{background:rgba(10,12,40,.88)!important;
 .passquest-badge{display:inline-flex;align-items:center;min-height:26px}
 .menu-badge,.menubtn .mbadge,#globalChatBadge{line-height:1}
 @media(max-width:700px){.countbadge{font-size:.82rem;padding:2px 8px;min-height:22px}}
+/* ---------- Thèmes globaux ADM : Nouvel An / Normal (21/12) ----------
+   Noël reste le thème par défaut, inchangé. Ces règles, placées en
+   dernier, remplacent la couche Noël quand l'ADM choisit un autre
+   thème pour tous les joueurs (data-theme sur <html>). */
+.admthemerow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.admthemerow .btn.on{outline:3px solid #fff;outline-offset:2px;filter:brightness(1.12)}
+/* ----- Nouvel An : or / violet / rose, feux d'artifice et confettis ----- */
+html[data-theme="nouvelan"] body{background:
+  radial-gradient(620px 420px at 92% -6%,rgba(255,216,61,.22),transparent 60%),
+  radial-gradient(700px 500px at -12% 18%,rgba(123,92,255,.34),transparent 60%),
+  radial-gradient(600px 420px at 108% 48%,rgba(255,92,168,.20),transparent 60%),
+  radial-gradient(700px 500px at -10% 72%,rgba(42,117,187,.26),transparent 60%),
+  linear-gradient(180deg,#191038,#100b2e)}
+html[data-theme="nouvelan"] body::before{background:url("/nouvelan.webp") center center/cover no-repeat!important;
+  opacity:1!important;filter:none!important;transform:none!important;animation:none!important}
+html[data-theme="nouvelan"] #bootSplash{background:
+  linear-gradient(180deg,rgba(16,8,48,.16) 0%,rgba(16,8,48,.04) 42%,rgba(10,6,38,.80) 100%),
+  url("/nouvelan.webp") center center/cover no-repeat,
+  linear-gradient(180deg,#191038,#100b2e)!important}
+html[data-theme="nouvelan"] .boot-bar{background:repeating-linear-gradient(45deg,rgba(255,255,255,.14) 0 10px,rgba(123,92,255,.18) 10px 20px)}
+html[data-theme="nouvelan"] .boot-bar i{background:repeating-linear-gradient(45deg,#d99a06 0 12px,#7b5cff 12px 24px);
+  background-size:34px 34px;box-shadow:inset 0 3px 4px rgba(255,255,255,.5),inset 0 -4px 6px rgba(40,16,110,.4)}
+html[data-theme="nouvelan"] .boot-fetes::before,html[data-theme="nouvelan"] .boot-fetes::after{
+  width:20px;height:20px;vertical-align:-4px;background-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2040%2040'%3E%3Cg%20stroke='%23ffd83d'%20stroke-width='2.6'%20stroke-linecap='round'%3E%3Cpath%20d='M20%204v9M20%2027v9M4%2020h9M27%2020h9M9%209l6%206M25%2025l6%206M31%209l-6%206M15%2025l-6%206'/%3E%3C/g%3E%3Ccircle%20cx='20'%20cy='20'%20r='3.4'%20fill='%23ff5ca8'/%3E%3Cg%20fill='%237b5cff'%3E%3Ccircle%20cx='7'%20cy='31'%20r='2'/%3E%3Ccircle%20cx='33'%20cy='8'%20r='2'/%3E%3C/g%3E%3C/svg%3E")}
+html[data-theme="nouvelan"] .xmas-garland{background-color:#160d38;background-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2096%2022'%3E%3Cpath%20d='M0%202q24%2013%2048%204t48-2'%20fill='none'%20stroke='%23d99a06'%20stroke-width='2.2'%20stroke-linecap='round'/%3E%3Cg%3E%3Cpath%20d='M12%207l1.6%203.4%203.7.5-2.7%202.6.7%203.7-3.3-1.8-3.3%201.8.7-3.7-2.7-2.6%203.7-.5z'%20fill='%23ffd83d'/%3E%3Crect%20x='33'%20y='10'%20width='6'%20height='3.4'%20rx='1'%20transform='rotate(24%2036%2012)'%20fill='%23ff5ca8'/%3E%3Ccircle%20cx='60'%20cy='13'%20r='3.6'%20fill='%237b5cff'/%3E%3Cpath%20d='M84%206l1.6%203.4%203.7.5-2.7%202.6.7%203.7-3.3-1.8-3.3%201.8.7-3.7-2.7-2.6%203.7-.5z'%20fill='%23ffe9a8'/%3E%3C/g%3E%3C/svg%3E");
+  animation:xmasTwinkle 1.6s ease-in-out infinite alternate}
+/* Neige -> confettis dorés/violets/roses qui tournent en tombant */
+html[data-theme="nouvelan"] .xmas-snow i,html[data-theme="nouvelan"] .boot-snow i{
+  border-radius:2px;opacity:.75;box-shadow:0 0 6px rgba(255,216,61,.55);
+  animation-name:nyConfetti}
+html[data-theme="nouvelan"] .xmas-snow i:nth-child(3n+1),html[data-theme="nouvelan"] .boot-snow i:nth-child(3n+1){background:#ffd83d}
+html[data-theme="nouvelan"] .xmas-snow i:nth-child(3n+2),html[data-theme="nouvelan"] .boot-snow i:nth-child(3n+2){background:#ff5ca8}
+html[data-theme="nouvelan"] .xmas-snow i:nth-child(3n),html[data-theme="nouvelan"] .boot-snow i:nth-child(3n){background:#9d8bff}
+@keyframes nyConfetti{0%{transform:translate3d(0,-4vh,0) rotate(0deg)}
+  50%{transform:translate3d(var(--drift,20px),52vh,0) rotate(340deg)}
+  100%{transform:translate3d(calc(var(--drift,20px)*-.6),108vh,0) rotate(700deg)}}
+html[data-theme="nouvelan"] header#topbar{background:linear-gradient(90deg,rgba(38,16,86,.78),rgba(20,14,58,.74) 52%,rgba(84,36,10,.78));
+  border-bottom:2px solid rgba(255,216,61,.7)}
+html[data-theme="nouvelan"] .menubtn{background:linear-gradient(180deg,#8b6cff,#5b34d6);color:#fff;box-shadow:0 4px 0 #33157f}
+html[data-theme="nouvelan"] .menubtn:active{box-shadow:0 2px 0 #33157f}
+html[data-theme="nouvelan"] .minichip.event{background:linear-gradient(90deg,rgba(255,216,61,.26),rgba(123,92,255,.30));
+  border-color:rgba(255,216,61,.65)}
+html[data-theme="nouvelan"] .btn{box-shadow:0 6px 0 #8a5a00,0 10px 18px rgba(0,0,0,.35)}
+html[data-theme="nouvelan"] .btn:active{box-shadow:0 2px 0 #8a5a00}
+html[data-theme="nouvelan"] .btn.alt{background:linear-gradient(180deg,#8b6cff,#5b34d6);color:#fff;border:0;
+  box-shadow:0 5px 0 #33157f,0 10px 18px rgba(0,0,0,.3)}
+html[data-theme="nouvelan"] .btn.alt:active{box-shadow:0 2px 0 #33157f}
+html[data-theme="nouvelan"] .progress>i{background:linear-gradient(90deg,#7b5cff,#ff5ca8,#ffd83d)}
+html[data-theme="nouvelan"] .panel,html[data-theme="nouvelan"] .hero,
+html[data-theme="nouvelan"] details.howto,html[data-theme="nouvelan"] .statpanel,
+html[data-theme="nouvelan"] .admbox{border-color:rgba(255,216,61,.45)}
+html[data-theme="nouvelan"] .panel h2::before{width:1.08em;height:1.08em;vertical-align:-.18em;
+  background:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2040%2040'%3E%3Cg%20stroke='%23ffd83d'%20stroke-width='2.6'%20stroke-linecap='round'%3E%3Cpath%20d='M20%204v9M20%2027v9M4%2020h9M27%2020h9M9%209l6%206M25%2025l6%206M31%209l-6%206M15%2025l-6%206'/%3E%3C/g%3E%3Ccircle%20cx='20'%20cy='20'%20r='3.4'%20fill='%23ff5ca8'/%3E%3Cg%20fill='%237b5cff'%3E%3Ccircle%20cx='7'%20cy='31'%20r='2'/%3E%3Ccircle%20cx='33'%20cy='8'%20r='2'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+html[data-theme="nouvelan"] .hero{background:linear-gradient(140deg,rgba(38,16,86,.62),rgba(43,27,110,.56) 55%,rgba(96,52,8,.62))}
+html[data-theme="nouvelan"] .banner{background:linear-gradient(90deg,rgba(123,92,255,.26),rgba(255,216,61,.22),rgba(255,92,168,.24));
+  border-color:rgba(255,216,61,.65)}
+html[data-theme="nouvelan"] #menuPanel{background:linear-gradient(175deg,rgba(38,16,86,.72),rgba(20,14,58,.74) 46%,rgba(74,40,8,.72));
+  border-right:2px solid rgba(255,216,61,.7)}
+html[data-theme="nouvelan"] #menuPanel::before{background:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2040%2040'%3E%3Cg%20stroke='%23ffd83d'%20stroke-width='2.6'%20stroke-linecap='round'%3E%3Cpath%20d='M20%204v9M20%2027v9M4%2020h9M27%2020h9M9%209l6%206M25%2025l6%206M31%209l-6%206M15%2025l-6%206'/%3E%3C/g%3E%3Ccircle%20cx='20'%20cy='20'%20r='3.4'%20fill='%23ff5ca8'/%3E%3Cg%20fill='%237b5cff'%3E%3Ccircle%20cx='7'%20cy='31'%20r='2'/%3E%3Ccircle%20cx='33'%20cy='8'%20r='2'/%3E%3C/g%3E%3C/svg%3E") 18% center/46px 46px no-repeat,
+  url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2040%2040'%3E%3Cg%20stroke='%23ffd83d'%20stroke-width='2.6'%20stroke-linecap='round'%3E%3Cpath%20d='M20%204v9M20%2027v9M4%2020h9M27%2020h9M9%209l6%206M25%2025l6%206M31%209l-6%206M15%2025l-6%206'/%3E%3C/g%3E%3Ccircle%20cx='20'%20cy='20'%20r='3.4'%20fill='%23ff5ca8'/%3E%3Cg%20fill='%237b5cff'%3E%3Ccircle%20cx='7'%20cy='31'%20r='2'/%3E%3Ccircle%20cx='33'%20cy='8'%20r='2'/%3E%3C/g%3E%3C/svg%3E") 50% center/58px 58px no-repeat,url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2040%2040'%3E%3Cg%20stroke='%23ffd83d'%20stroke-width='2.6'%20stroke-linecap='round'%3E%3Cpath%20d='M20%204v9M20%2027v9M4%2020h9M27%2020h9M9%209l6%206M25%2025l6%206M31%209l-6%206M15%2025l-6%206'/%3E%3C/g%3E%3Ccircle%20cx='20'%20cy='20'%20r='3.4'%20fill='%23ff5ca8'/%3E%3Cg%20fill='%237b5cff'%3E%3Ccircle%20cx='7'%20cy='31'%20r='2'/%3E%3Ccircle%20cx='33'%20cy='8'%20r='2'/%3E%3C/g%3E%3C/svg%3E") 82% center/46px 46px no-repeat}
+html[data-theme="nouvelan"] #menuPanel::after{background:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2040%2040'%3E%3Cg%20stroke='%23ffd83d'%20stroke-width='2.6'%20stroke-linecap='round'%3E%3Cpath%20d='M20%204v9M20%2027v9M4%2020h9M27%2020h9M9%209l6%206M25%2025l6%206M31%209l-6%206M15%2025l-6%206'/%3E%3C/g%3E%3Ccircle%20cx='20'%20cy='20'%20r='3.4'%20fill='%23ff5ca8'/%3E%3Cg%20fill='%237b5cff'%3E%3Ccircle%20cx='7'%20cy='31'%20r='2'/%3E%3Ccircle%20cx='33'%20cy='8'%20r='2'/%3E%3C/g%3E%3C/svg%3E") 25% center/30px 30px no-repeat,
+  url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2040%2040'%3E%3Cg%20stroke='%23ffd83d'%20stroke-width='2.6'%20stroke-linecap='round'%3E%3Cpath%20d='M20%204v9M20%2027v9M4%2020h9M27%2020h9M9%209l6%206M25%2025l6%206M31%209l-6%206M15%2025l-6%206'/%3E%3C/g%3E%3Ccircle%20cx='20'%20cy='20'%20r='3.4'%20fill='%23ff5ca8'/%3E%3Cg%20fill='%237b5cff'%3E%3Ccircle%20cx='7'%20cy='31'%20r='2'/%3E%3Ccircle%20cx='33'%20cy='8'%20r='2'/%3E%3C/g%3E%3C/svg%3E") 50% center/34px 34px no-repeat,url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2040%2040'%3E%3Cg%20stroke='%23ffd83d'%20stroke-width='2.6'%20stroke-linecap='round'%3E%3Cpath%20d='M20%204v9M20%2027v9M4%2020h9M27%2020h9M9%209l6%206M25%2025l6%206M31%209l-6%206M15%2025l-6%206'/%3E%3C/g%3E%3Ccircle%20cx='20'%20cy='20'%20r='3.4'%20fill='%23ff5ca8'/%3E%3Cg%20fill='%237b5cff'%3E%3Ccircle%20cx='7'%20cy='31'%20r='2'/%3E%3Ccircle%20cx='33'%20cy='8'%20r='2'/%3E%3C/g%3E%3C/svg%3E") 75% center/30px 30px no-repeat}
+html[data-theme="nouvelan"] .menu-head{border-bottom:1px solid rgba(255,216,61,.5)}
+html[data-theme="nouvelan"] .menu-item.on{background:rgba(123,92,255,.28);border-color:rgba(255,216,61,.65);color:#f3eaff}
+html[data-theme="nouvelan"] .menu-item.on .icn{color:#ffd83d}
+html[data-theme="nouvelan"] .authcard{background:radial-gradient(420px 240px at 100% 0%,rgba(255,216,61,.24),transparent 60%),
+  radial-gradient(420px 240px at 0% 100%,rgba(123,92,255,.32),transparent 60%),
+  linear-gradient(165deg,#2b1a5e,#1a1247);border-color:rgba(255,216,61,.65)}
+html[data-theme="nouvelan"] .authcard .biglogo::after{width:.68em;height:.68em;vertical-align:-.06em;
+  background:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2040%2040'%3E%3Cg%20stroke='%23ffd83d'%20stroke-width='2.6'%20stroke-linecap='round'%3E%3Cpath%20d='M20%204v9M20%2027v9M4%2020h9M27%2020h9M9%209l6%206M25%2025l6%206M31%209l-6%206M15%2025l-6%206'/%3E%3C/g%3E%3Ccircle%20cx='20'%20cy='20'%20r='3.4'%20fill='%23ff5ca8'/%3E%3Cg%20fill='%237b5cff'%3E%3Ccircle%20cx='7'%20cy='31'%20r='2'/%3E%3Ccircle%20cx='33'%20cy='8'%20r='2'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
+html[data-theme="nouvelan"] .authtabs button.on{background:linear-gradient(180deg,#8b6cff,#5b34d6);color:#fff}
+html[data-theme="nouvelan"] .modal{border:1.5px solid rgba(255,216,61,.55)}
+html[data-theme="nouvelan"] footer::before{content:"Bonne année !";background:none;padding:2px 10px}
+html[data-theme="nouvelan"] #musicBtn{border-color:rgba(255,216,61,.7);
+  background:linear-gradient(165deg,rgba(52,28,110,.78),rgba(24,14,64,.84))}
+/* ----- Normal : interface d'origine, sans décoration de fêtes ----- */
+html[data-theme="normal"]{--xmas-garland-h:0px}
+html[data-theme="normal"] .xmas-garland,html[data-theme="normal"] .xmas-snow,
+html[data-theme="normal"] #musicBtn{display:none!important}
+html[data-theme="normal"] body{background:radial-gradient(600px 400px at 90% -5%,rgba(255,203,5,.16),transparent 60%),
+  radial-gradient(700px 500px at -10% 20%,rgba(123,92,255,.35),transparent 60%),
+  radial-gradient(600px 420px at 110% 45%,rgba(227,53,13,.16),transparent 60%),
+  linear-gradient(180deg,#1b1b45,#141432)}
+html[data-theme="normal"] body::before,html[data-theme="normal"] body::after{
+  content:none!important;background:none!important;opacity:0!important}
+html[data-theme="normal"] #bootSplash{background:linear-gradient(180deg,#1b1b45,#141432)!important}
+html[data-theme="normal"] .boot-snow{display:none}
+html[data-theme="normal"] .boot-fetes::before,html[data-theme="normal"] .boot-fetes::after{display:none}
+html[data-theme="normal"] .boot-bar i{background:repeating-linear-gradient(45deg,#ffd83d 0 12px,#7b5cff 12px 24px);
+  background-size:34px 34px}
+html[data-theme="normal"] header#topbar{top:0;background:rgba(20,20,50,.93);
+  border-bottom:1px solid rgba(255,255,255,.12)}
+html[data-theme="normal"] .menubtn{background:linear-gradient(180deg,#ffd83d,#ffcb05);color:#2a2100;
+  box-shadow:0 4px 0 #b98f00}
+html[data-theme="normal"] .menubtn:active{box-shadow:0 2px 0 #b98f00}
+html[data-theme="normal"] .minichip.event{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2)}
+html[data-theme="normal"] .btn{box-shadow:0 6px 0 #b98f00,0 10px 18px rgba(0,0,0,.35)}
+html[data-theme="normal"] .btn:active{box-shadow:0 2px 0 #b98f00}
+html[data-theme="normal"] .btn.alt{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);
+  color:var(--ink);box-shadow:none}
+html[data-theme="normal"] .progress>i{background:linear-gradient(90deg,#7b5cff,#ffcb05)}
+html[data-theme="normal"] .panel,html[data-theme="normal"] .hero,
+html[data-theme="normal"] details.howto,html[data-theme="normal"] .statpanel,
+html[data-theme="normal"] .admbox{background:linear-gradient(165deg,#2b2b5e,#22224d);
+  border:1px solid rgba(255,255,255,.14)}
+html[data-theme="normal"] .panel h2::before{display:none}
+html[data-theme="normal"] .banner{background:linear-gradient(90deg,rgba(255,203,5,.16),rgba(255,92,168,.14));
+  border-color:rgba(255,203,5,.45)}
+html[data-theme="normal"] .setcard,html[data-theme="normal"] .poke,
+html[data-theme="normal"] .pickcard,html[data-theme="normal"] .admcard{
+  background:linear-gradient(170deg,#2b2b5e,#22224d)}
+html[data-theme="normal"] #menuPanel{background:linear-gradient(175deg,#23234f,#17173c);
+  border-right:1px solid rgba(255,255,255,.14)}
+html[data-theme="normal"] #menuPanel::before,html[data-theme="normal"] #menuPanel::after{display:none}
+html[data-theme="normal"] .menu-head{border-bottom:1px solid rgba(255,255,255,.14)}
+html[data-theme="normal"] .menu-item.on{background:rgba(255,203,5,.18);border-color:rgba(255,203,5,.5);color:var(--ink)}
+html[data-theme="normal"] .menu-item.on .icn{color:var(--yellow)}
+html[data-theme="normal"] .authcard{background:linear-gradient(165deg,#2b2b5e,#1d1d47);
+  border-color:rgba(255,203,5,.5)}
+html[data-theme="normal"] .authcard .biglogo::after{display:none}
+html[data-theme="normal"] .authtabs button.on{background:linear-gradient(180deg,#ffd83d,#ffcb05);color:#2a2100}
+html[data-theme="normal"] .modal{background:linear-gradient(165deg,#2b2b5e,#1d1d47);
+  border:1px solid rgba(255,255,255,.16)}
+html[data-theme="normal"] footer::before{content:none;display:none}
+@media(prefers-reduced-motion:reduce){
+  html[data-theme="nouvelan"] .xmas-snow i{animation:none;opacity:.5}
+}
 </style>
 <link rel="preload" as="image" href="/noel.webp">
 <script>
@@ -1752,6 +1923,7 @@ function applyData(d,opts){
   const derivedBefore=me?derivedStateKey(me.state):"";
   if(d&&Array.isArray(d.cards))d.cards.forEach(c=>{if(c&&c.id)cardCache[c.id]=c;});
   if(d&&d.chosen&&typeof d.chosen==="object"&&d.chosen.id)cardCache[d.chosen.id]=d.chosen;
+  if(window.applyGameTheme){const th=(d&&d.theme)||(d&&d.meta&&d.meta.theme);if(th)applyGameTheme(th);}
   if(d&&d.state){me={username:d.username||(me&&me.username),state:d.state,score:d.score,meta:d.meta||(me&&me.meta)};normalizeState();showGuildNotices();}
   const derivedChanged=!!(d&&d.state&&derivedStateKey(me.state)!==derivedBefore);
   if(derivedChanged)invalidateDerivedCaches();
@@ -2402,6 +2574,7 @@ async function submitAuth(e){
       authMode==="register"?{username,password,acceptRules:true}:{username,password});
     token=d.token||"";localStorage.setItem("token",token);
     me={username:d.username,state:d.state,score:d.score,meta:d.meta};normalizeState();
+    if(window.applyGameTheme&&d.meta&&d.meta.theme)applyGameTheme(d.meta.theme);
     await loadCatalog();
     enterApp();
     if(d.message)toast(d.message,"success");
@@ -5444,6 +5617,17 @@ function renderAdmPanel(){
     +'<datalist id="admTargetList">'+(adm.players||M().leaderboard||[]).map(pl=>'<option value="'+esc(pl.username)+'">'+esc(pl.displayName||pl.username)+'</option>').join("")+'</datalist>'
     +'<div id="admTargetResults">'+admPlayersHTML()+'</div>'
     +'<p class="muted small" style="margin:8px 0 0">Choisis un joueur, puis donne-lui pièces, boosters ou une carte ci-dessous. Laisse vide pour te donner à toi-même.</p></div>'
+    /* Thème global du jeu pour tous les joueurs */
+    +'<div class="admbox wide"><h3>🎨 Thème du jeu (tous les joueurs)</h3>'
+    +'<p class="muted small" style="margin:0">Choisis la décoration de tout le jeu : fond, chargement, guirlande et couleurs. '
+    +'Appliqué tout de suite pour toi, et pour les autres joueurs à leur prochain rafraîchissement. '
+    +'Tu peux tester le Nouvel An puis remettre Noël.</p>'
+    +'<div class="admthemerow">'
+    +[["noel","🎄 Noël"],["nouvelan","🎆 Nouvel An"],["normal","✨ Normal"]].map(function(o){
+        const cur=(document.documentElement.getAttribute("data-theme")||"noel")===o[0];
+        return '<button class="btn small'+(cur?" on":"")+'" data-act="adm-theme" data-theme="'+o[0]+'" aria-pressed="'+(cur?"true":"false")+'">'+o[1]+'</button>';
+      }).join("")
+    +'</div></div>'
     /* Bannissement du jeu */
     +'<div class="admbox wide"><h3>🚫 Bannir un joueur du jeu</h3>'
     +'<input type="search" id="admBanTarget" autocomplete="off" placeholder="👤 Pseudo du joueur à bannir…" value="'+esc(adm.banTarget||adm.target||"")+'">'
@@ -5925,6 +6109,7 @@ document.addEventListener("click",async e=>{
       admAction({action:"event",kind,hours});break;}
     case "adm-ban":admBanPlayer();break;
     case "adm-unban":admUnbanPlayer(el.dataset.username,el.dataset.display);break;
+    case "adm-theme":admAction({action:"setTheme",theme:el.dataset.theme}).then(function(d){if(d)renderAdmPanel();});break;
     case "adm-timers":admAction({action:"resetTimers"});break;
     case "adm-stats":admAction({action:"stats"});break;
     case "confirm-yes":{
