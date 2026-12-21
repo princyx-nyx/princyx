@@ -6,6 +6,25 @@
 <title>Glyphonyx — Jeu TCG en ligne</title>
 <meta name="description" content="Glyphonyx, fangame TCG non officiel et gratuit : ouvre des boosters, collectionne les vraies cartes françaises, rejoins une guilde et échange avec de vrais joueurs.">
 <meta name="theme-color" content="#141432">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<script>
+/* Anti-cache : le bouton recharger et la mise à jour de version
+   repartent sur une URL neuve, donc sans l'ancienne page en cache. */
+window.glyphonyxHardReload=function(){
+  var u=new URL(location.href);
+  u.searchParams.set("v",Date.now().toString(36));
+  location.replace(u.toString());
+};
+try{
+  var _u=new URL(location.href);
+  if(_u.searchParams.has("v")){
+    _u.searchParams.delete("v");
+    history.replaceState(null,"",_u.pathname+_u.search+_u.hash);
+  }
+}catch(e){}
+</script>
 <link rel="preload" as="image" href="https://glyphonyx.vercel.app/logo.webp" fetchpriority="high">
 <script>
 /* Démarrage rapide : catalogue (et session si connecté) demandés dès le
@@ -42,7 +61,7 @@
     if(window.GlyphonyxMusic)window.GlyphonyxMusic.syncTheme(t);
     if(t!=="normal"&&!document.querySelector('link[data-theme-preload="'+t+'"]')){
       var l=document.createElement("link");
-      l.rel="preload";l.as="image";l.href="/"+t+".webp";l.fetchPriority="high";
+      l.rel="preload";l.as="image";l.href="/"+t+".webp?v=20261221-2";l.fetchPriority="high";
       l.setAttribute("data-theme-preload",t);
       document.head.appendChild(l);
     }
@@ -2798,10 +2817,10 @@ html[data-framebg] .topframe .hmeta,html[data-framebg] .menu-head{
 
 /* Décorations de profil A/B/C/D transférées, adaptées PC et mobile */
 .topframe .hprofile[class*="deco-"]{width:min(760px,100%);margin-inline:auto;min-height:clamp(104px,24vw,178px);padding:0;border-color:transparent!important;background-color:transparent!important;background-size:100% 100%;background-repeat:no-repeat;background-position:center;box-shadow:none!important;overflow:visible}
-.topframe .hprofile.deco-a{background-image:url("https://glyphonyx.vercel.app/profil-modele-a-fond-v9.webp")}
-.topframe .hprofile.deco-b{background-image:url("https://glyphonyx.vercel.app/profil-modele-b-fond-v6.webp")}
-.topframe .hprofile.deco-c{background-image:url("https://glyphonyx.vercel.app/profil-modele-c-cercle-v5.webp")}
-.topframe .hprofile.deco-d{background-image:url("https://glyphonyx.vercel.app/profil-modele-d-fond-v9.webp")}
+.topframe .hprofile.deco-a{background-image:url("https://glyphonyx.vercel.app/profil-modele-a-fond-v9.webp?v=20261221-2")}
+.topframe .hprofile.deco-b{background-image:url("https://glyphonyx.vercel.app/profil-modele-b-fond-v6.webp?v=20261221-2")}
+.topframe .hprofile.deco-c{background-image:url("https://glyphonyx.vercel.app/profil-modele-c-cercle-v5.webp?v=20261221-2")}
+.topframe .hprofile.deco-d{background-image:url("https://glyphonyx.vercel.app/profil-modele-d-fond-v9.webp?v=20261221-2")}
 .topframe .hprofile[class*="deco-"] .hmeta{margin-left:21%;min-height:inherit;padding:14px 34px 14px 30px;background:transparent!important;box-shadow:none!important;text-shadow:0 2px 8px rgba(0,0,0,.85)}
 .topframe .hprofile[class*="deco-"] .avatar-ring{left:14.5%;top:50%;width:clamp(68px,18.7%,116px);height:auto;aspect-ratio:1;transform:translate(-50%,-50%);border:none!important;box-shadow:none!important}
 .topframe .hprofile.deco-a .avatar-ring{left:17.7%}
@@ -2915,6 +2934,41 @@ body.view-mobile .topframe .hprofile[class*="deco-"] .hbadges .plusbadge{padding
 .topframe .hprofile[class*="deco-"] .hlevel{width:min(330px,72%)}
 .topframe .hprofile[class*="deco-"] .avatar-ring img{transform:scale(2.55)!important;object-position:50% 50%!important}
 @media(max-width:700px){.topframe .hprofile[class*="deco-"] .hmeta{padding-top:20px;padding-bottom:12px}.topframe .hprofile[class*="deco-"] .hlevel{width:min(240px,78%)}}
+
+/* Harmonisation déco (Nyx 21/12) : le carré sombre qui gênait la
+   décoration est enlevé — plus de fond, bordure ni ombre sur la zone
+   de texte, l'image du collègue reste entière. Les éléments sont
+   replacés comme sur les anciennes captures : pseudo en haut à côté
+   de la PDP ronde, grade dessous, barre XP pleine largeur, puis
+   titre/PASS/👑+ dessous. Lisibilité par ombres de texte seulement. */
+.topframe .hprofile[class*="deco-"] .hmeta{background:none!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;
+  justify-content:center;gap:5px;padding:6px 10px}
+.topframe .hprofile[class*="deco-"] .hmeta::before,
+.topframe .hprofile[class*="deco-"] .hmeta::after{display:none!important;content:none!important}
+.topframe .hprofile[class*="deco-"] .avatar-ring{border:0!important;
+  box-shadow:none!important;background:transparent!important;border-radius:50%}
+.topframe .hprofile[class*="deco-"] .hname{
+  text-shadow:0 2px 0 rgba(0,0,0,.65),0 3px 12px rgba(0,0,0,.98),0 0 22px rgba(0,0,0,.85)}
+.topframe .hprofile[class*="deco-"] .hname.admin-name,
+.topframe .hprofile[class*="deco-"] .hname.plus-name{text-shadow:none;
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.95)) drop-shadow(0 0 10px rgba(0,0,0,.75))}
+.topframe .hprofile[class*="deco-"] .hg{
+  text-shadow:0 1px 0 rgba(0,0,0,.8),0 2px 8px rgba(0,0,0,.98),0 0 14px rgba(0,0,0,.8)}
+.topframe .hprofile[class*="deco-"] .hlevel{width:100%;
+  box-shadow:0 2px 8px rgba(0,0,0,.55)}
+.topframe .hprofile[class*="deco-"] .hbadges{justify-content:flex-start}
+.topframe .hprofile[class*="deco-"] .hbadges .titlebadge,
+.topframe .hprofile[class*="deco-"] .hbadges .passbadge,
+.topframe .hprofile[class*="deco-"] .hbadges .plusbadge{
+  box-shadow:0 2px 7px rgba(0,0,0,.6)}
+@media(max-width:700px){
+ .topframe .hprofile[class*="deco-"] .hmeta{gap:4px;padding:4px 6px}
+}
+body.view-mobile .topframe .hprofile[class*="deco-"] .hmeta{gap:4px;padding:4px 6px}
+@media(max-width:380px){
+ .topframe .hprofile[class*="deco-"] .hmeta{gap:3px;padding:3px 4px}
+}
 </style>
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
@@ -2925,7 +2979,7 @@ body.view-mobile .topframe .hprofile[class*="deco-"] .hbadges .plusbadge{padding
     var k=mobile?'mobile':'pc';
     if(loaded[k])return; loaded[k]=true;
     var l=document.createElement('link');
-    l.rel='stylesheet'; l.href='/noel-'+k+'.css?v=1';
+    l.rel='stylesheet'; l.href='/noel-'+k+'.css?v=2';
     document.head.appendChild(l);
   }
   load(mq.matches);
@@ -3379,14 +3433,14 @@ function myFrameBg(){return frameBgDef(me&&S().frameBg).id;}
 function applyFrameBg(){
   const def=frameBgDef(myFrameBg()),root=document.documentElement;
   if(def.img){root.dataset.framebg=def.id;
-    root.style.setProperty("--frame-bg-img",'url("'+def.img+'")');}
+    root.style.setProperty("--frame-bg-img",'url("'+def.img+'?v=20261221-2")');}
   else{delete root.dataset.framebg;root.style.removeProperty("--frame-bg-img");}
 }
 function profileDeco(){try{const v=localStorage.getItem('glyphonyxDecoMain');return ['a','b','c','d','none'].includes(v)?v:'c';}catch(e){return 'c';}}
 function applyProfileDeco(){const h=document.querySelector('.hprofile');if(!h)return;h.classList.remove('deco-a','deco-b','deco-c','deco-d');const d=profileDeco();if(d!=='none')h.classList.add('deco-'+d);}
 function frameBgStyle(id){
   const def=frameBgDef(id);
-  return def.img?('background-image:linear-gradient(90deg,rgba(8,12,38,.84),rgba(8,12,38,.45) 70%,rgba(8,12,38,.55)),url("'+def.img+'")'):"";
+  return def.img?('background-image:linear-gradient(90deg,rgba(8,12,38,.84),rgba(8,12,38,.45) 70%,rgba(8,12,38,.55)),url("'+def.img+'?v=20261221-2")'):"";
 }
 function validPlusColor(v){return /^#[0-9a-f]{6}$/i.test(String(v||""))?String(v).toLowerCase():null;}
 function plusFrameDef(id){return PLUS_FRAMES.find(f=>f.id===id)||PLUS_FRAMES[0];}
@@ -8655,7 +8709,7 @@ document.addEventListener("click",async e=>{
     case "global-chat-delete":deleteGlobalChatMessage(el.dataset.id);break;
     case "global-chat-rules":globalChat.showRules=!globalChat.showRules;renderGlobalChatPanel(true);break;
     case "guild-chat-refresh":await loadSocial(true);scrollChatBottom();break;
-    case "refresh":location.reload();break;
+    case "refresh":window.glyphonyxHardReload();break;
     case "fullscreen":toggleFullscreen();break;
     case "toggle-view":toggleView();if(!me)showAuth();else{renderSettings();observeLazy(document);}break;
     case "set-view":
@@ -9065,7 +9119,7 @@ function showVersionToast(){
   d.innerHTML='<span>✨</span><span class="tx">Nouvelle version disponible !</span>'
     +'<button class="btn small" style="flex:none">Mettre à jour</button>'
     +'<button class="x" aria-label="Plus tard">✕</button>';
-  d.querySelector(".btn").onclick=()=>location.reload();
+  d.querySelector(".btn").onclick=()=>window.glyphonyxHardReload();
   d.querySelector(".x").onclick=()=>d.remove();
   box.appendChild(d);
   while(box.children.length>5)box.firstChild.remove();
