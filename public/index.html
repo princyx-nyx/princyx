@@ -982,6 +982,39 @@ footer{padding-bottom:34px}
   background-size:220% 100%;-webkit-background-clip:text;background-clip:text;
   -webkit-text-fill-color:transparent;color:#38b6ff!important;
   animation:plusShine 6s cubic-bezier(.45,0,.55,1) infinite alternate}
+/* Personnalisation Glyphonyx+ : bulle chat à la couleur choisie
+   (fond assombri pour garder le texte blanc lisible, bordure = couleur) */
+.chatmsg.plus .bubble{border-color:var(--plus-chat,#ffcb05);
+  background:linear-gradient(160deg,color-mix(in srgb,var(--plus-chat,#ffcb05) 34%,#14102a),color-mix(in srgb,var(--plus-chat,#ffcb05) 16%,#14102a));
+  box-shadow:0 0 12px color-mix(in srgb,var(--plus-chat,#ffcb05) 38%,transparent)}
+.chatmsg.plus.me .bubble{background:linear-gradient(160deg,color-mix(in srgb,var(--plus-chat,#ffcb05) 44%,#14102a),color-mix(in srgb,var(--plus-chat,#ffcb05) 22%,#14102a))}
+/* Cadres/icônes autour de la PDP (choix Glyphonyx+) */
+.avatar-ring.plus-frame{overflow:visible}
+.avatar-ring.plus-frame img{border-radius:50%}
+.plus-frame-icon{position:absolute;right:-7px;bottom:-7px;z-index:2;width:19px;height:19px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:.68rem;line-height:1;
+  background:#241a00;border:1.5px solid #ffe27a;box-shadow:0 2px 7px rgba(0,0,0,.55);pointer-events:none}
+.avatar-lg .plus-frame-icon{width:27px;height:27px;font-size:1rem;right:-9px;bottom:-9px}
+.avatar-md .plus-frame-icon{width:22px;height:22px;font-size:.8rem}
+.avatar-ring.plus-frame-rainbow{border-color:#fff;box-shadow:0 0 0 2px #ff5f6d,0 0 0 4px #ffc371,0 0 0 6px #38b6ff,0 0 16px rgba(160,90,255,.8),0 5px 14px rgba(0,0,0,.45)}
+.avatar-ring.plus-frame-galaxy{border-color:#d9b8ff;box-shadow:0 0 0 2px #7c3aed,0 0 0 4px rgba(56,182,255,.7),0 0 18px rgba(150,80,255,.9),0 5px 14px rgba(0,0,0,.45)}
+.avatar-ring.plus-frame-fire{border-color:#ffd83d;box-shadow:0 0 0 2px #ff6a00,0 0 0 4px rgba(227,53,13,.75),0 0 18px rgba(255,106,0,.9),0 5px 14px rgba(0,0,0,.45)}
+.avatar-ring.plus-frame-ice{border-color:#e8fbff;box-shadow:0 0 0 2px #7fe3ff,0 0 0 4px rgba(56,182,255,.7),0 0 18px rgba(127,227,255,.9),0 5px 14px rgba(0,0,0,.45)}
+.avatar-ring.plus-frame-nature{border-color:#d8ffb0;box-shadow:0 0 0 2px #57c84d,0 0 0 4px rgba(20,140,70,.75),0 0 18px rgba(87,200,77,.85),0 5px 14px rgba(0,0,0,.45)}
+.avatar-ring.plus-frame-lightning{border-color:#fff6c9;box-shadow:0 0 0 2px #ffe600,0 0 0 4px rgba(255,157,5,.8),0 0 20px rgba(255,230,0,.95),0 5px 14px rgba(0,0,0,.45)}
+.avatar-ring.plus-frame-heart{border-color:#ffd3e6;box-shadow:0 0 0 2px #ff5fa2,0 0 0 4px rgba(214,40,120,.75),0 0 18px rgba(255,95,162,.9),0 5px 14px rgba(0,0,0,.45)}
+.avatar-ring.plus-frame-star{border-color:#fff3b0;box-shadow:0 0 0 2px #ffb703,0 0 0 4px rgba(255,209,102,.8),0 0 18px rgba(255,183,3,.9),0 5px 14px rgba(0,0,0,.45)}
+.avatar-ring.plus-frame-pokeball{border-color:#fff;box-shadow:0 0 0 2px #e3350d,0 0 0 4px rgba(255,255,255,.85),0 0 16px rgba(227,53,13,.8),0 5px 14px rgba(0,0,0,.45)}
+.pluscolorgrid{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+.pluscolor{width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.55);cursor:pointer;padding:0;
+  box-shadow:0 4px 12px rgba(0,0,0,.45)}
+.pluscolor.on{border-color:#fff;box-shadow:0 0 0 3px #fff,0 0 16px rgba(255,255,255,.55)}
+.plusframegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:11px;margin:10px 0}
+.plusframepick{background:rgba(0,0,0,.24);border:2px solid var(--line);border-radius:16px;padding:14px 6px 10px;
+  color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;font-weight:900;font-size:.82rem}
+.plusframepick.on{border-color:var(--yellow);background:rgba(255,203,5,.15);box-shadow:0 0 0 2px var(--yellow)}
+.pluscustomcolor{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin-top:8px}
+.pluscustomcolor input[type=color]{width:58px;height:44px;border:2px solid var(--line);border-radius:12px;background:rgba(0,0,0,.25);padding:3px;cursor:pointer}
 .chatmsg:nth-child(3n+1) .plus-name{animation-delay:-1.7s}
 .chatmsg:nth-child(3n+2) .plus-name{animation-delay:-3.4s}
 .chatmsg:nth-child(3n) .plus-name{animation-delay:-5.1s}
@@ -2428,19 +2461,45 @@ function avatarImgURL(image){
      directe. Seules les bases TCGdex prennent /low.webp. */
   return /\.(webp|png|jpe?g|gif|svg)(\?.*)?$/i.test(image)||(/^https?:\/\//i.test(image)&&!/assets\.tcgdex\.net/i.test(image))?image:image+"/low.webp";
 }
+/* Personnalisation Glyphonyx+ : cadres PDP + couleur bulle chat.
+   Le serveur valide et renvoie plusStyle ; visible par les autres. */
+const PLUS_FRAMES=[
+  {id:"crown",icon:"👑",label:"Couronne dorée"},{id:"rainbow",icon:"🌈",label:"Arc-en-ciel"},
+  {id:"galaxy",icon:"🌌",label:"Galaxie"},{id:"fire",icon:"🔥",label:"Feu"},
+  {id:"ice",icon:"❄️",label:"Glace"},{id:"nature",icon:"🌿",label:"Nature"},
+  {id:"lightning",icon:"⚡",label:"Éclair"},{id:"heart",icon:"💖",label:"Cœurs"},
+  {id:"star",icon:"⭐",label:"Étoile"},{id:"pokeball",icon:"🔴",label:"Poké Ball"}];
+const PLUS_CHAT_PRESETS=[
+  ["#ffcb05","Doré"],["#a855f7","Violet"],["#38b6ff","Bleu"],["#ff5fa2","Rose"],
+  ["#3ddc84","Vert"],["#ff5252","Rouge"],["#2ee6c8","Turquoise"],["#ff9d05","Orange"],
+  ["#f5f5f5","Blanc"],["#7c4dff","Indigo"]];
+function validPlusColor(v){return /^#[0-9a-f]{6}$/i.test(String(v||""))?String(v).toLowerCase():null;}
+function plusFrameDef(id){return PLUS_FRAMES.find(f=>f.id===id)||PLUS_FRAMES[0];}
+function plusStyleOf(p){
+  if(!p||typeof p!=="object")return null;
+  let st=(p.plusStyle&&typeof p.plusStyle==="object")?p.plusStyle:null;
+  if(!st&&me&&p.username===me.username){const g=plusInfo();st=g&&(g.style||{chatColor:g.chatColor,frame:g.frame});}
+  if(!st&&isPlusPlayer(p))st={chatColor:"#ffcb05",frame:"crown"};
+  if(!st||!isPlusPlayer(p))return null;
+  return {chatColor:validPlusColor(st.chatColor)||"#ffcb05",frame:plusFrameDef(st.frame).id};
+}
+function myPlusStyle(){return plusAccess()?plusStyleOf({username:me&&me.username,glyphonyxPlus:true}):null;}
 /* avatar : id, ou résumé joueur {avatar,displayName,username} */
 function avatarHTML(avatar,sizeCls,label){
   let id=avatar,name=label||"";
   if(avatar&&typeof avatar==="object"){id=avatar.avatar;name=name||avatar.displayName||avatar.username||"";}
-  const plusFrame=!!(avatar&&typeof avatar==="object"&&isPlusPlayer(avatar));
+  const plusStyle=(avatar&&typeof avatar==="object")?plusStyleOf(avatar):null;
+  const plusFrame=!!plusStyle;
+  const frameDef=plusStyle?plusFrameDef(plusStyle.frame):null;
   const def=id?avatarDef(id):null;
   const shown=(def&&def.name)||name||"?";
   const initial=String(shown).trim().charAt(0).toUpperCase()||"?";
   const url=def?avatarImgURL(def.image):"";
   const pos=(def&&Array.isArray(def.pos))?def.pos:[.5,.3], zoom=(def&&def.zoom)||1.9;
-  return '<span class="avatar-ring '+(sizeCls||"avatar-sm")+(plusFrame?" plus-frame":"")+'" title="'+esc(shown)+(plusFrame?" · Glyphonyx+":"")+'" style="--az:'+zoom+';--ax:'+pos[0]+';--ay:'+pos[1]+'">'
+  return '<span class="avatar-ring '+(sizeCls||"avatar-sm")+(plusFrame?" plus-frame plus-frame-"+frameDef.id:"")+'" title="'+esc(shown)+(plusFrame?" · Glyphonyx+ · "+frameDef.label:"")+'" style="--az:'+zoom+';--ax:'+pos[0]+';--ay:'+pos[1]+'">'
     +esc(initial)
     +(url?'<img src="'+esc(url)+'" alt="'+esc(shown)+'" loading="lazy" onerror="this.remove()">':"")
+    +(frameDef?'<span class="plus-frame-icon" aria-hidden="true">'+frameDef.icon+'</span>':"")
     +'</span>';
 }
 function summaryName(p){return (p&&(p.displayName||p.username))||"?";}
@@ -2461,7 +2520,7 @@ function adminNameHTML(p,name){
 }
 function myNameHTML(){return adminNameHTML({username:me&&me.username,gameAdmin:!!(M()&&M().gameAdmin),glyphonyxPlus:plusAccess()},displayName());}
 function myAvatarHTML(sizeCls){
-  return avatarHTML({avatar:S().avatar,displayName:displayName(),username:me&&me.username,glyphonyxPlus:plusAccess()},sizeCls,displayName());
+  return avatarHTML({avatar:S().avatar,displayName:displayName(),username:me&&me.username,glyphonyxPlus:plusAccess(),plusStyle:myPlusStyle()},sizeCls,displayName());
 }
 /* Titres : résumé {id,label,icon,adminOnly} venu du serveur, ou id du joueur courant */
 function titleList(){return (me&&M().titles)||[];}
@@ -4531,15 +4590,15 @@ function normalizeTeamCandidate(x){
   const power=Number(x.power);
   return {card,owner,
     ownerName:x.ownerName||(mine?displayName():owner),
-    avatar:x.avatar||(mine?S().avatar:""),
+    avatar:x.avatar||(mine?S().avatar:""),glyphonyxPlus:x.glyphonyxPlus===true||(mine&&plusAccess()),plusStyle:x.plusStyle||(mine?myPlusStyle():null),
     mine,
     power:Number.isFinite(power)?power:cardPower(card)};
 }
 function ownerBadgeHTML(o){
   const name=o.mine?"Toi":(o.ownerName||o.owner||"?");
   return '<span class="ownerbadge" title="Propriétaire : '+esc(name)+'">'
-    +avatarHTML({avatar:o.avatar,displayName:o.ownerName||o.owner,username:o.owner},"avatar-xs",o.ownerName||o.owner)
-    +'<span class="ownername">'+adminNameHTML({username:o.owner},name)+'</span></span>';
+    +avatarHTML({avatar:o.avatar,displayName:o.ownerName||o.owner,username:o.owner,glyphonyxPlus:o.glyphonyxPlus===true,plusStyle:o.plusStyle||null},"avatar-xs",o.ownerName||o.owner)
+    +'<span class="ownername">'+adminNameHTML({username:o.owner,glyphonyxPlus:o.glyphonyxPlus===true},name)+'</span></span>';
 }
 function teamSelSorted(list){
   const mode=teamSel?teamSel.sort:"power";
@@ -5297,13 +5356,15 @@ function guildChatHTML(){
     const name=payload.displayName||msg.displayName||fromUser||"?";
     const summary={username:fromUser,displayName:name,
       avatar:payload.avatar||msg.avatar,title:payload.title||msg.title||null,gameAdmin:msg.gameAdmin===true,
-      glyphonyxPlus:msg.glyphonyxPlus===true||(isMe&&plusAccess())};
+      glyphonyxPlus:msg.glyphonyxPlus===true||(isMe&&plusAccess()),
+      plusStyle:msg.plusStyle||(isMe?myPlusStyle():null)};
     const when=parseTime(msg.created_at)
       ?new Date(parseTime(msg.created_at)).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})
       :"";
+    const pst=plusStyleOf(summary);
     return '<div class="chatmsg'+(isMe?" me":"")+(isPlusPlayer(summary)?" plus":"")+'"'+(msg.pending?' style="opacity:.65"':"")+'>'
       +avatarHTML(summary,"avatar-xs")
-      +'<div class="bubble"><div class="who">'
+      +'<div class="bubble"'+(pst?' style="--plus-chat:'+pst.chatColor+'"':"")+'><div class="who">'
       +(isMe?adminNameHTML(summary,name)+titleBadgeHTML(myTitle())+myPlusBadgeHTML():playerNameBtn(summary))
       +(when?' <span class="when">'+esc(when)+'</span>':"")
       +'</div>'+esc(payload.text||msg.text||msg.message||"")+'</div></div>';
@@ -5565,16 +5626,18 @@ function globalChatMsgHTML(msg){
   const isMe=me&&fromUser===me.username;
   const name=msg.displayName||fromUser||"?";
   const summary={username:fromUser,displayName:name,avatar:msg.avatar,title:msg.title||null,gameAdmin:msg.gameAdmin===true,
-    glyphonyxPlus:msg.glyphonyxPlus===true||(isMe&&plusAccess())};
+    glyphonyxPlus:msg.glyphonyxPlus===true||(isMe&&plusAccess()),
+    plusStyle:msg.plusStyle||(isMe?myPlusStyle():null)};
   const when=parseTime(msg.created_at)
     ?new Date(parseTime(msg.created_at)).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})
     :"";
   const guild=msg.guild?' <span class="when">· '+esc((msg.guildMotif&&msg.guildMotif.icon)||"🛡️")+" "+esc(msg.guild)+'</span>':"";
   const del=(adm.unlocked&&msg.id)
     ?'<div><button class="globalchat-del" data-act="global-chat-delete" data-id="'+esc(msg.id)+'">🗑️ Supprimer (ADM)</button></div>':"";
+  const pst=plusStyleOf(summary);
   return '<div class="chatmsg'+(isMe?" me":"")+(isPlusPlayer(summary)?" plus":"")+'">'
     +avatarHTML(summary,"avatar-xs")
-    +'<div class="bubble"><div class="who">'
+    +'<div class="bubble"'+(pst?' style="--plus-chat:'+pst.chatColor+'"':"")+'><div class="who">'
     +(isMe?adminNameHTML(summary,name)+titleBadgeHTML(myTitle())+myPlusBadgeHTML():playerNameBtn(summary))
     +(msg.pending?' <span class="when">envoi…</span>':when?' <span class="when">'+esc(when)+'</span>':"")+guild
     +'</div>'+esc(msg.text||msg.message||"")+del+'</div></div>';
@@ -6158,6 +6221,28 @@ function renderPass(){
 }
 
 /* ---------------- Glyphonyx+ (test admins / déblocage ADM) ---------------- */
+function plusCustomHTML(){
+  const st=myPlusStyle()||{chatColor:"#ffcb05",frame:"crown"};
+  const preview='<div class="chatmsg plus me" style="max-width:520px">'+myAvatarHTML("avatar-xs")
+    +'<div class="bubble" style="--plus-chat:'+st.chatColor+'"><div class="who">'+myNameHTML()+myPlusBadgeHTML()+'</div>'
+    +'Aperçu de ta bulle de chat ✨</div></div>';
+  return '<div class="panel plus-profile-frame"><h2>🎨 Ta personnalisation Glyphonyx+</h2>'
+    +'<p class="muted">Visible par les autres joueurs dans le chat, les classements, les amis et ton profil.</p>'
+    +'<h3>💬 Couleur du fond de tes bulles de chat</h3>'+preview
+    +'<div class="pluscolorgrid">'+PLUS_CHAT_PRESETS.map(c=>
+      '<button type="button" class="pluscolor'+(st.chatColor===c[0]?" on":"")+'" data-act="plus-chat-color" data-color="'+c[0]+'" '
+      +'style="background:'+c[0]+'" title="'+esc(c[1])+'" aria-label="Bulle '+esc(c[1])+'"></button>').join("")+'</div>'
+    +'<div class="pluscustomcolor"><label for="plusChatColor"><b>Ou ta propre couleur :</b></label>'
+    +'<input type="color" id="plusChatColor" value="'+st.chatColor+'" aria-label="Couleur personnalisée des bulles de chat">'
+    +'<button class="btn alt" data-act="plus-chat-color-custom">Appliquer cette couleur</button></div>'
+    +'<h3 style="margin-top:22px">🖼️ Cadre et icône autour de ta photo de profil</h3>'
+    +'<div class="plusframegrid">'+PLUS_FRAMES.map(f=>
+      '<button type="button" class="plusframepick'+(st.frame===f.id?" on":"")+'" data-act="plus-frame" data-frame="'+f.id+'" '
+      +'aria-label="Cadre '+esc(f.label)+'">'
+      +avatarHTML({avatar:S().avatar,displayName:displayName(),username:me&&me.username,glyphonyxPlus:true,
+        plusStyle:{chatColor:st.chatColor,frame:f.id}},"avatar-md",displayName())
+      +'<span>'+f.icon+' '+esc(f.label)+'</span></button>').join("")+'</div></div>';
+}
 function renderPlus(){
   const el=$("page-plus");if(!el||!me)return;
   if(!plusAccess()){
@@ -6183,8 +6268,8 @@ function renderPlus(){
     ["✨","Pseudo doré brillant","Actif : "+myNameHTML()+" en jaune brillant partout (bleu animé pour les admins), chat compris."],
     ["🎴","Booster quotidien","Actif : 1 booster au hasard à récupérer chaque jour, ci-dessus."],
     ["🪙","Pièces bonus","Actif : +"+fmt(daily.coins||500)+" pièces chaque jour avec ta récompense Glyphonyx+, en plus du quotidien normal."],
-    ["🖼️","Cadre de profil exclusif","Actif : cadre doré 👑 autour de ton avatar et de ton profil."],
-    ["💬","Chat coloré","Actif : pseudo jaune brillant et bulle dorée dans le chat du jeu et de guilde. Sans Glyphonyx+ ni grade spécial, le pseudo reste blanc."],
+    ["🖼️","Cadres de profil exclusifs","Actif : choisis ton cadre et ton icône autour de ta photo de profil, ci-dessous. Les autres joueurs le voient partout."],
+    ["💬","Chat coloré","Actif : pseudo jaune brillant et bulle à la couleur de ton choix dans le chat du jeu et de guilde. Sans Glyphonyx+ ni grade spécial, le pseudo reste blanc."],
     ["🎁","Récompenses hebdo","Actif : chaque semaine, +"+fmt(weekly.coins||2500)+" pièces et "+fmt(weekly.packCount||2)+" boosters dans ta boîte notifications & cadeaux."]
   ];
   el.innerHTML='<div class="hero plushero"><h1>'+IC.crown+' Glyphonyx+</h1>'
@@ -6209,6 +6294,7 @@ function renderPlus(){
     +fmt(weekly.packCount||2)+' boosters chaque semaine.</p>'
     +'<div class="btnrow"><button class="btn alt" data-act="go" data-page="mailbox">🔔 Ouvrir ma boîte cadeaux</button></div>'
     +'</div>'
+    +plusCustomHTML()
     +'<div class="panel"><h2>✨ Avantages actifs</h2>'
     +'<p class="muted">Ces avantages marchent déjà pour les admins et les joueurs débloqués en test. Aucun prix n’est fixé.</p>'
     +'<div class="plusgrid">'+perks.map(x=>'<div class="plusperk"><h3>'+x[0]+' '+esc(x[1])+'</h3><p>'+x[2]+'</p></div>').join("")+'</div>'
@@ -7040,6 +7126,21 @@ document.addEventListener("click",async e=>{
     case "plus-claim-daily":{
       el.disabled=true;
       await act("/api/plus/claim-daily",{});
+      break;}
+    case "plus-chat-color":{
+      el.disabled=true;
+      await act("/api/plus/style",{chatColor:el.dataset.color});
+      break;}
+    case "plus-chat-color-custom":{
+      const inp=$("plusChatColor");
+      const color=inp?validPlusColor(inp.value):null;
+      if(!color){toast("Choisis une couleur valide.","error");break;}
+      el.disabled=true;
+      await act("/api/plus/style",{chatColor:color});
+      break;}
+    case "plus-frame":{
+      el.disabled=true;
+      await act("/api/plus/style",{frame:el.dataset.frame});
       break;}
     case "daily":{
       const d=await act("/api/daily",{});
