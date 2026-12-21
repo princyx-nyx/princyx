@@ -2132,6 +2132,58 @@ html:not([data-theme="normal"]) footer{
   .topbar-in .streakflame{min-width:35px}
   .topbar-in .iconbtn{flex-basis:28px;width:28px}
 }
+
+/* Réaction tactile instantanée + haut profil compact (capture Nyx 21/12 14:05).
+   touch-action:manipulation supprime l'attente double-tap/zoom des
+   navigateurs mobiles ; l'état :active répond dès l'appui, sans
+   transition lente. Le profil mobile devient une seule carte compacte :
+   avatar + pseudo/grade, badges intégrés dessous dans la même carte
+   (plus de rangée de badges séparée qui allonge le header). */
+button,[data-act],a,input,select,textarea,label{touch-action:manipulation}
+button,[data-act]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button:not(:disabled),[data-act]{transition:transform .05s ease,filter .05s ease,background-color .05s ease,border-color .05s ease}
+button:not(:disabled):active,[data-act]:active{transform:scale(.96);filter:brightness(1.18)}
+.btn:not(:disabled):active{transform:translateY(3px) scale(.98)}
+@media(max-width:560px){
+  .topbar-in{flex-wrap:nowrap;align-items:stretch;gap:3px;padding:6px 5px}
+  .topbar-in .menubtn{align-self:center;padding:8px 6px;gap:4px;font-size:.82rem;border-radius:12px}
+  .topbar-in .hprofile{flex:1 1 0;min-width:0;display:grid;
+    grid-template-columns:38px minmax(0,1fr);grid-template-rows:auto auto;
+    column-gap:6px;row-gap:3px;align-items:center;
+    padding:4px 7px 5px 4px;border-radius:15px;text-align:left}
+  .topbar-in .hprofile .avatar-ring{grid-column:1;grid-row:1;flex:none;width:38px;height:38px}
+  .topbar-in .hmeta{display:contents}
+  .topbar-in .hrow{grid-column:2;grid-row:1;display:flex;flex-direction:column;
+    align-items:flex-start;justify-content:center;gap:0;min-width:0}
+  .topbar-in .hprofile .hname{font-size:.95rem;line-height:1.08;max-width:100%;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar-in .hprofile .hg{font-size:7px;letter-spacing:.09em;line-height:1.15;max-width:100%}
+  .topbar-in .hprofile .hbadges{grid-column:1/-1;grid-row:2;display:flex;
+    flex-wrap:nowrap;align-items:center;gap:3px;min-width:0}
+  .topbar-in .hbadges-row{display:none!important}
+  .topbar-in .hprofile .hbadges .titlebadge,
+  .topbar-in .hprofile .hbadges .passbadge,
+  .topbar-in .hprofile .hbadges .plusbadge{margin-left:0;font-size:.56rem;
+    line-height:1.2;padding:1px 5px;white-space:nowrap}
+  .topbar-in .hprofile .hbadges .titlebadge{flex:0 1 auto;min-width:0;
+    overflow:hidden;text-overflow:ellipsis}
+  .topbar-in .hprofile .hbadges .passbadge,
+  .topbar-in .hprofile .hbadges .plusbadge{flex:none}
+  .topbar-in .spacer{display:none}
+  .topbar-in .streakflame{align-self:center;flex:0 0 auto;min-width:37px;height:33px;padding:0 3px}
+  .topbar-in .iconbtn{align-self:center;flex:0 0 30px;width:30px;height:33px;border-radius:11px}
+}
+@media(max-width:380px){
+  .topbar-in .menubtn{padding:7px 5px;font-size:.78rem}
+  .topbar-in .hprofile{grid-template-columns:34px minmax(0,1fr);column-gap:5px;padding-right:5px}
+  .topbar-in .hprofile .avatar-ring{width:34px;height:34px}
+  .topbar-in .hprofile .hname{font-size:.88rem}
+  .topbar-in .hprofile .hbadges .titlebadge,
+  .topbar-in .hprofile .hbadges .passbadge,
+  .topbar-in .hprofile .hbadges .plusbadge{font-size:.52rem;padding:1px 4px}
+  .topbar-in .streakflame{min-width:34px}
+  .topbar-in .iconbtn{flex-basis:28px;width:28px}
+}
 </style>
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
