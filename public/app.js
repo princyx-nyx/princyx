@@ -1432,6 +1432,15 @@ function renderHome(){
   const dailyAt=m.dailyAvailableAt||0;
   const dailyReady=!dailyAt||dailyAt<=now;
   let h="";
+  h+='<section class="home-welcome"><div><span class="home-kicker">Bienvenue sur Glyphonyx</span>'
+    +'<h1>Prêt à ouvrir ton prochain booster ?</h1>'
+    +'<p>Récupère tes récompenses, complète ta collection et progresse dans les quêtes.</p></div>'
+    +'<div class="home-quick">'
+    +'<button data-act="go" data-page="shop">'+IC.shop+'<b>Boutique</b><span>Ouvrir des boosters</span></button>'
+    +'<button data-act="go" data-page="collection">'+IC.book+'<b>Collection</b><span>Voir ton album</span></button>'
+    +'<button data-act="go" data-page="quests">'+IC.target+'<b>Quêtes</b><span>Gagner des récompenses</span></button>'
+    +'<button data-act="go" data-page="arena">'+IC.swords+'<b>Arène</b><span>Duels et classement</span></button>'
+    +'</div></section><h2 class="home-section-title">Tes récompenses du jour</h2><div class="home-rewards">';
   if(m.newYearGift&&m.newYearGift.available){
     h+='<div class="panel"><h2>🎉 Cadeau du Nouvel An</h2>'
       +'<p class="muted">Bonne année ! Ton cadeau du <b>1er janvier</b> t’attend : '
@@ -1452,6 +1461,7 @@ function renderHome(){
       :'<p>Prochaine récompense dans <span class="countdown" data-until="'+dailyAt+'">'+fmtCountdown(dailyAt)+'</span></p>'
        +'<button class="btn" disabled>🎁 Déjà récupéré aujourd’hui</button>')
     +'</div>';
+  h+="</div>";
   /* Plus beau tirage + annonces : côte à côte sur ordinateur,
      annonces au-dessus sur mobile (voir .home-best-news). */
   h+='<div class="home-best-news">'+announcementsHTML()
