@@ -2994,3 +2994,12 @@ body.view-mobile #page-home .home-quick{grid-template-columns:repeat(2,minmax(0,
 @media(max-width:700px){.shop-tools select{width:100%}.featrow .poke{max-width:31%}}
 body.view-mobile .shop-tools select{width:100%}
 body.view-mobile .featrow .poke{max-width:31%}
+
+/* Profil premium */
+.profile-xp{margin-top:12px;max-width:520px}
+.profile-xp-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:800}
+.profile-xp-bar{height:14px;margin-top:6px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,203,5,.6);overflow:hidden}
+.profile-xp-bar i{display:block;height:100%;background:linear-gradient(90deg,#ffcb05,#ff9f1a);border-radius:999px}
+.titlegrid{overflow-wrap:normal;word-break:normal;hyphens:none}
+@media(max-width:700px){.titlegrid{grid-template-columns:minmax(0,1fr)}}
+body.view-mobile .titlegrid{grid-template-columns:minmax(0,1fr)}

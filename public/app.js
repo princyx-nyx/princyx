@@ -5024,6 +5024,8 @@ function renderProfile(){
     +'<div style="margin-top:5px"><span class="status on"><i></i>Connecté</span>'
     +(M().pass&&M().pass.premium?' <span class="chip gold">🔥 Pass premium actif</span>':'')
     +(plusAccess()?' <span class="chip gold">👑 Glyphonyx+ actif (test)</span>':'')+'</div>'
+    +(()=>{const xt=Math.max(0,Number(s.xp ?? me.score)||0);let lv=1;while(50*(lv+1)*lv<=xt)lv++;const cur=xt-50*lv*(lv-1),need=100*lv,pct=Math.max(0,Math.min(100,Math.round(100*cur/need)));
+      return '<div class="profile-xp"><div class="profile-xp-head"><b>⭐ Niveau '+lv+'</b><span>'+fmt(cur)+' / '+fmt(need)+' XP · total '+fmt(xt)+'</span></div><div class="profile-xp-bar"><i style="width:'+pct+'%"></i></div></div>';})()
     +'</div></div>'
     +'<h3>Choisis ton avatar</h3>'
     +'<p class="small muted" style="margin:0">Il s’affiche dans le menu, les classements, tes amis et le chat de guilde.</p>'
@@ -5031,7 +5033,7 @@ function renderProfile(){
     +avatarList().map(a=>'<button class="avatarpick'+(s.avatar===a.id?" on":"")+'" data-act="avatar-pick" '
         +'data-avatar="'+esc(a.id)+'" aria-label="Avatar '+esc(a.name||a.id)+'">'
         +avatarHTML(a.id,"avatar-md",a.name)
-        +'<span class="an">'+esc(a.name||a.id)+'</span></button>').join("")
+        +'<span class="an">'+(s.avatar===a.id?'✓ ':'')+esc(a.name||a.id)+'</span></button>').join("")
     +'</div>'
     +'<h3>🖼️ Fond du cadre de profil</h3>'
     +'<p class="small muted" style="margin:0">Le fond de ta bannière en haut du jeu, dans le menu et sur ton profil public, vu par les autres joueurs.</p>'
