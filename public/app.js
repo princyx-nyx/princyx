@@ -1098,7 +1098,7 @@ function unlockMenuScroll(){
   catch(e){window.scrollTo(lock.x,lock.y);}
   document.documentElement.classList.remove("menu-scroll-lock");
 }
-function openMenu(){renderMenu();lockMenuScroll();$("menuOverlay").classList.remove("hidden");}
+function openMenu(){renderMenu();lockMenuScroll();$("menuOverlay").classList.remove("hidden");const mp=$("menuPanel");if(mp)mp.scrollTop=0;}
 function closeMenu(){const o=$("menuOverlay");if(o)o.classList.add("hidden");unlockMenuScroll();}
 let headerRenderSig="";
 function renderHeader(){
