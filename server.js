@@ -2459,6 +2459,7 @@ const server = http.createServer(async (req, res) => {
       if (!fp.startsWith(path.join(ROOT, 'public')) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) { res.writeHead(404); return res.end('404'); }
       const contentType = fp.endsWith('.html') ? 'text/html; charset=utf-8'
         : fp.endsWith('.css') ? 'text/css; charset=utf-8'
+        : fp.endsWith('.js') ? 'text/javascript; charset=utf-8'
         : fp.endsWith('.webp') ? 'image/webp'
         : fp.endsWith('.png') ? 'image/png'
         : /\.jpe?g$/i.test(fp) ? 'image/jpeg'
@@ -2469,7 +2470,7 @@ const server = http.createServer(async (req, res) => {
          (pas immutable : un fond ou le logo peuvent être remplacés).
          Page HTML : no-cache mais ETag, donc 304 sans retélécharger ~550 Ko
          quand rien n'a changé. */
-      const asset = /\.(webp|png|jpe?g|css|webmanifest)$/i.test(file);
+      const asset = /\.(webp|png|jpe?g|css|js|webmanifest)$/i.test(file);
       const cacheControl = asset ? 'public, max-age=86400, stale-while-revalidate=604800' : 'no-cache';
       if (req.headers['if-none-match'] === etag) {
         res.writeHead(304, { 'Cache-Control': cacheControl, ETag: etag });
