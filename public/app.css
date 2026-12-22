@@ -3182,3 +3182,23 @@ body.view-mobile .profile-banner{width:100%}
 header#topbar .menubtn{box-shadow:0 4px 0 rgba(122,84,0,.85),0 8px 16px rgba(0,0,0,.45)}
 header#topbar .iconbtn,header#topbar .streakflame{
   box-shadow:0 4px 0 rgba(122,84,0,.7),0 8px 16px rgba(0,0,0,.45)}
+
+/* Bannière déco (Nyx 22/12) : pseudo du joueur avec sa couleur
+   (admin bleu animé / Glyphonyx+ jaune brillant / blanc) à la place
+   du grand « Profil », et « Profil » en plus petit juste en dessous. */
+.topframe .hprofile[class*="deco-"] .hmeta{position:static!important}
+.topframe .hprofile[class*="deco-"] .hname{display:block!important;position:absolute;
+  left:38%;bottom:25%;transform:translateX(-50%);z-index:3;max-width:54%;
+  font-size:clamp(20px,2vw,34px);font-weight:900;line-height:1.05;color:#fff;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;
+  text-shadow:0 2px 6px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.9)}
+.topframe .hprofile[class*="deco-"] .hname.admin-name,
+.topframe .hprofile[class*="deco-"] .hname.plus-name{text-shadow:none;filter:none}
+.topframe .hprofile[class*="deco-"]::after{left:38%;bottom:8%;
+  font-size:clamp(11px,1vw,16px);font-weight:800;letter-spacing:.04em}
+body.view-mobile .topframe .hprofile[class*="deco-"] .hname{font-size:1.15rem;left:40%}
+body.view-mobile .topframe .hprofile[class*="deco-"]::after{font-size:.72rem;left:40%}
+@media(max-width:700px){
+  .topframe .hprofile[class*="deco-"] .hname{font-size:1.15rem;left:40%}
+  .topframe .hprofile[class*="deco-"]::after{font-size:.72rem;left:40%}
+}
