@@ -3203,18 +3203,35 @@ body.view-mobile .topframe .hprofile[class*="deco-"]::after{font-size:.72rem;lef
   .topframe .hprofile[class*="deco-"]::after{font-size:.72rem;left:40%}
 }
 
-/* Classements mobile (Nyx 22/12) : lignes compactes, rien ne dépasse. */
+/* Recentrage bannière (Nyx 22/12) : pseudo+Profil au centre de la
+   zone libre, plus sur Pikachu. */
+.topframe .hprofile[class*="deco-"] .hname{left:52%;max-width:38%;text-align:center}
+.topframe .hprofile[class*="deco-"]::after{left:52%}
+body.view-mobile .topframe .hprofile[class*="deco-"] .hname{left:52%}
+body.view-mobile .topframe .hprofile[class*="deco-"]::after{left:52%}
+@media(max-width:700px){
+  .topframe .hprofile[class*="deco-"] .hname{left:52%}
+  .topframe .hprofile[class*="deco-"]::after{left:52%}
+}
+/* Classements mobile : rang/avatar réduits, pseudo tronqué, points visibles. */
 @media(max-width:640px){
   .lbrow{gap:7px;padding:8px 4px}
-  .lbrow .rank{width:26px;font-size:.95rem}
-  .lbrow .avatar-xs{width:30px;height:30px;flex:none}
-  .lbrow .grow{overflow:hidden}
-  .lbrow .grow>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .lbrow .val b{font-size:.98rem;white-space:nowrap}
-  .lbrow .val .small{font-size:.68rem;white-space:nowrap}
-  .guildlb-row{grid-template-columns:26px 34px minmax(0,1fr) auto;gap:7px;padding:8px}
-  .guildlb-rank{width:26px;font-size:.95rem}
-  .guildlb-points{min-width:52px}
-  .guildlb-points b{font-size:.98rem}
-  .guildlb-name{overflow-wrap:normal;word-break:break-word}
+  .lbrow .rank{width:26px;font-size:.92rem}
+  .lbrow .avatar,.lbrow img{width:34px!important;height:34px!important;flex:none}
+  .lbrow .grow{min-width:0;overflow:hidden}
+  .lbrow .grow .namebtn,.lbrow .grow .pname{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lbrow .val{flex:none;text-align:right}
+  .guildlb-row{grid-template-columns:28px 34px minmax(0,1fr) auto;gap:7px;padding:8px}
+  .guildlb-rank{width:28px;font-size:.95rem}
+  .guildlb-points{min-width:54px}
+}
+
+/* Plus beau tirage fixe (Nyx 22/12) : carte immobile au scroll,
+   aucun fondu ni déplacement, image affichée sans clignoter. */
+#page-home .best-panel .poke{transform:none!important;transition:none!important}
+#page-home .best-panel .poke:hover{transform:none!important}
+#page-home .best-panel .cardimg img{opacity:1!important;transition:none!important}
+#page-home .best-panel .bigimg{contain:paint}
+@media(min-width:821px){
+  #page-home .home-best-news .best-panel{position:sticky;top:150px;height:auto;align-self:start}
 }
