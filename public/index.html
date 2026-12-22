@@ -3047,6 +3047,14 @@ body.view-mobile .topframe .hprofile[class*="deco-"] .avatar-ring{
 .topframe .hprofile[class*="deco-"] .hlevel{width:min(250px,68%)!important;align-self:center}
 @media(max-width:700px){.topframe .hprofile[class*="deco-"] .hmeta{padding-top:8px!important;padding-bottom:8px!important}.topframe .hprofile[class*="deco-"] .hlevel{width:min(200px,74%)!important}}
 body.view-mobile .topframe .hprofile[class*="deco-"] .hlevel{width:min(200px,74%)!important}
+
+/* Lisibilité décorations B et C */
+.topframe .hprofile.deco-b .hmeta,.topframe .hprofile.deco-c .hmeta{transform:translateX(-18px)}
+.topframe .hprofile[class*="deco-"] .hname,.topframe .hprofile[class*="deco-"] .hg{text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 8px rgba(0,0,0,.75)}
+.topframe .hprofile[class*="deco-"] .hg{background:rgba(5,7,26,.55);border-radius:999px;padding:2px 10px}
+.topframe .hprofile[class*="deco-"] .hlevel{background:rgba(5,7,26,.88)!important;box-shadow:0 1px 6px rgba(0,0,0,.65),inset 0 1px 3px rgba(0,0,0,.7)}
+@media(max-width:700px){.topframe .hprofile.deco-b .hmeta,.topframe .hprofile.deco-c .hmeta{transform:translateX(-10px)}}
+body.view-mobile .topframe .hprofile.deco-b .hmeta,body.view-mobile .topframe .hprofile.deco-c .hmeta{transform:translateX(-10px)}
 </style>
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
