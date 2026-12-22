@@ -71,6 +71,8 @@ const admSets=()=>sets.filter(s=>s.complete!==false); // ADM : complètes, rares
 let setById={};
 let currentPage="home";
 let authMode="login";
+let authConfig={email:false,discord:false,required:false};
+let authConfigLoaded=false;
 let shop={setId:null,type:"",qty:1,search:"",showcase:null,showcaseFor:null};
 let packQty={};              // packKey -> quantité à ouvrir
 let coll={tab:"collection",search:"",sort:"rarity",cards:null,loading:false,
@@ -127,13 +129,13 @@ async function api(path,body,method){
   try{d=await r.json();}catch(e){}
   if(mutation){mutationsInFlight=Math.max(0,mutationsInFlight-1);mutationSeq++;}
   if(!r.ok){
-    if(d&&d.banned&&token&&path!=="/api/login"&&path!=="/api/register"){
+    if(d&&d.banned&&token&&path!=="/api/login"&&path!=="/api/register"&&!path.startsWith("/api/auth/")){
       const msg=d.error||"🚫 Ton compte est banni du jeu.";
       logout(true);
       const ae=$("authErr");if(ae)ae.innerHTML='<div class="autherr">⚠️ '+esc(msg)+'</div>';
       toast(msg,"error");
     }
-    else if(r.status===401&&token&&path!=="/api/login"&&path!=="/api/register"){logout(true);}
+    else if(r.status===401&&token&&path!=="/api/login"&&path!=="/api/register"&&!path.startsWith("/api/auth/")){logout(true);}
     throw new Error((d&&d.error)||("Erreur "+r.status));
   }
   return d||{};
@@ -1238,11 +1240,78 @@ function renderInitial(){
 }
 
 /* ---------------- Authentification ---------------- */
+async function loadAuthConfig(){
+  if(authConfigLoaded)return authConfig;
+  try{
+    const d=await api("/api/auth/config");
+    authConfig={email:d.email===true,discord:d.discord===true,required:d.required===true};
+  }catch(e){authConfig={email:false,discord:false,required:false};}
+  authConfigLoaded=true;
+  return authConfig;
+}
+function authMessage(text,ok){
+  const box=$("authErr");if(!box)return;
+  box.innerHTML='<div class="'+(ok?"authok":"autherr")+'">'+(ok?"✅ ":"⚠️ ")+esc(text)+'</div>';
+}
+async function requestEmailCode(purpose,emailInput,codeInput,btn){
+  const email=(emailInput?emailInput.value:"").trim();
+  if(!email){toast("Entre ton adresse e-mail.","error");if(emailInput)emailInput.focus();return;}
+  if(btn){btn.disabled=true;btn.textContent="⏳ Envoi…";}
+  try{
+    const d=await api("/api/auth/email-code",{email,purpose});
+    if(d.devCode&&codeInput)codeInput.value=d.devCode;
+    const msg="Code envoyé à "+email+" : il expire dans 10 minutes.";
+    if(purpose==="register")authMessage(msg,true);else toast(msg,"success");
+    if(codeInput)codeInput.focus();
+  }catch(err){
+    if(purpose==="register")authMessage(err.message);else toast(err.message,"error");
+  }finally{
+    if(btn){btn.disabled=false;btn.textContent="📧 Recevoir le code";}
+  }
+}
+async function startDiscordAuth(mode){
+  if(mode==="register"){
+    const rulesCheck=$("authRulesCheck");
+    if(!rulesCheck||!rulesCheck.checked){
+      authMessage("Coche l’acceptation des règles du chat pour créer ton compte.");
+      if(rulesCheck)rulesCheck.focus();
+      return;
+    }
+  }
+  const btn=$("authDiscordBtn")||$("linkDiscordBtn");
+  if(btn){btn.disabled=true;btn.textContent="⏳ Redirection Discord…";}
+  try{
+    const body={mode};
+    if(mode==="register"){
+      body.username=($("authUser")?$("authUser").value:"").trim();
+      body.acceptRules=true;
+    }
+    const d=await api("/api/auth/discord/start",body);
+    if(!d.url)throw new Error("Redirection Discord indisponible.");
+    location.href=d.url;
+  }catch(err){
+    if(mode==="link")toast(err.message,"error");else authMessage(err.message);
+    if(btn){btn.disabled=false;btn.textContent="💬 Continuer avec Discord";}
+  }
+}
 function showAuth(){
   closeGlobalChat();
   $("topbar").classList.add("hidden");$("app").classList.add("hidden");
   closeMenu();$("foot").classList.add("hidden");
   const w=$("authWrap");w.classList.remove("hidden");
+  const emailField=authMode==="register"&&authConfig.email
+    ?'<input id="authEmail" type="email" placeholder="📧 Ton adresse e-mail" autocomplete="email" required>'
+      +'<div class="authcoderow"><input id="authEmailCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Code à 6 chiffres" required>'
+      +'<button class="btn alt" type="button" id="authEmailCodeBtn">📧 Recevoir le code</button></div>'
+      +'<p class="small muted authhint">Inscription par e-mail vérifié ou Discord. Le code expire dans 10 minutes.</p>'
+    :"";
+  const discordBlock=authConfig.discord
+    ?'<div class="authsep"><span>ou</span></div>'
+      +'<button class="btn discordbtn" type="button" id="authDiscordBtn">💬 Continuer avec Discord</button>'
+    :"";
+  const unavailable=authConfig.required&&!authConfig.email&&!authConfig.discord
+    ?'<div class="autherr">⚠️ Inscription temporairement indisponible : e-mail et Discord sont en cours de configuration.</div>'
+    :"";
   w.innerHTML=
   '<div class="authcard">'
   +'<img class="game-logo" src="https://glyphonyx.vercel.app/logo.webp" alt="Logo Glyphonyx : Évoli sur des cartes" width="118" height="118">'
@@ -1253,8 +1322,10 @@ function showAuth(){
   +'<button class="'+(authMode==="login"?"on":"")+'" data-act="auth-mode" data-mode="login">Se connecter</button>'
   +'<button class="'+(authMode==="register"?"on":"")+'" data-act="auth-mode" data-mode="register">Créer un compte</button>'
   +'</div>'
+  +unavailable
   +'<form id="authForm">'
-  +'<input id="authUser" type="text" placeholder="👤 Ton pseudo" autocomplete="username" maxlength="30" required>'
+  +'<input id="authUser" type="text" placeholder="'+(authMode==="login"&&authConfig.email?"👤 Pseudo ou e-mail":"👤 Ton pseudo")+'" autocomplete="username" maxlength="'+(authMode==="login"?"254":"30")+'" required>'
+  +emailField
   +'<input id="authPass" type="password" placeholder="🔒 Mot de passe" autocomplete="'
   +(authMode==="register"?"new-password":"current-password")+'" required>'
   +(authMode==="register"
@@ -1265,6 +1336,7 @@ function showAuth(){
     :"")
   +'<button class="btn" type="submit" id="authSubmit">'
   +(authMode==="register"?"🚀 Créer mon compte gratuit":"▶️ Entrer dans le jeu")+'</button>'
+  +discordBlock
   +'</form>'
   +'<div id="authErr"></div>'
   +'<p class="small faint" style="margin-top:16px;line-height:1.5">Fangame <b>non officiel et 100 % gratuit</b>, '
@@ -1272,6 +1344,10 @@ function showAuth(){
   +'Ton compte, tes cartes et ta progression sont sauvegardés en ligne.</p>'
   +'</div>';
   $("authForm").addEventListener("submit",submitAuth);
+  const codeBtn=$("authEmailCodeBtn");
+  if(codeBtn)codeBtn.addEventListener("click",()=>requestEmailCode("register",$("authEmail"),$("authEmailCode"),codeBtn));
+  const discordBtn=$("authDiscordBtn");
+  if(discordBtn)discordBtn.addEventListener("click",()=>startDiscordAuth(authMode));
   if(window.__bootReady)window.__bootReady();
 }
 async function submitAuth(e){
@@ -1279,15 +1355,20 @@ async function submitAuth(e){
   const username=$("authUser").value.trim(),password=$("authPass").value;
   const rulesCheck=$("authRulesCheck");
   if(authMode==="register"&&(!rulesCheck||!rulesCheck.checked)){
-    $("authErr").innerHTML='<div class="autherr">⚠️ Coche l’acceptation des règles du chat pour créer ton compte.</div>';
+    authMessage("Coche l’acceptation des règles du chat pour créer ton compte.");
     if(rulesCheck)rulesCheck.focus();
     return;
   }
   const btn=$("authSubmit");btn.disabled=true;btn.textContent="⏳ Un instant…";
   $("authErr").innerHTML="";
   try{
+    const registerBody={username,password,acceptRules:true};
+    if(authConfig.email){
+      registerBody.email=($("authEmail")?$("authEmail").value:"").trim();
+      registerBody.emailCode=($("authEmailCode")?$("authEmailCode").value:"").trim();
+    }
     const d=await api(authMode==="register"?"/api/register":"/api/login",
-      authMode==="register"?{username,password,acceptRules:true}:{username,password});
+      authMode==="register"?registerBody:{username,password});
     token=d.token||"";localStorage.setItem("token",token);
     me={username:d.username,state:d.state,score:d.score,meta:d.meta};normalizeState();showMailboxNotices();
     if(window.applyGameTheme&&d.meta&&d.meta.theme)applyGameTheme(d.meta.theme);
@@ -1298,7 +1379,7 @@ async function submitAuth(e){
     if(authMode==="register"){toast("Bienvenue sur Glyphonyx, "+displayName()+" ! 🎉","gold");startTutorial();}
     else toast("Bon retour, "+displayName()+" ! 👋","success");
   }catch(err){
-    $("authErr").innerHTML='<div class="autherr">⚠️ '+esc(err.message)+'</div>';
+    authMessage(err.message);
     btn.disabled=false;
     btn.textContent=authMode==="register"?"🚀 Créer mon compte gratuit":"▶️ Entrer dans le jeu";
   }
@@ -4807,6 +4888,27 @@ function renderSettings(){
     +'Alexander Nakarada, licence CC BY 4.0 ; « Deck the Halls » du domaine public. '
     +'Enregistrements via Wikimedia Commons.</p>'
     +'</div>';
+  const authState=(s.auth&&typeof s.auth==="object")?s.auth:{};
+  h+='<div class="panel"><h2>🔐 Compte et connexion</h2>'
+    +'<p class="muted small">E-mail : <b>'+(authState.email?esc(authState.email)+" ✅ vérifié":"non lié")+'</b><br>'
+    +'Discord : <b>'+(authState.discordId?"lié"+(authState.discordUsername?" ("+esc(authState.discordUsername)+")":"")+" ✅":"non lié")+'</b></p>'
+    +(!authState.email&&authConfig.email
+      ?'<label class="f" for="linkEmail">Lier ton e-mail</label>'
+        +'<div class="searchbar"><input type="email" id="linkEmail" autocomplete="email" placeholder="📧 Ton adresse e-mail">'
+        +'<button class="btn alt" data-act="auth-link-email-code">📧 Recevoir le code</button></div>'
+        +'<div class="searchbar" style="margin-top:8px"><input type="text" id="linkEmailCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Code à 6 chiffres">'
+        +'<button class="btn" data-act="auth-link-email">Vérifier et lier</button></div>'
+      :"")
+    +(!authState.discordId&&authConfig.discord
+      ?'<div class="btnrow"><button class="btn discordbtn" id="linkDiscordBtn" data-act="auth-link-discord">💬 Lier mon Discord</button></div>'
+      :"")
+    +(authState.hasPassword===false
+      ?'<label class="f" for="setPassword">Définir un mot de passe</label>'
+        +'<p class="muted small">Ton compte a été créé avec Discord. Ajoute un mot de passe pour pouvoir aussi te connecter avec ton pseudo ou ton e-mail.</p>'
+        +'<div class="searchbar"><input type="password" id="setPassword" autocomplete="new-password" placeholder="🔒 Nouveau mot de passe">'
+        +'<button class="btn alt" data-act="auth-set-password">Enregistrer</button></div>'
+      :"")
+    +'</div>';
   h+='<div class="panel"><h2>Compte</h2>'
     +'<div class="btnrow" style="margin-top:0">'
     +'<button class="btn ghost" data-act="logout">Se déconnecter</button></div>'
@@ -5151,18 +5253,21 @@ function openResetModal(){
   openModal('<h2>🗑️ Réinitialiser mon compte</h2>'
     +'<p style="line-height:1.55">⚠️ Cette action efface <b>définitivement</b> ta collection, tes pièces, '
     +'tes boosters et ta progression. Ton pseudo et ton mot de passe restent les mêmes.</p>'
-    +'<label class="f" for="resetPass">Ton mot de passe pour confirmer</label>'
-    +'<input type="password" id="resetPass" style="width:100%" autocomplete="current-password" placeholder="🔒 Mot de passe">'
+    +((S().auth&&S().auth.hasPassword===false)
+      ?'<p class="muted small">Ton compte Discord n’a pas de mot de passe : coche la case ci-dessous pour confirmer.</p>'
+      :'<label class="f" for="resetPass">Ton mot de passe pour confirmer</label>'
+        +'<input type="password" id="resetPass" style="width:100%" autocomplete="current-password" placeholder="🔒 Mot de passe">')
     +'<label class="f" style="display:flex;gap:9px;align-items:center;color:var(--ink)">'
     +'<input type="checkbox" id="resetCheck" style="width:20px;height:20px"> Je comprends, tout sera effacé.</label>'
     +'<div class="btnrow"><button class="btn danger" data-act="reset-confirm">🗑️ Oui, tout réinitialiser</button>'
     +'<button class="btn ghost" data-act="close-modal">Annuler</button></div>');
 }
 async function confirmReset(){
-  const pw=$("resetPass").value;
-  if(!pw){toast("Entre ton mot de passe pour confirmer.","error");return;}
+  const discordOnly=S().auth&&S().auth.hasPassword===false;
+  const pw=discordOnly?"":$("resetPass").value;
+  if(!discordOnly&&!pw){toast("Entre ton mot de passe pour confirmer.","error");return;}
   if(!$("resetCheck").checked){toast("Coche la case de confirmation.","error");return;}
-  const d=await act("/api/reset",{password:pw});
+  const d=await act("/api/reset",discordOnly?{confirmDiscordReset:true}:{password:pw});
   if(d){
     closeModal();
     coll.cards=null;coll.wishCards=null;coll.album=null;coll.sellPreview=null;
@@ -5712,6 +5817,21 @@ document.addEventListener("click",async e=>{
     case "music-button-hide":if(window.GlyphonyxMusic)window.GlyphonyxMusic.setButtonVisible(false);renderSettings();break;
     case "music-next":if(window.GlyphonyxMusic)window.GlyphonyxMusic.next(true);renderSettings();break;
     case "auth-mode":authMode=el.dataset.mode;showAuth();break;
+    case "auth-link-email-code":await requestEmailCode("link",$("linkEmail"),$("linkEmailCode"),el);break;
+    case "auth-link-email":{
+      const email=($("linkEmail")?$("linkEmail").value:"").trim();
+      const emailCode=($("linkEmailCode")?$("linkEmailCode").value:"").trim();
+      if(!email||!emailCode){toast("Entre ton e-mail et le code reçu.","error");break;}
+      await act("/api/auth/link-email",{email,emailCode});
+      renderSettings();
+      break;}
+    case "auth-link-discord":await startDiscordAuth("link");break;
+    case "auth-set-password":{
+      const password=$("setPassword")?$("setPassword").value:"";
+      if(password.length<6){toast("Mot de passe de 6 caractères minimum.","error");break;}
+      await act("/api/auth/set-password",{password});
+      renderSettings();
+      break;}
     case "announcement-toggle":{
       const id=el.dataset.id;
       if(openAnnouncements.has(id))openAnnouncements.delete(id);else openAnnouncements.add(id);
@@ -6237,7 +6357,28 @@ document.addEventListener("pointerdown",e=>{
 (async function init(){
   applyView();
   loadCatalog();
-  if(!token){showAuth();return;}
+  let authNotice="",authIsNew=false;
+  try{
+    const hashParams=new URLSearchParams(location.hash.replace(/^#/,""));
+    if(hashParams.get("authToken")){
+      token=hashParams.get("authToken");
+      localStorage.setItem("token",token);
+      authIsNew=hashParams.get("authNew")==="1";
+      authNotice=authIsNew?"Bienvenue sur Glyphonyx ! 🎉":"Connexion Discord réussie ! 👋";
+    }else if(hashParams.get("authLinked")==="discord"){
+      authNotice="💬 Discord lié à ton compte !";
+    }else if(hashParams.get("authError")){
+      authNotice=hashParams.get("authError");
+    }
+    if(hashParams.has("authToken")||hashParams.has("authLinked")||hashParams.has("authError"))
+      history.replaceState(null,"",location.pathname+location.search);
+  }catch(e){}
+  await loadAuthConfig();
+  if(!token){
+    showAuth();
+    if(authNotice)authMessage(authNotice,false);
+    return;
+  }
   try{
     const mePromise=(async()=>{
       if(window.__earlyMe){
@@ -6250,8 +6391,11 @@ document.addEventListener("pointerdown",e=>{
     const [d]=await Promise.all([mePromise,loadCatalog()]);
     me={username:d.username,state:d.state,score:d.score,meta:d.meta};normalizeState();
     enterApp();
+    if(authNotice)toast(authNotice,authNotice.startsWith("💬")||authIsNew?"gold":"success");
+    if(authIsNew)startTutorial();
   }catch(e){
     token="";localStorage.removeItem("token");
     showAuth();
+    if(authNotice)authMessage(authNotice,false);
   }
 })();
