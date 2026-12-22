@@ -3235,3 +3235,16 @@ body.view-mobile .topframe .hprofile[class*="deco-"]::after{left:52%}
 @media(min-width:821px){
   #page-home .home-best-news .best-panel{position:sticky;top:150px;height:auto;align-self:start}
 }
+
+/* Recentrage réel pseudo (Nyx 22/12) : .hmeta avait un transform
+   translateX(-34px) (deco-c) qui servait de repère au pseudo absolu
+   et le ramenait sur Pikachu malgré left:52%. On neutralise. */
+.topframe .hprofile[class*="deco-"] .hmeta{transform:none!important;position:static!important}
+.topframe .hprofile[class*="deco-"] .hname{left:54%!important;transform:translateX(-50%)!important;max-width:36%!important;text-align:center!important}
+.topframe .hprofile[class*="deco-"]::after{left:54%!important;transform:translateX(-50%)!important}
+body.view-mobile .topframe .hprofile[class*="deco-"] .hname{left:54%!important}
+body.view-mobile .topframe .hprofile[class*="deco-"]::after{left:54%!important}
+@media(max-width:700px){
+  .topframe .hprofile[class*="deco-"] .hname{left:54%!important}
+  .topframe .hprofile[class*="deco-"]::after{left:54%!important}
+}
