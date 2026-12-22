@@ -3202,3 +3202,19 @@ body.view-mobile .topframe .hprofile[class*="deco-"]::after{font-size:.72rem;lef
   .topframe .hprofile[class*="deco-"] .hname{font-size:1.15rem;left:40%}
   .topframe .hprofile[class*="deco-"]::after{font-size:.72rem;left:40%}
 }
+
+/* Classements mobile (Nyx 22/12) : lignes compactes, rien ne dépasse. */
+@media(max-width:640px){
+  .lbrow{gap:7px;padding:8px 4px}
+  .lbrow .rank{width:26px;font-size:.95rem}
+  .lbrow .avatar-xs{width:30px;height:30px;flex:none}
+  .lbrow .grow{overflow:hidden}
+  .lbrow .grow>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lbrow .val b{font-size:.98rem;white-space:nowrap}
+  .lbrow .val .small{font-size:.68rem;white-space:nowrap}
+  .guildlb-row{grid-template-columns:26px 34px minmax(0,1fr) auto;gap:7px;padding:8px}
+  .guildlb-rank{width:26px;font-size:.95rem}
+  .guildlb-points{min-width:52px}
+  .guildlb-points b{font-size:.98rem}
+  .guildlb-name{overflow-wrap:normal;word-break:break-word}
+}
