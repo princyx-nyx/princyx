@@ -3311,3 +3311,25 @@ body.view-mobile .topframe .hprofile[class*="deco-"]::after{font-size:.62rem!imp
 .topframe .hprofile.deco-c::after,body.view-mobile .topframe .hprofile.deco-c::after{left:37.7%!important;top:66%!important}
 .topframe .hprofile.deco-d .hname,body.view-mobile .topframe .hprofile.deco-d .hname{left:55.2%!important;top:47%!important;max-width:44%!important}
 .topframe .hprofile.deco-d::after,body.view-mobile .topframe .hprofile.deco-d::after{left:55.2%!important;top:72.5%!important}
+
+/* Pseudo+Profil moins compacts, plus naturels (Nyx 22/12) : textes
+   plus grands et aérés, écart vertical élargi, centres des zones
+   déco conservés. */
+.topframe .hprofile[class*="deco-"] .hname{font-size:1.45rem!important;line-height:1.18!important;font-weight:800!important;letter-spacing:.015em!important;text-overflow:ellipsis}
+.topframe .hprofile[class*="deco-"]::after{font-size:.92rem!important;line-height:1.2!important;font-weight:600!important;letter-spacing:.08em!important;opacity:.94}
+.topframe .hprofile.deco-a .hname,body.view-mobile .topframe .hprofile.deco-a .hname{top:45%!important;max-width:36%!important}
+.topframe .hprofile.deco-a::after,body.view-mobile .topframe .hprofile.deco-a::after{top:65%!important}
+.topframe .hprofile.deco-b .hname,body.view-mobile .topframe .hprofile.deco-b .hname{top:45%!important;max-width:30%!important}
+.topframe .hprofile.deco-b::after,body.view-mobile .topframe .hprofile.deco-b::after{top:65%!important}
+.topframe .hprofile.deco-c .hname,body.view-mobile .topframe .hprofile.deco-c .hname{top:48%!important;max-width:30%!important}
+.topframe .hprofile.deco-c::after,body.view-mobile .topframe .hprofile.deco-c::after{top:68%!important}
+.topframe .hprofile.deco-d .hname,body.view-mobile .topframe .hprofile.deco-d .hname{top:45.5%!important;max-width:48%!important}
+.topframe .hprofile.deco-d::after,body.view-mobile .topframe .hprofile.deco-d::after{top:72.5%!important;font-size:.8rem!important}
+body.view-mobile .topframe .hprofile[class*="deco-"] .hname{font-size:1.22rem!important}
+body.view-mobile .topframe .hprofile[class*="deco-"]::after{font-size:.8rem!important}
+body.view-mobile .topframe .hprofile.deco-d::after{font-size:.74rem!important}
+@media(max-width:700px){
+  .topframe .hprofile[class*="deco-"] .hname{font-size:1.22rem!important}
+  .topframe .hprofile[class*="deco-"]::after{font-size:.8rem!important}
+  .topframe .hprofile.deco-d::after{font-size:.74rem!important}
+}
