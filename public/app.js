@@ -1186,9 +1186,12 @@ function goPage(page){
   currentPage=page;
   closeMenu();
   PAGES.forEach(p=>{const el=$("page-"+p.id);if(el)el.classList.toggle("hidden",p.id!==page);});
+  /* Haut de page AVANT le rendu (instantané) : sinon le navigateur
+     défile à travers l'ancienne position pendant que la nouvelle
+     page se construit, d'où les saccades dans les mouvements. */
+  window.scrollTo(0,0);
   renderMenu();
   if(me&&PAGE_RENDER[page]){try{PAGE_RENDER[page]();}catch(e){}}
-  window.scrollTo(0,0);
   if(page==="collection")ensureCollection();
   if(page==="arena"){ensureTeamCards();loadOffers();loadSocial();}
   if(page==="guilds"){loadSocial();ensureGuildTeamDetails();}
@@ -6202,6 +6205,16 @@ document.addEventListener("scroll",e=>{
   if(e.target&&e.target.classList&&e.target.classList.contains("passtrack-wrap"))
     live.lastPassScrollAt=Date.now();
 },true);
+/* Fluidité : pendant un scroll (page ou menu), on met en pause les
+   animations décoratives permanentes via la classe is-scrolling
+   (voir app.css) ; retirée ~140 ms après l'arrêt du geste. */
+let scrollIdleTimer=0;
+document.addEventListener("scroll",()=>{
+  const root=document.documentElement;
+  if(!root.classList.contains("is-scrolling"))root.classList.add("is-scrolling");
+  clearTimeout(scrollIdleTimer);
+  scrollIdleTimer=setTimeout(()=>root.classList.remove("is-scrolling"),140);
+},{passive:true,capture:true});
 document.addEventListener("pointerdown",e=>{
   if(e.target&&e.target.closest&&e.target.closest(".passtrack-wrap"))
     live.lastPassScrollAt=Date.now();
