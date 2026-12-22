@@ -759,7 +759,7 @@ const imgObserver=("IntersectionObserver" in window)?new IntersectionObserver(en
 function observeLazy(root){
   (root||document).querySelectorAll("img.lazy[data-base]").forEach(img=>{
     if(img.dataset.obs)return;img.dataset.obs="1";
-    if(imgObserver)imgObserver.observe(img);else enqueueImg(img);
+    if(img.classList.contains("best-fixed")||!imgObserver)enqueueImg(img);else imgObserver.observe(img);
   });
 }
 function enqueueImg(img){
@@ -816,9 +816,11 @@ function markImgFailed(img){
 function cardImgHTML(card,extraCls){
   const name=card?(card.name||card.id||"Carte"):"Carte";
   const base=card&&card.image?card.image:"";
+  const cached=base?imgCache[base]:"";
+  const fixed=(extraCls||"").indexOf("best-fixed")>=0;
   return '<div class="cardimg '+(extraCls||"")+'">'
-    +'<span class="ph"><span class="phball">🎴</span>'+esc(name)+'</span>'
-    +(base?'<img class="lazy" data-base="'+esc(base)+'" alt="'+esc(name)+'" loading="lazy" decoding="async">':"")
+    +'<span class="ph"'+(cached?' style="display:none"':"")+'><span class="phball">🎴</span>'+esc(name)+'</span>'
+    +(base?'<img class="lazy'+(fixed?" best-fixed":"")+(cached?" loaded":"")+'" data-base="'+esc(base)+'"'+(cached?' src="'+esc(cached)+'"':"")+' alt="'+esc(name)+'" loading="'+(fixed?"eager":"lazy")+'"'+(fixed?' fetchpriority="high"':"")+' decoding="async">':"")
     +'</div>';
 }
 function logoURL(logo){
@@ -1624,7 +1626,7 @@ function renderHome(){
     const c=typeof s.bestPull.card==="object"?s.bestPull.card:{id:s.bestPull.card,name:s.bestPull.card};
     h+='<div class="detail-flex"><div class="bigimg" style="flex-basis:190px">'
       +'<button class="poke '+rarityClass(c)+'" data-act="card-detail" data-id="'+esc(c.id||"")+'">'
-      +cardImgHTML(c)+'<div class="nm">'+esc(c.name||"")+'</div>'
+      +cardImgHTML(c,"best-fixed")+'<div class="nm">'+esc(c.name||"")+'</div>'
       +'<div class="sub">'+esc(rarityLabel(c))+(c.setName?" · "+esc(c.setName):"")+'</div></button></div>'
       +'<div class="infos"><p style="font-size:1.15rem">✨ <b>'+esc(c.name||"")+'</b></p>'
       +'<div class="kv"><span>Rareté</span><b>'+esc(rarityLabel(c))+'</b></div>'
