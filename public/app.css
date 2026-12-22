@@ -3248,3 +3248,32 @@ body.view-mobile .topframe .hprofile[class*="deco-"]::after{left:54%!important}
   .topframe .hprofile[class*="deco-"] .hname{left:54%!important}
   .topframe .hprofile[class*="deco-"]::after{left:54%!important}
 }
+
+/* Pseudo+Profil adaptés à chaque déco (Nyx 22/12) : centrés dans la
+   zone libre de chaque modèle, sans couvrir les Pokémon. */
+.topframe .hprofile.deco-a .hname,
+body.view-mobile .topframe .hprofile.deco-a .hname{left:58%!important;bottom:32%;max-width:30%!important}
+.topframe .hprofile.deco-a::after,
+body.view-mobile .topframe .hprofile.deco-a::after{left:58%!important;bottom:15%}
+.topframe .hprofile.deco-b .hname,
+body.view-mobile .topframe .hprofile.deco-b .hname{left:51%!important;bottom:25%;max-width:26%!important}
+.topframe .hprofile.deco-b::after,
+body.view-mobile .topframe .hprofile.deco-b::after{left:51%!important;bottom:8%}
+.topframe .hprofile.deco-c .hname,
+body.view-mobile .topframe .hprofile.deco-c .hname{left:38%!important;bottom:28%;max-width:26%!important}
+.topframe .hprofile.deco-c::after,
+body.view-mobile .topframe .hprofile.deco-c::after{left:38%!important;bottom:11%}
+.topframe .hprofile.deco-d .hname,
+body.view-mobile .topframe .hprofile.deco-d .hname{left:56%!important;bottom:42%;max-width:42%!important}
+.topframe .hprofile.deco-d::after,
+body.view-mobile .topframe .hprofile.deco-d::after{left:56%!important;bottom:18%}
+@media(max-width:700px){
+  .topframe .hprofile.deco-a .hname{left:58%!important}
+  .topframe .hprofile.deco-a::after{left:58%!important}
+  .topframe .hprofile.deco-b .hname{left:51%!important}
+  .topframe .hprofile.deco-b::after{left:51%!important}
+  .topframe .hprofile.deco-c .hname{left:38%!important}
+  .topframe .hprofile.deco-c::after{left:38%!important}
+  .topframe .hprofile.deco-d .hname{left:56%!important}
+  .topframe .hprofile.deco-d::after{left:56%!important}
+}
