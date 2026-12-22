@@ -71,7 +71,7 @@ const admSets=()=>sets.filter(s=>s.complete!==false); // ADM : complètes, rares
 let setById={};
 let currentPage="home";
 let authMode="login";
-let authConfig={email:false,discord:false,required:false};
+let authConfig={email:true,emailVerified:false,discord:false,required:true};
 let authConfigLoaded=false;
 let shop={setId:null,type:"",qty:1,search:"",showcase:null,showcaseFor:null};
 let packQty={};              // packKey -> quantité à ouvrir
@@ -1244,8 +1244,8 @@ async function loadAuthConfig(){
   if(authConfigLoaded)return authConfig;
   try{
     const d=await api("/api/auth/config");
-    authConfig={email:d.email===true,discord:d.discord===true,required:d.required===true};
-  }catch(e){authConfig={email:false,discord:false,required:false};}
+    authConfig={email:d.email!==false,emailVerified:d.emailVerified===true,discord:d.discord===true,required:d.required!==false};
+  }catch(e){authConfig={email:true,emailVerified:false,discord:false,required:true};}
   authConfigLoaded=true;
   return authConfig;
 }
@@ -1299,16 +1299,20 @@ function showAuth(){
   $("topbar").classList.add("hidden");$("app").classList.add("hidden");
   closeMenu();$("foot").classList.add("hidden");
   const w=$("authWrap");w.classList.remove("hidden");
-  const emailField=authMode==="register"&&authConfig.email
-    ?'<input id="authEmail" type="email" placeholder="📧 Ton adresse e-mail" autocomplete="email" required>'
-      +'<div class="authcoderow"><input id="authEmailCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Code à 6 chiffres" required>'
-      +'<button class="btn alt" type="button" id="authEmailCodeBtn">📧 Recevoir le code</button></div>'
-      +'<p class="small muted authhint">Inscription par e-mail vérifié ou Discord. Le code expire dans 10 minutes.</p>'
+  const emailField=authMode==="register"
+    ?'<input id="authEmail" type="email" placeholder="📧 Ton adresse e-mail (obligatoire)" autocomplete="email" required>'
+      +(authConfig.emailVerified
+        ?'<div class="authcoderow"><input id="authEmailCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Code à 6 chiffres (si reçu)">'
+          +'<button class="btn alt" type="button" id="authEmailCodeBtn">📧 Recevoir le code</button></div>'
+        :"")
+      +'<p class="small muted authhint">Inscription obligatoire par e-mail (sans confirmation) ou avec Discord.</p>'
     :"";
-  const discordBlock=authConfig.discord
-    ?'<div class="authsep"><span>ou</span></div>'
-      +'<button class="btn discordbtn" type="button" id="authDiscordBtn">💬 Continuer avec Discord</button>'
-    :"";
+  const discordBlock='<div class="authchoices">'
+    +'<button class="btn alt" type="button" id="authMailBtn">📧 '+(authMode==="register"?"S’inscrire par mail":"Se connecter par mail")+'</button>'
+    +(authConfig.discord
+      ?'<button class="btn discordbtn" type="button" id="authDiscordBtn">💬 '+(authMode==="register"?"S’inscrire avec Discord":"Se connecter avec Discord")+'</button>'
+      :'<button class="btn discordbtn" type="button" disabled>💬 Discord bientôt</button>')
+    +'</div>';
   const unavailable=authConfig.required&&!authConfig.email&&!authConfig.discord
     ?'<div class="autherr">⚠️ Inscription temporairement indisponible : e-mail et Discord sont en cours de configuration.</div>'
     :"";
@@ -1323,8 +1327,9 @@ function showAuth(){
   +'<button class="'+(authMode==="register"?"on":"")+'" data-act="auth-mode" data-mode="register">Créer un compte</button>'
   +'</div>'
   +unavailable
+  +discordBlock
   +'<form id="authForm">'
-  +'<input id="authUser" type="text" placeholder="'+(authMode==="login"&&authConfig.email?"👤 Pseudo ou e-mail":"👤 Ton pseudo")+'" autocomplete="username" maxlength="'+(authMode==="login"?"254":"30")+'" required>'
+  +'<input id="authUser" type="text" placeholder="'+(authMode==="login"?"👤 Pseudo ou e-mail":"👤 Ton pseudo")+'" autocomplete="username" maxlength="'+(authMode==="login"?"254":"30")+'" required>'
   +emailField
   +'<input id="authPass" type="password" placeholder="🔒 Mot de passe" autocomplete="'
   +(authMode==="register"?"new-password":"current-password")+'" required>'
@@ -1336,7 +1341,6 @@ function showAuth(){
     :"")
   +'<button class="btn" type="submit" id="authSubmit">'
   +(authMode==="register"?"🚀 Créer mon compte gratuit":"▶️ Entrer dans le jeu")+'</button>'
-  +discordBlock
   +'</form>'
   +'<div id="authErr"></div>'
   +'<p class="small faint" style="margin-top:16px;line-height:1.5">Fangame <b>non officiel et 100 % gratuit</b>, '
@@ -1346,6 +1350,8 @@ function showAuth(){
   $("authForm").addEventListener("submit",submitAuth);
   const codeBtn=$("authEmailCodeBtn");
   if(codeBtn)codeBtn.addEventListener("click",()=>requestEmailCode("register",$("authEmail"),$("authEmailCode"),codeBtn));
+  const mailBtn=$("authMailBtn");
+  if(mailBtn)mailBtn.addEventListener("click",()=>{const f=$(authMode==="register"?"authEmail":"authUser");if(f){f.scrollIntoView({behavior:"smooth",block:"center"});f.focus();}});
   const discordBtn=$("authDiscordBtn");
   if(discordBtn)discordBtn.addEventListener("click",()=>startDiscordAuth(authMode));
   if(window.__bootReady)window.__bootReady();
@@ -1363,10 +1369,8 @@ async function submitAuth(e){
   $("authErr").innerHTML="";
   try{
     const registerBody={username,password,acceptRules:true};
-    if(authConfig.email){
-      registerBody.email=($("authEmail")?$("authEmail").value:"").trim();
-      registerBody.emailCode=($("authEmailCode")?$("authEmailCode").value:"").trim();
-    }
+    registerBody.email=($("authEmail")?$("authEmail").value:"").trim();
+    registerBody.emailCode=($("authEmailCode")?$("authEmailCode").value:"").trim();
     const d=await api(authMode==="register"?"/api/register":"/api/login",
       authMode==="register"?registerBody:{username,password});
     token=d.token||"";localStorage.setItem("token",token);
@@ -4890,14 +4894,15 @@ function renderSettings(){
     +'</div>';
   const authState=(s.auth&&typeof s.auth==="object")?s.auth:{};
   h+='<div class="panel"><h2>🔐 Compte et connexion</h2>'
-    +'<p class="muted small">E-mail : <b>'+(authState.email?esc(authState.email)+" ✅ vérifié":"non lié")+'</b><br>'
+    +'<p class="muted small">E-mail : <b>'+(authState.email?esc(authState.email)+(authState.emailVerifiedAt?" ✅ vérifié":" ✅ lié"):"non lié")+'</b><br>'
     +'Discord : <b>'+(authState.discordId?"lié"+(authState.discordUsername?" ("+esc(authState.discordUsername)+")":"")+" ✅":"non lié")+'</b></p>'
-    +(!authState.email&&authConfig.email
+    +(!authState.email
       ?'<label class="f" for="linkEmail">Lier ton e-mail</label>'
         +'<div class="searchbar"><input type="email" id="linkEmail" autocomplete="email" placeholder="📧 Ton adresse e-mail">'
-        +'<button class="btn alt" data-act="auth-link-email-code">📧 Recevoir le code</button></div>'
-        +'<div class="searchbar" style="margin-top:8px"><input type="text" id="linkEmailCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Code à 6 chiffres">'
-        +'<button class="btn" data-act="auth-link-email">Vérifier et lier</button></div>'
+        +''+(authConfig.emailVerified?'<button class="btn alt" data-act="auth-link-email-code">📧 Recevoir le code</button>':'')+'</div>'
+        +'<div class="searchbar" style="margin-top:8px">'
+        +(authConfig.emailVerified?'<input type="text" id="linkEmailCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Code à 6 chiffres (si reçu)">':'<input type="hidden" id="linkEmailCode" value="">')
+        +'<button class="btn" data-act="auth-link-email">Lier mon mail</button></div>'
       :"")
     +(!authState.discordId&&authConfig.discord
       ?'<div class="btnrow"><button class="btn discordbtn" id="linkDiscordBtn" data-act="auth-link-discord">💬 Lier mon Discord</button></div>'
@@ -5177,30 +5182,22 @@ function pickPlusStyle(patch){
 }
 
 /* ---------------- Profil ---------------- */
-/* Bannière décoration en haut du profil : image + avatar seuls,
-   aucun texte dedans (cahier des charges 22/12, validé sur TEST). */
-function profileBannerHTML(s){
-  const d=profileDeco(); if(d==='none')return '';
-  return '<div class="profile-banner deco-'+d+'">'
-    +'<span class="pb-avatar"><img src="https://glyphonyx.vercel.app/avatar-'+esc(s.avatar||'pikachu')+'-hd-v1.webp" alt="" onerror="this.remove()"></span>'
-    +'</div>';
-}
-
 function renderProfile(){
   if(!me)return;
   const s=S(),m=M();
-  const banner=profileBannerHTML(s);
-  let h='<div class="panel'+(plusAccess()?" plus-profile-frame":"")+'">'+banner+'<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">'
-    +(banner?'':myAvatarHTML("avatar-lg"))
-    +'<div class="profile-info" style="flex:1;min-width:0">'
-    +'<div class="profile-name-row" style="font-size:1.5rem;font-weight:900;overflow-wrap:anywhere">'+myNameHTML()+titleBadgeHTML(myTitle())+myPassBadgeHTML()+myPlusBadgeHTML()+'</div>'
+  let h='<div class="panel'+(plusAccess()?" plus-profile-frame":"")+'"><div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">'
+    +myAvatarHTML("avatar-lg")
+    +'<div style="flex:1;min-width:0">'
+    +'<div style="font-size:1.5rem;font-weight:900;overflow-wrap:anywhere">'+myNameHTML()+titleBadgeHTML(myTitle())+myPassBadgeHTML()+myPlusBadgeHTML()+'</div>'
     +'<div class="muted">@'+esc(me.username)+' · 🏅 '+esc(m.grade||"Dresseur")
     +(s.guild?' · <button class="namebtn" data-act="guild-open" data-name="'+esc(s.guild)+'">'
         +esc(guildMotifOf(myGuildInfo()||{}).icon||"🛡️")+" "+esc(s.guild)+'</button>'
         +(myGuildInfo()&&myGuildInfo().myRole&&myGuildInfo().myRole!=="member"?" "+guildRoleChip(myGuildInfo().myRole):""):"")+'</div>'
+    +'<div style="margin-top:5px"><span class="status on"><i></i>Connecté</span>'
+    +(M().pass&&M().pass.premium?' <span class="chip gold">🔥 Pass premium actif</span>':'')
+    +(plusAccess()?' <span class="chip gold">👑 Glyphonyx+ actif (test)</span>':'')+'</div>'
     +(()=>{const xt=Math.max(0,Number(s.xp ?? me.score)||0);let lv=1;while(50*(lv+1)*lv<=xt)lv++;const cur=xt-50*lv*(lv-1),need=100*lv,pct=Math.max(0,Math.min(100,Math.round(100*cur/need)));
-      return '<div class="profile-xp2"><div class="px2-bar"><i style="width:'+pct+'%"></i><b>'+fmt(cur)+' / '+fmt(need)+' XP</b></div><div class="px2-grade">🏅 '+esc(m.grade||"Dresseur")+' · ⭐ Niveau '+lv+'</div></div>';})()
-    +'<div style="margin-top:7px"><span class="status on"><i></i>Connecté</span></div>'
+      return '<div class="profile-xp"><div class="profile-xp-head"><b>⭐ Niveau '+lv+'</b><span>'+fmt(cur)+' / '+fmt(need)+' XP · total '+fmt(xt)+'</span></div><div class="profile-xp-bar"><i style="width:'+pct+'%"></i></div></div>';})()
     +'</div></div>'
     +'<h3>Choisis ton avatar</h3>'
     +'<p class="small muted" style="margin:0">Il s’affiche dans le menu, les classements, tes amis et le chat de guilde.</p>'
@@ -5829,7 +5826,7 @@ document.addEventListener("click",async e=>{
     case "auth-link-email":{
       const email=($("linkEmail")?$("linkEmail").value:"").trim();
       const emailCode=($("linkEmailCode")?$("linkEmailCode").value:"").trim();
-      if(!email||!emailCode){toast("Entre ton e-mail et le code reçu.","error");break;}
+      if(!email){toast("Entre ton adresse e-mail.","error");break;}
       await act("/api/auth/link-email",{email,emailCode});
       renderSettings();
       break;}
