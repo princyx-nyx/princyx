@@ -77,6 +77,7 @@ let globalChat={open:false,messages:[],pending:[],online:0,loading:false,sending
 const GLOBAL_CHAT_VISIBLE_MAX=30; /* seuls les 30 derniers messages sont visibles */
 const GLOBAL_CHAT_RULES_FALLBACK=["Langage respectueux avec tous les joueurs","Pas d’insultes ni de harcèlement","Pas de spam ni de messages répétés","Pas de pub ni de liens","Pas d’infos personnelles (nom, adresse, école, téléphone…)"];
 let passQuestsOpen=localStorage.getItem("princyx-pass-quests-open")!=="0"; // accordéon quêtes du pass, ouvert par défaut
+let bagBoostersOpen=localStorage.getItem("princyx-bag-boosters-open")!=="0"; // accordéon Mes boosters, ouvert par défaut
 
 /* ---------------- API ---------------- */
 let mutationSeq=0; // incrémenté au départ ET à la fin de chaque action qui change l'état
@@ -1637,8 +1638,11 @@ function renderShop(){
        +'<button class="btn" disabled>🎴 Pioche en recharge</button>')
     +'</div>';
   /* Mon sac : ouverture des boosters */
-  h+='<div class="panel" id="bagPanel"><h2>'+IC.bag+' Mes boosters <span class="muted small">('+fmt(m.counts.packs)+' booster'
-    +(m.counts.packs>1?"s":"")+' en stock)</span></h2>';
+  h+='<div class="panel" id="bagPanel"><button class="passquest-head" data-act="bag-boosters-toggle" aria-expanded="'+(bagBoostersOpen?"true":"false")+'">'
+    +'<h2>'+IC.bag+' Mes boosters</h2>'
+    +'<span class="small muted">'+fmt(m.counts.packs)+' booster'+(m.counts.packs>1?"s":"")+' en stock</span>'
+    +'<span class="passquest-chev" aria-hidden="true">▸</span></button>'
+    +'<div class="passquest-body"'+(bagBoostersOpen?"":' style="display:none"')+'>';
   if(!packEntries.length){
     h+='<div class="empty"><span class="big">🎒</span>Ton sac est vide. Achète un booster ci-dessus pour commencer !</div>';
   }else{
@@ -1663,7 +1667,7 @@ function renderShop(){
     });
     h+='<p class="small faint">Astuce : choisis le nombre de boosters à ouvrir d’un coup, jusqu’à tout ton stock.</p>';
   }
-  h+='</div>';
+  h+='</div></div>';
   /* Grille des extensions */
   h+='<div class="panel"><h2>'+IC.shop+' Extensions <span class="muted small">('+fmt(shopSets().length)+')</span></h2>'
     +'<div class="shop-tools"><div class="searchbar"><input type="search" id="setSearch" placeholder="Chercher une extension…" value="'+esc(shop.search)+'"></div>'
@@ -5605,6 +5609,7 @@ document.addEventListener("click",async e=>{
       if(ok)await act("/api/pass/buy",{});
       break;}
     case "pass-quests-toggle":{passQuestsOpen=!passQuestsOpen;localStorage.setItem("princyx-pass-quests-open",passQuestsOpen?"1":"0");renderPass();break;}
+    case "bag-boosters-toggle":{bagBoostersOpen=!bagBoostersOpen;localStorage.setItem("princyx-bag-boosters-open",bagBoostersOpen?"1":"0");renderShop();observeLazy($("page-shop"));break;}
     case "pass-claim-all":{
       el.disabled=true;el.textContent="⏳ Récupération…";
       const d=await act("/api/pass/claim-all",{});
