@@ -3063,3 +3063,33 @@ body.view-mobile header#topbar .streakflame .fl{font-size:1.55rem}
   header#topbar .iconbtn,header#topbar .streakflame{width:35px;height:35px;min-width:35px}
   header#topbar .iconbtn .topicn{width:24px;height:24px}
 }
+
+/* Fluidité mouvements (22/12, vidéo Nyx : le jeu bug un peu dans
+   les mouvements — ouverture menu, scroll, changement d'écran).
+   Design inchangé, seuls les coûts de peinture baissent :
+   1) Plus de scroll-behavior:smooth global : window.scrollTo(0,0) à
+      chaque changement d'écran défilait toute la page en douceur
+      pendant le rendu de la nouvelle page (saccades). Les défilements
+      doux demandés explicitement en JS (scrollIntoView smooth)
+      restent doux.
+   2) Pendant un scroll (classe is-scrolling posée en JS, retirée
+      ~140 ms après l'arrêt) et quand le menu est ouvert, les
+      animations décoratives permanentes sont en pause : neige,
+      guirlande, pseudos brillants admin/Glyphonyx+. Le GPU ne fait
+      plus que le scroll/le glissement du menu.
+   3) Neige : plus d'ombre portée sur les 20 flocons animés en
+      permanence au-dessus du contenu (même aspect, opacité douce).
+   4) Guirlande : le scintillement animait un filter drop-shadow sur
+      toute la largeur (repaint à chaque image sur PC) ; il devient
+      une variation d'opacité, l'ombre fixe reste.
+   5) Panneau menu sur son propre calque GPU pour glisser sans
+      repeindre la page derrière. */
+html{scroll-behavior:auto}
+.xmas-snow i{box-shadow:none!important}
+@keyframes xmasTwinkle{from{opacity:.86}to{opacity:1}}
+#menuPanel{will-change:transform;backface-visibility:hidden}
+html.is-scrolling .xmas-snow i,html.is-scrolling .xmas-garland,
+html.is-scrolling .admin-name,html.is-scrolling .plus-name,
+body:has(#menuOverlay:not(.hidden)) .xmas-snow i,
+body:has(#menuOverlay:not(.hidden)) .xmas-garland{
+  animation-play-state:paused!important}
