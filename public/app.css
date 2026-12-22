@@ -3003,3 +3003,8 @@ body.view-mobile .featrow .poke{max-width:31%}
 .titlegrid{overflow-wrap:normal;word-break:normal;hyphens:none}
 @media(max-width:700px){.titlegrid{grid-template-columns:minmax(0,1fr)}}
 body.view-mobile .titlegrid{grid-template-columns:minmax(0,1fr)}
+
+/* Noms d'avatars lisibles en mobile : 4 colonnes, pas de casse syllabique */
+body.view-mobile .avatargrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+body.view-mobile .avatarpick .an{font-size:.7rem;overflow-wrap:normal;word-break:normal;hyphens:none}
+@media(max-width:430px){.avatargrid{grid-template-columns:repeat(4,minmax(0,1fr))}.avatarpick .an{font-size:.7rem;overflow-wrap:normal;word-break:normal;hyphens:none}}
