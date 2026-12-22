@@ -4885,6 +4885,7 @@ function renderSettings(){
     +'<input type="range" id="musicVolume" min="0" max="100" step="1" value="'+music.volume+'" aria-label="Volume de la musique">'
     +'<output id="musicVolumeValue" for="musicVolume">'+music.volume+' %</output></div>'
     +'<p class="muted small">Playlist : GOTCHA Pokémon (Pokémon Kids TV, YouTube), '
+    +'Pokémon ! Attrapez-les tous ! générique FR saison 1 (Pokémon-France, YouTube), '
     +'Deck the Halls, Douce nuit, We Wish You a Merry Christmas, Oh Christmas Tree et '
     +'Christmas Theme 2. « Douce nuit » et « Oh Christmas Tree » : Kevin MacLeod '
     +'(incompetech.com), licence CC BY ; « We Wish You a Merry Christmas » : music by '

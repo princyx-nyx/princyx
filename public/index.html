@@ -105,7 +105,7 @@ try{
 <meta name="twitter:description" content="Ouvre des boosters, collectionne les vraies cartes françaises, rejoins une guilde et échange avec de vrais joueurs.">
 <meta name="twitter:image" content="https://glyphonyx.vercel.app/logo.webp">
 <meta name="twitter:image:alt" content="Logo Glyphonyx : Évoli sur des cartes">
-<link rel="stylesheet" href="/app.css?v=14">
+<link rel="stylesheet" href="/app.css?v=13">
 <script>
 /* Charge uniquement le fond Noël HD adapté à l'écran (PC ou mobile),
    au lieu des deux images dans un seul fichier. */
@@ -237,6 +237,7 @@ Données et images des cartes françaises via TCGdex. Tes cartes et ta progressi
 (function(){
   var TRACKS=[
     {title:"GOTCHA Pokémon",youtube:"BoZ0Zwab6Oc"},
+    {title:"Pokémon ! Attrapez-les tous ! (générique FR saison 1)",youtube:"YhN4oAS3O4c"},
     {title:"Deck the Halls",src:"https://upload.wikimedia.org/wikipedia/commons/transcoded/3/34/Deck_the_Halls_%28USAFB_Concert_Band%29_-_abridged.ogg/Deck_the_Halls_%28USAFB_Concert_Band%29_-_abridged.ogg.mp3"},
     {title:"Douce nuit",src:"https://upload.wikimedia.org/wikipedia/commons/transcoded/2/24/Silent_Night_%28Kevin_MacLeod%29_%28ISRC_USUAN1100075%29.oga/Silent_Night_%28Kevin_MacLeod%29_%28ISRC_USUAN1100075%29.oga.mp3"},
     {title:"We Wish You a Merry Christmas",src:"https://upload.wikimedia.org/wikipedia/commons/c/cd/Audionautix-com-ccby-wewishyouamerryxmas.mp3"},
@@ -272,10 +273,11 @@ Données et images des cartes françaises via TCGdex. Tes cartes et ta progressi
      était sur une des anciennes, on repart au début de la première
      remplaçante ; les 3 premières, inchangées, gardent leur reprise. */
   var playlistVersion=read('glyphonyx-music-playlist-version','1');
-  if(playlistVersion!=='3'){
-    if(playlistVersion==='2'&&trackIndex>=3){trackIndex=3;resumePosition=0;}
-    else if(playlistVersion!=='2'){trackIndex=0;resumePosition=0;}
-    save('glyphonyx-music-playlist-version','3');
+  if(playlistVersion!=='4'){
+    if(playlistVersion==='3'){if(trackIndex>=1)trackIndex++;}
+    else if(playlistVersion==='2'){if(trackIndex>=3)trackIndex=4;else if(trackIndex>=1)trackIndex++;}
+    else{trackIndex=0;resumePosition=0;}
+    save('glyphonyx-music-playlist-version','4');
   }
   var theme=document.documentElement.getAttribute('data-theme')||'noel';
   var userInteracted=false,errorSkips=0;
