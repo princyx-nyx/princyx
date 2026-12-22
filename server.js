@@ -394,9 +394,11 @@ const emailAuthConfigured = () => emailDevMode() || !!(AUTH_EMAIL_FROM && (BREVO
 const discordAuthConfigured = () => !!(DISCORD_CLIENT_ID && DISCORD_CLIENT_SECRET);
 const authRequired = () => process.env.AUTH_REQUIRE_VERIFIED === '1';
 const authConfigView = () => ({
-  email: emailAuthConfigured(),
+  /* Inscription obligatoire par e-mail (sans confirmation) ou Discord. */
+  email: true,
+  emailVerified: emailAuthConfigured(),
   discord: discordAuthConfigured(),
-  required: authRequired()
+  required: true
 });
 const normalizeEmail = v => String(v || '').trim().toLowerCase();
 const isValidEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizeEmail(v)) && normalizeEmail(v).length <= 254;
@@ -2863,25 +2865,23 @@ const server = http.createServer(async (req, res) => {
       if (usernameTakenCI(players, u)) return send(res, 409, { error: 'Pseudo déjà pris' });
       const email = normalizeEmail(b.email);
       let verifiedEmail = null;
-      if (authRequired() || email || b.emailCode) {
-        if (!emailAuthConfigured())
-          return send(res, 503, { error: discordAuthConfigured()
-            ? 'Crée ton compte avec Discord : l’inscription par e-mail n’est pas encore configurée.'
-            : 'Inscription temporairement indisponible : aucun fournisseur e-mail/Discord configuré.' });
-        if (!isValidEmail(email) || !b.emailCode)
-          return send(res, 400, { error: 'Inscription par e-mail vérifié ou Discord obligatoire : entre ton e-mail et le code reçu, ou continue avec Discord.' });
-        if (playerByEmail(players, email))
-          return send(res, 409, { error: 'Cette adresse e-mail est déjà liée à un compte.' });
+      let emailVerified = false;
+      if (!isValidEmail(email))
+        return send(res, 400, { error: 'Inscription par e-mail ou Discord obligatoire : entre ton adresse e-mail, ou continue avec Discord.' });
+      if (playerByEmail(players, email))
+        return send(res, 409, { error: 'Cette adresse e-mail est déjà liée à un compte.' });
+      if (b.emailCode) {
         await verifyEmailCode(email, b.emailCode, 'register');
-        verifiedEmail = email;
+        emailVerified = true;
       }
+      verifiedEmail = email;
       const salt = crypto.randomBytes(16).toString('hex');
       const p = { username: u, salt, pass_hash: hash(b.password, salt), state: newState() };
       p.state.globalChatRulesAcceptedAt = Date.now(); // règles du chat acceptées à l’inscription
       p.state.displayName = u;
       p.state.lastSeen = Date.now();
       if (verifiedEmail) {
-        p.state.auth = { email: verifiedEmail, emailVerifiedAt: Date.now(), discordId: null,
+        p.state.auth = { email: verifiedEmail, emailVerifiedAt: emailVerified ? Date.now() : null, discordId: null,
           discordUsername: null, discordLinkedAt: null, provider: 'email', hasPassword: true };
       }
       await putPlayer(p);
@@ -2924,10 +2924,11 @@ const server = http.createServer(async (req, res) => {
       const owner = playerByEmail(await getPlayers(), email);
       if (owner && owner.username !== p.username)
         return send(res, 409, { error: 'Cette adresse e-mail est déjà liée à un autre compte.' });
-      await verifyEmailCode(email, b.emailCode, 'link');
+      if (!isValidEmail(email)) return send(res, 400, { error: 'Entre une adresse e-mail valide.' });
+      if (b.emailCode) await verifyEmailCode(email, b.emailCode, 'link');
       const authState = normalizeAuthState(s);
       authState.email = email;
-      authState.emailVerifiedAt = Date.now();
+      authState.emailVerifiedAt = b.emailCode ? Date.now() : null;
       if (authState.provider === 'legacy') authState.provider = 'email';
       return done({ message: '📧 E-mail vérifié et lié à ton compte !' });
     }
