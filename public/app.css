@@ -3333,3 +3333,41 @@ body.view-mobile .topframe .hprofile.deco-d::after{font-size:.74rem!important}
   .topframe .hprofile[class*="deco-"]::after{font-size:.8rem!important}
   .topframe .hprofile.deco-d::after{font-size:.74rem!important}
 }
+
+/* Pseudo déco du haut mobile entier v2 (22/12) : la v1 poussée
+   perdait la cascade, ses règles sans !important étaient écrasées
+   par max-width:30%!important / font-size:1.22rem!important
+   antérieurs, donc pseudo toujours tronqué en mode Mobile.
+   On garde les centres par déco et l'alignement « Profil »
+   actuels, on élargit seulement la zone pseudo (30% -> 46%) et
+   on rend la police proportionnelle, en !important, dans les
+   deux portées mobile : fenêtre étroite ET mode Mobile du jeu
+   (body.view-mobile, posé par applyView) quelle que soit la
+   largeur de fenêtre. Rendu PC inchangé. */
+@media(max-width:700px){
+  .topframe .hprofile[class*="deco-"] .hname{max-width:46%!important;
+    font-size:clamp(.8rem,4vw,1.05rem)!important}
+}
+body.view-mobile .topframe .hprofile[class*="deco-"] .hname{
+  max-width:46%!important;font-size:clamp(.8rem,4vw,1.05rem)!important}
+
+/* Émotes Pokémon du chat (global + guilde) */
+.emotebar{position:relative;flex:none;display:flex}
+.emotebtn{width:44px;height:44px;border-radius:13px;border:1.5px solid rgba(255,203,5,.55);
+  background:linear-gradient(170deg,rgba(43,43,94,.95),rgba(20,20,52,.95));cursor:pointer;
+  display:flex;align-items:center;justify-content:center;padding:4px}
+.emotebtn img{width:34px;height:34px;object-fit:contain;pointer-events:none}
+.emotebtn:hover{border-color:#ffcb05;box-shadow:0 0 0 2px rgba(255,203,5,.35)}
+.emotegrid{position:absolute;left:0;bottom:calc(100% + 8px);z-index:120;
+  display:grid;grid-template-columns:repeat(6,52px);gap:6px;padding:9px;
+  background:linear-gradient(175deg,rgba(43,43,94,.98),rgba(20,20,52,.98));
+  border:1.5px solid rgba(255,203,5,.55);border-radius:16px;
+  box-shadow:0 18px 44px rgba(0,0,0,.65)}
+.emotegrid.hidden{display:none}
+.emoteopt{width:52px;height:52px;border-radius:12px;border:1px solid transparent;
+  background:rgba(255,255,255,.05);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:3px}
+.emoteopt img{width:44px;height:44px;object-fit:contain;pointer-events:none}
+.emoteopt:hover{background:rgba(255,203,5,.14);border-color:rgba(255,203,5,.6)}
+.chatmsg .bubble .chatemote{width:28px;height:28px;object-fit:contain;vertical-align:-7px}
+.chatmsg .bubble .chatemote.big{width:72px;height:72px;vertical-align:middle}
+@media(max-width:430px){.emotegrid{grid-template-columns:repeat(6,46px)}.emoteopt{width:46px;height:46px}.emoteopt img{width:39px;height:39px}}

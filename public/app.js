@@ -3569,6 +3569,49 @@ function tradesTabHTML(){
   h+='</div>';
   return h;
 }
+
+/* Émotes Pokémon du chat : le code texte (:pikachu:) voyage dans le
+   message existant, rendu en image dans les bulles. Clic dans la
+   grille = insertion du code dans le texte, pas d'envoi direct. */
+const CHAT_EMOTES=[
+{code:"pikachu",file:"pikachu-content",label:"Pikachu content"},{code:"dracaufeu",file:"dracaufeu-flamme",label:"Dracaufeu flamme"},{code:"evoli",file:"evoli-coeur",label:"Évoli cœur"},{code:"ronflex",file:"ronflex-dodo",label:"Ronflex dodo"},{code:"ectoplasma",file:"ectoplasma-rire",label:"Ectoplasma rire"},{code:"mew",file:"mew",label:"Mew"},{code:"pokeball",file:"pokeball",label:"Poké Ball"},{code:"carte",file:"carte-brillante",label:"Carte brillante"},{code:"bulbizarre",file:"bulbizarre",label:"Bulbizarre"},{code:"carapuce",file:"carapuce-pouce",label:"Carapuce pouce"},{code:"rondoudou",file:"rondoudou-chante",label:"Rondoudou chante"},{code:"psykokwak",file:"psykokwak-confus",label:"Psykokwak confus"}];
+const CHAT_EMOTE_MAP=Object.fromEntries(CHAT_EMOTES.map(e=>[e.code,e]));
+function chatEmoteSrc(e){return "https://glyphonyx.vercel.app/emote-"+e.file+"-v2.webp";}
+function chatTextHTML(text){
+  const raw=String(text??"");
+  const codes=[...raw.matchAll(/:([a-z]+):/g)].filter(m=>CHAT_EMOTE_MAP[m[1]]);
+  const big=codes.length>0&&raw.replace(/:([a-z]+):/g,(m,c)=>CHAT_EMOTE_MAP[c]?"":m).trim()==="";
+  let count=0;
+  return esc(raw).replace(/:([a-z]+):/g,(m,c)=>{
+    const e=CHAT_EMOTE_MAP[c];
+    if(!e||count>=3)return m;
+    count++;
+    return '<img class="chatemote'+(big?" big":"")+'" src="'+chatEmoteSrc(e)+'" alt=":'+c+':" title="'+esc(e.label)+'" loading="lazy">';
+  });
+}
+function emoteBarHTML(inputId){
+  return '<div class="emotebar"><button type="button" class="emotebtn" data-act="emote-toggle" data-target="'+inputId+'" aria-label="Émotes Pokémon" aria-expanded="false"><img src="'+chatEmoteSrc(CHAT_EMOTES[0])+'" alt=""></button>'
+    +'<div class="emotegrid hidden" id="emoteGrid-'+inputId+'">'
+    +CHAT_EMOTES.map(e=>'<button type="button" class="emoteopt" data-act="emote-insert" data-target="'+inputId+'" data-code="'+e.code+'" title="'+esc(e.label)+' (:'+e.code+':)"><img src="'+chatEmoteSrc(e)+'" alt="'+esc(e.label)+'" loading="lazy"></button>').join("")
+    +'</div></div>';
+}
+function closeEmoteGrid(inputId){
+  const grid=$("emoteGrid-"+inputId);
+  if(grid)grid.classList.add("hidden");
+  document.querySelectorAll('.emotebtn[data-target="'+inputId+'"]').forEach(b=>b.setAttribute("aria-expanded","false"));
+}
+function insertEmoteCode(inputId,code){
+  const inp=$(inputId);if(!inp)return;
+  const insert=":"+code+": ";
+  const start=inp.selectionStart??inp.value.length,end=inp.selectionEnd??inp.value.length;
+  inp.value=(inp.value.slice(0,start)+insert+inp.value.slice(end)).slice(0,inp.maxLength>0?inp.maxLength:undefined);
+  const pos=Math.min(start+insert.length,inp.value.length);
+  /* Grille fermée dès l'insertion (demande Sonayoh) : elle ne
+     recouvre plus les derniers messages pendant la composition. */
+  closeEmoteGrid(inputId);
+  inp.focus();try{inp.setSelectionRange(pos,pos);}catch(e){}
+}
+
 function scrollChatBottom(){
   const box=$("guildChatBox");
   if(box)box.scrollTop=box.scrollHeight;
@@ -3592,7 +3635,7 @@ function guildChatMsgHTML(msg){
     +'<div class="bubble"'+(pst?' style="--plus-chat:'+pst.chatColor+'"':"")+'><div class="who">'
     +(isMe?adminNameHTML(summary,name)+titleBadgeHTML(myTitle())+myPlusBadgeHTML():playerNameBtn(summary))
     +(msg.pending?' <span class="when">envoi…</span>':when?' <span class="when">'+esc(when)+'</span>':"")
-    +'</div>'+esc(payload.text||msg.text||msg.message||"")+'</div></div>';
+    +'</div>'+chatTextHTML(payload.text||msg.text||msg.message||"")+'</div></div>';
 }
 function guildChatMessagesHTML(msgs){
   if(!msgs.length)
@@ -3627,7 +3670,7 @@ function guildChatHTML(){
     +'<div class="chatbox" id="guildChatBox">'
     +guildChatMessagesHTML(msgs)
     +'</div>'
-    +'<div class="chatbar"><input type="text" id="guildChatInput" maxlength="500" '
+    +'<div class="chatbar">'+emoteBarHTML("guildChatInput")+'<input type="text" id="guildChatInput" maxlength="500" '
     +'placeholder="Écris un message à ta guilde…" autocomplete="off">'
     +'<button class="btn" data-act="guild-chat-send">Envoyer</button></div>';
   return h;
@@ -3958,7 +4001,7 @@ function globalChatMsgHTML(msg){
     +'<div class="bubble"'+(pst?' style="--plus-chat:'+pst.chatColor+'"':"")+'><div class="who">'
     +(isMe?adminNameHTML(summary,name)+titleBadgeHTML(myTitle())+myPlusBadgeHTML():playerNameBtn(summary))
     +(msg.pending?' <span class="when">envoi…</span>':when?' <span class="when">'+esc(when)+'</span>':"")+guild
-    +'</div>'+esc(msg.text||msg.message||"")+del+'</div></div>';
+    +'</div>'+chatTextHTML(msg.text||msg.message||"")+del+'</div></div>';
 }
 function renderGlobalChatPanel(keepScroll){
   const panel=$("globalChatPanel");if(!panel)return;
@@ -3974,7 +4017,7 @@ function renderGlobalChatPanel(keepScroll){
       +'<div id="globalChatRulesBox"></div>'
       +'<div id="globalChatBox"></div>'
       +'<div class="globalchat-foot"><p class="globalchat-err" id="globalChatErr" style="display:none"></p>'
-      +'<div class="chatbar"><input type="text" id="globalChatInput" maxlength="300" '
+      +'<div class="chatbar">'+emoteBarHTML("globalChatInput")+'<input type="text" id="globalChatInput" maxlength="300" '
       +'placeholder="Écris à tous les joueurs…" autocomplete="off" enterkeyhint="send">'
       +'<button class="btn" id="globalChatSend" data-act="global-chat-send">Envoyer</button></div>'
       +'<p class="small faint" style="margin:7px 2px 0">Reste sympa : pas de spam, pas de liens, 300 caractères max.</p></div>';
@@ -4053,6 +4096,7 @@ function scheduleGlobalChatPoll(){
 function openGlobalChat(){
   if(!me)return;
   globalChat.open=true;globalChat.unread=0;
+  closeEmoteGrid("globalChatInput"); /* chat rouvert grille fermée */
   if(globalChat.messages.length){globalChat.lastSeenId=globalChat.messages[globalChat.messages.length-1].id;saveGlobalChatSeen();}
   const panel=$("globalChatPanel");
   if(panel)panel.classList.remove("hidden");
@@ -5813,6 +5857,11 @@ document.addEventListener("click",async e=>{
       closeModal();arena.tab="pvp";goPage("arena");renderArena();observeLazy($("page-arena"));
       pvpFight("online",un,summary);
       break;}
+    case "emote-toggle":{
+      const grid=$("emoteGrid-"+el.dataset.target);
+      if(grid){grid.classList.toggle("hidden");el.setAttribute("aria-expanded",grid.classList.contains("hidden")?"false":"true");}
+      break;}
+    case "emote-insert":insertEmoteCode(el.dataset.target,el.dataset.code);break;
     case "guild-chat-send":sendGuildChat();break;
     case "global-chat-toggle":toggleGlobalChat();break;
     case "mailbox-claim":claimMailboxGift(el.dataset.id,el);break;
