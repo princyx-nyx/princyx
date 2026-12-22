@@ -35,6 +35,29 @@ const IC={
  shield:_svg('<path d="M12 3l7 3v5c0 5-3.2 8.4-7 10-3.8-1.6-7-5-7-10V6z"/><path d="M12 7v10M8.5 10.5h7"/>'),
  crown:_svg('<path d="M3 18h18M4 18l-1-9 6 4 3-7 3 7 6-4-1 9z" fill="rgba(255,203,5,.35)" stroke="#ffcb05"/>')
 };
+
+/* Logos du haut façon V2 : dorés 3D (cloche-cadeau, bulles, refresh,
+   plein écran), dégradés + reflets, lisibles mobile et PC. */
+const _topSvg=inner=>'<svg class="icn topicn" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+inner+'</svg>';
+const TOPIC={
+ bell:_topSvg('<defs><linearGradient id="tgBell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#ffcb05"/><stop offset="1" stop-color="#e07b00"/></linearGradient></defs>'
+  +'<path d="M4.5 5.5a7 7 0 0 1 2-2.2M19.5 5.5a7 7 0 0 0-2-2.2" stroke="#ffd83d" stroke-width="1.8"/>'
+  +'<path d="M12 3.2a1.6 1.6 0 0 1 1.6 1.6c2.9.8 4.4 3.1 4.4 6.2v3.4l1.6 3.1H4.4L6 14.4V11c0-3.1 1.5-5.4 4.4-6.2A1.6 1.6 0 0 1 12 3.2z" fill="url(#tgBell)" stroke="#8a5a00" stroke-width="1.1"/>'
+  +'<path d="M8.6 8.2c-.7 1-1 2.3-1 3.8" stroke="#fff8d6" stroke-width="1.7"/>'
+  +'<path d="M9.6 19.6a2.5 2.5 0 0 0 4.8 0z" fill="url(#tgBell)" stroke="#8a5a00" stroke-width="1.1"/>'
+  +'<g stroke="#7f1d1d" stroke-width=".9"><rect x="15.2" y="15.6" width="6.6" height="5.6" rx=".8" fill="#d62828"/><path d="M15.2 17.8h6.6M18.5 15.6v5.6" stroke="#ffd83d" stroke-width="1.3"/></g>'),
+ chat:_topSvg('<defs><linearGradient id="tgChat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#e07b00"/></linearGradient></defs>'
+  +'<path d="M13.5 3.5h6A2.5 2.5 0 0 1 22 6v5a2.5 2.5 0 0 1-2.5 2.5H17l-3.5 3v-13z" fill="url(#tgChat)" stroke="#8a5a00" stroke-width="1"/>'
+  +'<path d="M4.5 7.5h10A2.5 2.5 0 0 1 17 10v5a2.5 2.5 0 0 1-2.5 2.5H9l-4.5 3.6V10A2.5 2.5 0 0 1 4.5 7.5z" fill="#fff" stroke="#c9d4e8" stroke-width="1"/>'
+  +'<circle cx="7.6" cy="12.5" r="1.25" fill="#e07b00"/><circle cx="11" cy="12.5" r="1.25" fill="#ffcb05"/><circle cx="14.4" cy="12.5" r="1.25" fill="#e07b00"/>'),
+ refresh:_topSvg('<defs><linearGradient id="tgRef" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".5" stop-color="#ffcb05"/><stop offset="1" stop-color="#e07b00"/></linearGradient></defs>'
+  +'<path d="M20.2 12.6a8.4 8.4 0 1 1-2.5-6" stroke="url(#tgRef)" stroke-width="3.1"/>'
+  +'<path d="M21.4 2.8v5.6h-5.6z" fill="url(#tgRef)" stroke="#8a5a00" stroke-width=".9"/>'),
+ fsEnter:_topSvg('<defs><linearGradient id="tgFs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset="1" stop-color="#e07b00"/></linearGradient></defs>'
+  +'<path d="M8.5 3.5H4a.5.5 0 0 0-.5.5v4.5M15.5 3.5H20a.5.5 0 0 1 .5.5v4.5M8.5 20.5H4a.5.5 0 0 1-.5-.5v-4.5M15.5 20.5H20a.5.5 0 0 0 .5-.5v-4.5" stroke="url(#tgFs)" stroke-width="3"/>'),
+ fsExit:_topSvg('<defs><linearGradient id="tgFs2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset="1" stop-color="#e07b00"/></linearGradient></defs>'
+  +'<path d="M3.5 8.5H8V4M20.5 8.5H16V4M3.5 15.5H8V20M20.5 15.5H16V20" stroke="url(#tgFs2)" stroke-width="3"/>')
+};
 const statStyle=n=>{const l=fmt(n).length;return l>9?"font-size:.82rem":l>7?"font-size:.98rem":l>5?"font-size:1.12rem":""};
 const TYPES=["Plante","Feu","Eau","Électrique","Psy","Combat","Obscurité","Métal","Dragon","Fée","Incolore"];
 const TYPE_ICON={"Plante":"🌿","Feu":"🔥","Eau":"💧","Électrique":"⚡","Psy":"🔮","Combat":"🥊","Obscurité":"🌑","Métal":"⚙️","Dragon":"🐉","Fée":"🧚","Incolore":"⭐"};
@@ -673,8 +696,9 @@ function toast(msg,kind){
 function isFullscreen(){
   return !!(document.fullscreenElement||document.webkitFullscreenElement);
 }
-const FS_ENTER='<svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>';
-const FS_EXIT='<svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/></svg>';
+const FS_ENTER_OLD='<svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>';
+const FS_EXIT_OLD='<svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/></svg>';
+const FS_ENTER=TOPIC.fsEnter;const FS_EXIT=TOPIC.fsExit;
 function syncFullscreenUI(){
   const on=isFullscreen();
   document.querySelectorAll('[data-act="fullscreen"]').forEach(b=>{
@@ -1147,7 +1171,7 @@ function renderHeader(){
     });
     ib.innerHTML=h;
   }
-  const rb=$("refreshBtn");if(rb&&!rb.querySelector("svg"))rb.querySelector(".spin").innerHTML=IC.refresh;
+  const rb=$("refreshBtn");if(rb&&!rb.querySelector("svg"))rb.querySelector(".spin").innerHTML=TOPIC.refresh;
   renderGlobalChatBtn();
 }
 function goPage(page){
@@ -3738,7 +3762,7 @@ function saveGlobalChatSeen(){
 }
 function renderGlobalChatBtn(){
   const btn=$("globalChatBtn");if(!btn)return;
-  if(!btn.querySelector("svg"))btn.innerHTML=IC.chat;
+  if(!btn.querySelector("svg"))btn.innerHTML=TOPIC.chat;
   const showBadge=globalChat.unread>0&&!globalChat.open;
   btn.setAttribute("aria-expanded",globalChat.open?"true":"false");
   btn.setAttribute("aria-label",globalChat.open?"Replier le chat du jeu"
@@ -4329,7 +4353,7 @@ function mailboxData(){return (me&&M().mailbox)||{items:[],pending:0,unread:0,ba
 function renderMailboxBtn(){
   const btn=$("mailboxBtn");if(!btn)return;
   const n=me?mailboxData().pending:0;
-  btn.innerHTML=IC.bell+(n?'<span id="mailboxBadge">'+(n>99?"99+":fmt(n))+'</span>':"");
+  btn.innerHTML=TOPIC.bell+(n?'<span id="mailboxBadge">'+(n>99?"99+":fmt(n))+'</span>':"");
   btn.title=n?("Boîte notifications — "+fmt(n)+" cadeau"+(n>1?"x":"")+" à accepter"):"Boîte notifications et cadeaux";
   btn.setAttribute("aria-label",btn.title);
 }
