@@ -3297,3 +3297,17 @@ body.view-mobile .topframe .hprofile[class*="deco-"]::after{font-size:.62rem!imp
   .topframe .hprofile[class*="deco-"] .hname{font-size:1rem!important}
   .topframe .hprofile[class*="deco-"]::after{font-size:.62rem!important}
 }
+
+/* Centrage mesuré sur les images déco (Nyx 22/12) : centres relevés
+   visuellement sur chaque modèle 1792x448, pseudo dans la zone libre,
+   « Profil » dessous (D : dans le petit cadre). Vérifié en maquette. */
+.topframe .hprofile[class*="deco-"] .hname,
+.topframe .hprofile[class*="deco-"]::after{width:max-content!important;bottom:auto!important;transform:translate(-50%,-50%)!important;text-align:center!important}
+.topframe .hprofile.deco-a .hname,body.view-mobile .topframe .hprofile.deco-a .hname{left:55.8%!important;top:47%!important;max-width:32%!important}
+.topframe .hprofile.deco-a::after,body.view-mobile .topframe .hprofile.deco-a::after{left:55.8%!important;top:63%!important}
+.topframe .hprofile.deco-b .hname,body.view-mobile .topframe .hprofile.deco-b .hname{left:50.8%!important;top:47%!important;max-width:26%!important}
+.topframe .hprofile.deco-b::after,body.view-mobile .topframe .hprofile.deco-b::after{left:50.8%!important;top:63%!important}
+.topframe .hprofile.deco-c .hname,body.view-mobile .topframe .hprofile.deco-c .hname{left:37.7%!important;top:50%!important;max-width:26%!important}
+.topframe .hprofile.deco-c::after,body.view-mobile .topframe .hprofile.deco-c::after{left:37.7%!important;top:66%!important}
+.topframe .hprofile.deco-d .hname,body.view-mobile .topframe .hprofile.deco-d .hname{left:55.2%!important;top:47%!important;max-width:44%!important}
+.topframe .hprofile.deco-d::after,body.view-mobile .topframe .hprofile.deco-d::after{left:55.2%!important;top:72.5%!important}
