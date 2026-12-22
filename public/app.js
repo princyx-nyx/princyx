@@ -80,7 +80,7 @@ let coll={tab:"collection",search:"",sort:"rarity",cards:null,loading:false,
           wishCards:null,wishSearch:"",wishResults:null,sellPreview:null,sellRanks:null};
 let cardCache={};            // cardId -> carte (métadonnées)
 let arena={offers:null,offersLoading:false,kind:"trade",to:"",give:null,want:null,teamCards:null,
-  tab:"pvp",battle:null,tradePlayer:null,tradeLoading:false,tradeError:"",
+  tab:"pvp",lbTab:"season",battle:null,tradePlayer:null,tradeLoading:false,tradeError:"",
   guildTeamDetails:{},guildTeamKey:"",guildTeamLoadingKey:"",guildProfile:null,guildProfileName:""};
 let social={data:null,loading:false,error:"",guildChatRenderedSig:""};
 let publicPlayer=null;
@@ -295,7 +295,7 @@ function normalizeState(){
     total:Object.values(s.collection).reduce((a,b)=>a+b,0),
     packs:Object.values(s.packs).reduce((a,b)=>a+b,0)};
   m.season=m.season||{points:s.season,rank:null};
-  m.leaderboard=m.leaderboard||[];m.guilds=m.guilds||[];m.guildLeaderboard=m.guildLeaderboard||m.guilds;m.myGuild=m.myGuild||null;m.guildMotifs=Array.isArray(m.guildMotifs)?m.guildMotifs:[];m.guildJoinModes=Array.isArray(m.guildJoinModes)?m.guildJoinModes:[];m.guildWar=(m.guildWar&&typeof m.guildWar==="object")?m.guildWar:null;m.topPulls=m.topPulls||[];
+  m.leaderboard=m.leaderboard||[];m.pvpLeaderboard=m.pvpLeaderboard||[];m.guilds=m.guilds||[];m.guildLeaderboard=m.guildLeaderboard||m.guilds;m.myGuild=m.myGuild||null;m.guildMotifs=Array.isArray(m.guildMotifs)?m.guildMotifs:[];m.guildJoinModes=Array.isArray(m.guildJoinModes)?m.guildJoinModes:[];m.guildWar=(m.guildWar&&typeof m.guildWar==="object")?m.guildWar:null;m.topPulls=m.topPulls||[];
   m.albumRewards=m.albumRewards||{};
   m.avatars=Array.isArray(m.avatars)?m.avatars:[];
   m.titles=Array.isArray(m.titles)?m.titles:[];
@@ -3761,18 +3761,57 @@ function guildBoardHTML(){
     +'</div>';
   }).join("")+'</div>';
 }
+function pvpStatsLine(r){
+  const w=r.duelsWon||0,l=r.duelsLost||0,pct=(w+l)?Math.round(100*w/(w+l)):0;
+  return fmt(w)+' V · '+fmt(l)+' D · '+pct+' %';
+}
+function pvpLeaderboardHTML(){
+  const m=M(),s=S();
+  const rows=(m.pvpLeaderboard||[]).slice();
+  const myPts=(s.duelsWon||0)*3-(s.duelsLost||0);
+  let h='<div class="panel" style="margin:0"><h2>⚔️ Classement PvP défi</h2>'
+    +'<p class="small faint">Bots et joueurs comptent. Points : victoire +3, défaite −1, anciens compteurs repris. '
+    +'Récompenses : victoire 20 pièces, défaite 0, 10 duels récompensés par jour maximum. Touche un nom pour voir le profil.</p>'
+    +'<div class="mepos"><span>⭐ Ta position : <b>'+(m.pvpRank?'#'+m.pvpRank:'—')+'</b></span>'
+    +'<span>'+pvpStatsLine(s)+' · <b style="color:#ffcb05">'+fmt(myPts)+' pts</b></span></div>';
+  if(!rows.length)return h+'<p class="muted">Pas encore de classement PvP.</p></div>';
+  const medals=["🥇","🥈","🥉"],order=[1,0,2].filter(i=>rows[i]);
+  h+='<div class="podium">'+order.map(i=>{const r=rows[i];
+    const badges=(r.username===me.username?titleBadgeHTML(myTitle())+myPassBadgeHTML()+myPlusBadgeHTML():titleBadgeHTML(r)+passBadgeHTML(r)+plusBadgeHTML(r));
+    const nameBtn=(!r.username||r.username===me.username)
+      ?'<b>'+adminNameHTML(r)+'</b>'+(r.username===me.username?" (toi)":"")
+      :'<button class="namebtn'+(isGameAdmin(r)?" admin-name":"")+(isPlusPlayer(r)?" plus-name":"")+'" data-act="player-profile" data-username="'+esc(r.username)+'">'+esc(summaryName(r))+'</button>';
+    return '<div class="pod'+(i===0?' first':'')+'"><div class="medal">'+medals[i]+'</div>'
+      +avatarHTML(r,"avatar-podium")
+      +'<div class="name">'+nameBtn+'</div>'
+      +(badges?'<div class="podbadges">'+badges+'</div>':"")
+      +'<div class="stats">'+pvpStatsLine(r)+'</div>'
+      +'<div class="pts">'+fmt(r.pvpPoints||0)+' pts</div></div>';}).join("")+'</div>';
+  h+=rows.slice(3,30).map((r,i)=>
+    '<div class="lbrow'+(r.username===me.username?' me':"")+'">'
+    +'<span class="rank">'+(i+4)+'</span>'+avatarHTML(r,"avatar-xs")
+    +'<div class="grow"><div>'+playerNameBtn(r)+'</div>'
+    +'<div class="small muted">'+pvpStatsLine(r)+'</div></div>'
+    +'<div class="val pvpval"><b>'+fmt(r.pvpPoints||0)+'</b> <span class="small muted">pts PvP</span></div></div>').join("");
+  return h+'</div>';
+}
 function leaderboardTabHTML(){
   const m=M();
+  if(!["season","score","pvp"].includes(arena.lbTab))arena.lbTab="season";
+  const tabs=[["season","🏆 Saison"],["score","👑 Général"],["pvp","⚔️ PvP défi"]];
+  let h='<div class="tabs">'+tabs.map(([id,label])=>'<button class="tab'+(arena.lbTab===id?" on":"")+'" data-act="lb-tab" data-tab="'+id+'">'+label+'</button>').join("")+'</div>';
+  if(arena.lbTab==="pvp")return h+pvpLeaderboardHTML();
+  if(arena.lbTab==="score"){
+    const byScore=m.leaderboard.slice().sort((a,b)=>(b.score||0)-(a.score||0));
+    return h+'<div class="panel" style="margin:0"><h2>👑 Classement général</h2>'
+      +'<p class="small faint">Touche un nom pour voir le profil du joueur.</p>'
+      +lbTable(byScore,"score","score")+'</div>';
+  }
   const bySeason=m.leaderboard.slice().sort((a,b)=>(b.season||0)-(a.season||0));
-  const byScore=m.leaderboard.slice().sort((a,b)=>(b.score||0)-(a.score||0));
-  return '<div class="cols2">'
-    +'<div class="panel" style="margin:0"><h2>🏆 Classement de la saison</h2>'
+  return h+'<div class="panel" style="margin:0"><h2>🏆 Classement de la saison</h2>'
     +(m.season.endsAt?'<p class="small muted">Fin : '+esc(fmtDate(m.season.endsAt))+'</p>':"")
     +'<p class="small faint">Touche un nom pour voir le profil du joueur.</p>'
-    +lbTable(bySeason,"season","pts saison")+'</div>'
-    +'<div class="panel" style="margin:0"><h2>👑 Classement général</h2>'
-    +'<p class="small faint">Touche un nom pour voir le profil du joueur.</p>'
-    +lbTable(byScore,"score","score")+'</div></div>';
+    +lbTable(bySeason,"season","pts saison")+'</div>';
 }
 function renderArena(){
   if(!me)return;
@@ -5830,6 +5869,7 @@ document.addEventListener("click",async e=>{
       if(arena.tab==="trades"){loadOffers();loadSocial();if(arena.to)ensureMyCards();}
       if(arena.tab==="pvp"||arena.tab==="lb")loadSocial();
       break;
+    case "lb-tab":arena.lbTab=el.dataset.tab;renderArena();observeLazy($("page-arena"));break;
     case "trade-select":selectTradePlayer(el.dataset.username);break;
     case "trade-with":
       arena.tab="trades";goPage("arena");renderArena();observeLazy($("page-arena"));

@@ -1492,7 +1492,7 @@ function newState() {
     coins: 300, packs: {}, collection: {}, wishlist: [], lastDaily: 0, streak: 0, lastDraw: 0,
     opened: 0, team: [], guildTeam: [], guild: null, guildLeader: null, guildRole: null, season: 0, seasonKey: monthKey(), discount: 0, event: null,
     pity: 0, displayName: '', avatar: 'pikachu', frameBg: 'theme', title: 'debutant', unlockedTitles: ['none', 'debutant'], friends: [], lastSeen: 0, lastPvp: 0, tutorialRewardClaimed: false, holidayGift: null, newYearGift: null,
-    xp: 0, duelsWon: 0, duelsLost: 0, trades: 0, draws: 0, questsDone: 0, globalChatRulesAcceptedAt: 0,
+    xp: 0, duelsWon: 0, duelsLost: 0, pvpRewardDay: '', pvpRewardCount: 0, trades: 0, draws: 0, questsDone: 0, globalChatRulesAcceptedAt: 0,
     quests: { date: dayKey(), week: weekKey(), progress: {}, weeklyProgress: 0, claimed: [] },
     achievements: [], albumRewards: {}, bestPull: null, pulls: [], pass: null,
     stats: { bestRank: 0, wishesGranted: 0 }, guildNotices: [], ban: null,
@@ -1549,6 +1549,9 @@ function migrate(p) {
   if (!s.packs || typeof s.packs !== 'object') s.packs = {};
   if (!s.collection || typeof s.collection !== 'object') s.collection = {};
   if (!Number.isFinite(s.duelsWon)) s.duelsWon = 0;
+  if (!Number.isFinite(s.duelsLost)) s.duelsLost = 0;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s.pvpRewardDay || '')) s.pvpRewardDay = '';
+  if (!Number.isFinite(s.pvpRewardCount) || s.pvpRewardCount < 0) s.pvpRewardCount = 0;
   if (!Number.isFinite(s.globalChatRulesAcceptedAt)) s.globalChatRulesAcceptedAt = 0;
   if (!Number.isFinite(s.season)) s.season = 0;
   refreshTitleUnlocks(s);
@@ -2309,6 +2312,7 @@ function enrichOffer(o, byName, records) {
   return { ...o, from: sum(o.from_user), to: sum(o.to_user), giveCard: give, wantCard: want, cards: { give, want } };
 }
 
+const pvpPointsOf = st => (st.duelsWon || 0) * 3 - (st.duelsLost || 0);
 async function meta(p) {
   const s = p.state;
   const players = (await getPlayers().catch(() => [p])).map(x => x.username === p.username ? p : x);
@@ -2319,9 +2323,16 @@ async function meta(p) {
   const bannedNames = bannedUsernameSet(players);
   const visible = visiblePlayers(players);
   const summaryOf = x => playerSummary(x, x.state.guild ? records.get(x.state.guild) : null);
-  const leaderboard = visible.map(x => ({
-    ...summaryOf(x), score: score(x.state), season: x.state.season || 0
-  })).sort((a, b) => b.score - a.score).slice(0, 100);
+  const allRanked = visible.map(x => ({
+    ...summaryOf(x), score: score(x.state), season: x.state.season || 0,
+    duelsWon: x.state.duelsWon || 0, duelsLost: x.state.duelsLost || 0, pvpPoints: pvpPointsOf(x.state)
+  }));
+  const leaderboard = allRanked.slice().sort((a, b) => b.score - a.score).slice(0, 100);
+  const pvpBoardAll = allRanked.slice().sort((a, b) => (b.pvpPoints - a.pvpPoints) || (b.duelsWon - a.duelsWon) ||
+    (((b.duelsWon + b.duelsLost) ? b.duelsWon / (b.duelsWon + b.duelsLost) : 0) - ((a.duelsWon + a.duelsLost) ? a.duelsWon / (a.duelsWon + a.duelsLost) : 0)) ||
+    String(a.displayName || a.username).localeCompare(String(b.displayName || b.username), 'fr'));
+  const pvpLeaderboard = pvpBoardAll.slice(0, 100);
+  const pvpRank = pvpBoardAll.findIndex(x => x.username === p.username) + 1 || null;
   const seasonBoard = leaderboard.slice().sort((a, b) => b.season - a.season);
   /* Classement des guildes : points de guerre de la semaine d'abord
      (l'honneur du dimanche va à la première), puis total de guerre,
@@ -2362,7 +2373,7 @@ async function meta(p) {
     specialPrices: Object.fromEntries(Object.keys(SPECIAL_PACK_PRICES).map(id => [id, priceFor(s, false, id, hasGlyphonyxPlus(p))])),
     specialPricesTyped: Object.fromEntries(Object.keys(SPECIAL_PACK_PRICES).map(id => [id, priceFor(s, true, id, hasGlyphonyxPlus(p))])),
     counts: { distinct: distinct(s), total: totalCards(s), packs: Object.values(s.packs).reduce((a, n) => a + n, 0) },
-    albumRewards: s.albumRewards, topPulls, leaderboard,
+    albumRewards: s.albumRewards, topPulls, leaderboard, pvpLeaderboard, pvpRank,
     guilds: guildBoard, guildLeaderboard: guildBoard, myGuild,
     guildMotifs: GUILD_MOTIFS, guildJoinModes: GUILD_JOIN_MODES,
     guildWar: guildWarSchedule(),
@@ -2892,7 +2903,8 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/leaderboard') {
       const ps = await getPlayers();
       const { records } = await syncGuilds(ps);
-      return send(res, 200, { players: visiblePlayers(ps).map(x => ({ ...playerSummary(x, x.state.guild ? records.get(x.state.guild) : null), score: score(x.state), season: x.state.season || 0 })).sort((a, b) => b.score - a.score).slice(0, 100) });
+      const ranked = visiblePlayers(ps).map(x => ({ ...playerSummary(x, x.state.guild ? records.get(x.state.guild) : null), score: score(x.state), season: x.state.season || 0, duelsWon: x.state.duelsWon || 0, duelsLost: x.state.duelsLost || 0, pvpPoints: pvpPointsOf(x.state) }));
+      return send(res, 200, { players: ranked.slice().sort((a, b) => b.score - a.score).slice(0, 100), pvp: ranked.slice().sort((a, b) => (b.pvpPoints - a.pvpPoints) || (b.duelsWon - a.duelsWon)).slice(0, 100) });
     }
     const b = req.method === 'POST' ? await body(req) : {};
     if (url.pathname === '/api/auth/email-code') {
@@ -3229,7 +3241,16 @@ const server = http.createServer(async (req, res) => {
       if (!oppTeam.length) return send(res, 400, { error: 'Adversaire sans équipe' });
       const { win, log } = simulateBattle(myTeam, oppTeam, s.displayName || p.username, opponent.displayName);
       s.lastPvp = now;
-      const reward = win ? { coins: 200, season: 25 } : { coins: 50, season: 5 };
+      /* Récompenses duel (règles Sonayoh 2026-12-22) : victoire 20 pièces,
+         défaite 0 pièce, seuls les 10 premiers duels du jour (Europe/Paris)
+         sont récompensés en argent et points de saison ; au-delà, les duels
+         comptent toujours au classement PvP mais sans argent ni saison. */
+      const rewardDay = parisDateKey();
+      if (s.pvpRewardDay !== rewardDay) { s.pvpRewardDay = rewardDay; s.pvpRewardCount = 0; }
+      const rewarded = (s.pvpRewardCount || 0) < 10;
+      if (rewarded) s.pvpRewardCount = (s.pvpRewardCount || 0) + 1;
+      const reward = { coins: win && rewarded ? 20 : 0, season: win && rewarded ? 10 : 0,
+        rewarded, rewardCount: s.pvpRewardCount, rewardLimit: 10 };
       s.coins += reward.coins; s.season += reward.season;
       progress(p, 'duelPlay', 1, events);
       if (win) {
@@ -3239,7 +3260,7 @@ const server = http.createServer(async (req, res) => {
            points de guerre et des victoires de guilde. */
       } else { s.duelsLost = (s.duelsLost || 0) + 1; grantXp(p, 10, events); }
       checkAchievements(p, events);
-      message += win ? ` Victoire : +${reward.coins} pièces, +${reward.season} pts de saison !` : ` Défaite : +${reward.coins} pièces, +${reward.season} pts de saison.`;
+      message += win ? (rewarded ? ` Victoire : +${reward.coins} pièces, +${reward.season} pts de saison ! (duel récompensé ${reward.rewardCount}/10 aujourd'hui)` : ` Victoire ! Limite des 10 duels récompensés du jour atteinte : pas d'argent ni de points de saison, mais la victoire compte au classement PvP.`) : (rewarded ? ` Défaite : aucune pièce attribuée, 0 pt de saison (duel récompensé ${reward.rewardCount}/10 aujourd'hui).` : ` Défaite : aucune pièce attribuée, 0 pt de saison. Limite des 10 duels récompensés du jour atteinte, mais la défaite compte au classement PvP.`);
       return done({ message, battle: { mode, opponent, win, log, myTeam: myTeam.map(publicCard), oppTeam: oppTeam.map(publicCard), reward } });
     }
     if (url.pathname === '/api/album') {
