@@ -1433,7 +1433,7 @@ function renderHome(){
   const dailyReady=!dailyAt||dailyAt<=now;
   let h="";
   h+='<section class="home-welcome"><div><span class="home-kicker">Bienvenue sur Glyphonyx</span>'
-    +'<h1>Prêt à ouvrir ton prochain booster ?</h1>'
+    +'<h1>Prêt à ouvrir ton prochain booster&nbsp;?</h1>'
     +'<p>Récupère tes récompenses, complète ta collection et progresse dans les quêtes.</p></div>'
     +'<div class="home-quick">'
     +'<button data-act="go" data-page="shop">'+IC.shop+'<b>Boutique</b><span>Ouvrir des boosters</span></button>'
