@@ -547,6 +547,16 @@ function totalCards(s) { return Object.values(s.collection || {}).reduce((a, n) 
 function countRank(s, min) { return Object.keys(s.collection || {}).filter(id => s.collection[id] > 0 && rank(byId.get(id)?.rarity) >= min).length; }
 function score(s) { return totalCards(s) * 10 + (s.season || 0); }
 function grade(s) { const sc = score(s); let g = GRADES[0][1]; for (const [min, name] of GRADES) if (sc >= min) g = name; return g; }
+/* ---------- Système XP joueur ---------- */
+const xpForLevel = level => 50 * level * (level - 1);
+function xpLevel(xp) { let level = 1; while (xpForLevel(level + 1) <= Math.max(0, xp || 0)) level++; return level; }
+function grantXp(p, amount, events) {
+  if (!amount) return;
+  const before = xpLevel(p.state.xp || 0);
+  p.state.xp = Math.max(0, (p.state.xp || 0) + amount);
+  const after = xpLevel(p.state.xp);
+  if (events && after > before) events.push(`⭐ Niveau ${after} atteint !`);
+}
 
 /* ---------- Titres de profil ----------
    Choisis dans le Profil selon l'avancement. Les déblocages sont persistants
@@ -1263,7 +1273,7 @@ function newState() {
     coins: 300, packs: {}, collection: {}, wishlist: [], lastDaily: 0, streak: 0, lastDraw: 0,
     opened: 0, team: [], guildTeam: [], guild: null, guildLeader: null, guildRole: null, season: 0, seasonKey: monthKey(), discount: 0, event: null,
     pity: 0, displayName: '', avatar: 'pikachu', frameBg: 'theme', title: 'debutant', unlockedTitles: ['none', 'debutant'], friends: [], lastSeen: 0, lastPvp: 0, tutorialRewardClaimed: false, holidayGift: null, newYearGift: null,
-    duelsWon: 0, duelsLost: 0, trades: 0, draws: 0, questsDone: 0, globalChatRulesAcceptedAt: 0,
+    xp: 0, duelsWon: 0, duelsLost: 0, trades: 0, draws: 0, questsDone: 0, globalChatRulesAcceptedAt: 0,
     quests: { date: dayKey(), week: weekKey(), progress: {}, weeklyProgress: 0, claimed: [] },
     achievements: [], albumRewards: {}, bestPull: null, pulls: [], pass: null,
     stats: { bestRank: 0, wishesGranted: 0 }, guildNotices: [], ban: null,
@@ -1273,6 +1283,8 @@ function newState() {
 function migrate(p) {
   if (!p.state || typeof p.state !== 'object') p.state = newState();
   const d = newState(), s = p.state;
+  if (s.xp === undefined) s.xp = score(s); /* anciens joueurs : XP de départ = score actuel */
+  if (!Number.isFinite(s.xp) || s.xp < 0) s.xp = 0;
   for (const k of Object.keys(d)) if (s[k] === undefined) s[k] = d[k];
   if (!s.stats || typeof s.stats !== 'object') s.stats = d.stats;
   if (s.stats.bestRank === undefined) s.stats.bestRank = 0;
@@ -2086,12 +2098,12 @@ function progress(p, metric, amount, events) {
   if (w.metric === metric) s.quests.weeklyProgress = (s.quests.weeklyProgress || 0) + amount;
   for (const q of dailyQuests()) {
     if (!s.quests.claimed.includes(q.id) && (s.quests.progress[q.metric] || 0) >= q.target) {
-      s.quests.claimed.push(q.id); s.questsDone++; s.coins += q.coins; grantPacks(s, q.packs); s.season += 20;
+      s.quests.claimed.push(q.id); s.questsDone++; s.coins += q.coins; grantPacks(s, q.packs); s.season += 20; grantXp(p, 50, events);
       events.push(`✅ Quête terminée : ${q.label} (+${q.coins} pièces${q.packs ? `, +${q.packs} booster` : ''})`);
     }
   }
   if (!s.quests.claimed.includes(w.id) && (s.quests.weeklyProgress || 0) >= w.target) {
-    s.quests.claimed.push(w.id); s.questsDone++; s.coins += w.coins; grantPacks(s, w.packs); s.season += 60;
+    s.quests.claimed.push(w.id); s.questsDone++; s.coins += w.coins; grantPacks(s, w.packs); s.season += 60; grantXp(p, 150, events);
     events.push(`🏆 Quête hebdo terminée : ${w.label} (+${w.coins} pièces, +${w.packs} boosters)`);
   }
 }
@@ -2298,6 +2310,7 @@ async function openPacks(p, packKey, qty, events) {
     }
     offset += size;
   });
+  grantXp(p, qty * 10 + got.reduce((a, c) => a + Math.max(0, rank(c.rarity) - 3) * 5, 0), events);
   progress(p, 'open', qty, events);
   checkAchievements(p, events);
   return cards;
@@ -2738,11 +2751,11 @@ const server = http.createServer(async (req, res) => {
       s.coins += reward.coins; s.season += reward.season;
       progress(p, 'duelPlay', 1, events);
       if (win) {
-        s.duelsWon = (s.duelsWon || 0) + 1; progress(p, 'duel', 1, events);
+        s.duelsWon = (s.duelsWon || 0) + 1; grantXp(p, 30, events); progress(p, 'duel', 1, events);
         /* Arène PvP : aucun point de guilde. Seules les guerres
            automatiques entre guildes (00/06/12/18) donnent des
            points de guerre et des victoires de guilde. */
-      } else s.duelsLost = (s.duelsLost || 0) + 1;
+      } else { s.duelsLost = (s.duelsLost || 0) + 1; grantXp(p, 10, events); }
       checkAchievements(p, events);
       message += win ? ` Victoire : +${reward.coins} pièces, +${reward.season} pts de saison !` : ` Défaite : +${reward.coins} pièces, +${reward.season} pts de saison.`;
       return done({ message, battle: { mode, opponent, win, log, myTeam: myTeam.map(publicCard), oppTeam: oppTeam.map(publicCard), reward } });
@@ -2913,7 +2926,7 @@ const server = http.createServer(async (req, res) => {
       s.packs[set + '|' + type] = (s.packs[set + '|' + type] || 0) + 1;
       if (s.streak % 7 === 0) { s.packs[set]++; events.push('🎁 Bonus de série 7 jours : +1 booster !'); }
       if (s.event && s.event.kind === 'packs') { s.packs[set]++; events.push('🎁 Événement : +1 booster offert !'); }
-      progress(p, 'daily', 1, events); checkAchievements(p, events);
+      grantXp(p, 25, events); progress(p, 'daily', 1, events); checkAchievements(p, events);
       return done({ message: `+${coins} pièces, 2 boosters + 1 booster ${type} (série ${s.streak} jour${s.streak > 1 ? 's' : ''})` });
     }
     if (url.pathname === '/api/buy') {

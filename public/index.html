@@ -4268,7 +4268,7 @@ function closeMenu(){const o=$("menuOverlay");if(o)o.classList.add("hidden");unl
 let headerRenderSig="";
 function renderHeader(){
   if(!me)return;
-  const headerSig=[me.username,displayName(),S().avatar,S().coins,M().counts.packs,me.score,S().streak,S().pity,
+  const headerSig=[me.username,displayName(),S().avatar,S().coins,M().counts.packs,me.score,S().xp,S().streak,S().pity,
     M().grade,M().typeOfDay,M().weekend,JSON.stringify(myTitle()),
     plusAccess(),JSON.stringify(myPlusStyle()),myFrameBg(),!!(M().pass&&M().pass.premium),
     JSON.stringify((M().events||[]).map(e=>e.label))].join("|");
@@ -4291,14 +4291,13 @@ function renderHeader(){
   if(ha)ha.outerHTML=myAvatarHTML("avatar-sm").replace('class="avatar-ring','id="hAvatar" class="avatar-ring');
   applyProfileDeco();
   const GRADE_STEPS=[[0,"Débutant"],[500,"Collectionneur"],[2000,"Chasseur de rares"],[6000,"Expert TCG"],[15000,"Maître collectionneur"],[40000,"Légende Glyphonyx"]];
-  const gScore=Math.max(0,Number(me.score)||0);
-  let gIdx=0;GRADE_STEPS.forEach((st,i)=>{if(gScore>=st[0])gIdx=i;});
-  const gNext=GRADE_STEPS[gIdx+1];
-  const gPct=gNext?clamp(Math.round(100*(gScore-GRADE_STEPS[gIdx][0])/(gNext[0]-GRADE_STEPS[gIdx][0])),0,100):100;
-  if($("hGrade")){$("hGrade").textContent="Grade "+g+" · Niveau "+(gIdx+1);$("hGrade").title="Grade "+g+" · Niveau "+(gIdx+1);}
-  if($("hLevelFill"))$("hLevelFill").style.width=gPct+"%";
-  if($("hLevelText"))$("hLevelText").textContent=gNext?(fmt(gScore)+" / "+fmt(gNext[0])+" XP"):(fmt(gScore)+" XP");
-  if($("hLevel"))$("hLevel").setAttribute("aria-label","Grade "+g+", "+fmt(gScore)+" points"+(gNext?", prochain grade "+gNext[1]+" à "+fmt(gNext[0])+" points":", grade maximum"));
+  const gScore=Math.max(0,Number(me.score)||0);let gIdx=0;GRADE_STEPS.forEach((st,i)=>{if(gScore>=st[0])gIdx=i;});
+   const xpTotal=Math.max(0,Number(S().xp ?? me.score)||0);let xpLvl=1;while(50*(xpLvl+1)*xpLvl<=xpTotal)xpLvl++;
+   const xpCur=xpTotal-50*xpLvl*(xpLvl-1),xpNeed=100*xpLvl,gPct=clamp(Math.round(100*xpCur/xpNeed),0,100);
+   if($("hGrade")){$("hGrade").textContent="Grade "+g+" · Niveau "+xpLvl;$("hGrade").title="Grade "+g+" · Niveau "+xpLvl;}
+   if($("hLevelFill"))$("hLevelFill").style.width=gPct+"%";
+   if($("hLevelText"))$("hLevelText").textContent=fmt(xpCur)+" / "+fmt(xpNeed)+" XP";
+   if($("hLevel"))$("hLevel").setAttribute("aria-label","Niveau "+xpLvl+", "+fmt(xpCur)+" sur "+fmt(xpNeed)+" XP");
   const ib=$("infoBar");
   if(ib){
     const s=S(),m=M();
