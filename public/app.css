@@ -3093,3 +3093,12 @@ html.is-scrolling .admin-name,html.is-scrolling .plus-name,
 body:has(#menuOverlay:not(.hidden)) .xmas-snow i,
 body:has(#menuOverlay:not(.hidden)) .xmas-garland{
   animation-play-state:paused!important}
+
+/* Modale / ouverture de boosters : l'arrière-plan (boutique…) est figé
+   par le verrou JS ; en plus, arrivé en haut ou en bas de la modale,
+   le geste de scroll ne se transmet plus à la page derrière
+   (scroll chaining mobile, bilan de 100 packs). */
+.overlay{overscroll-behavior:contain}
+.modal{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+body:has(.overlay) .xmas-snow i,body:has(.overlay) .xmas-garland{
+  animation-play-state:paused!important}
