@@ -5042,7 +5042,7 @@ function renderProfile(){
         +(f.img?'style="background-image:url(\''+f.img+'\')"':"")
         +' aria-label="Fond '+esc(f.label)+'"><span>'+(myFrameBg()===f.id?"✓ ":"")+esc(f.label)+'</span></button>').join("")
     +'</div>'
-    +'<h3>Décoration de la barre profil</h3><div class="framepick">'+[['a','Modèle A Évolitions'],['b','Modèle B Dracaufeu'],['c','Modèle C Pokémon Noël'],['d','Modèle D Bleu nuit et or'],['none','Aucune']].map(f=>'<button class="'+(profileDeco()===f[0]?'on':'')+'" data-act="deco-pick" data-deco="'+f[0]+'">'+f[1]+'</button>').join('')+'</div>'
+    +'<h3>Décoration de la barre profil</h3><div class="framepick">'+[['a','Modèle A Évolitions'],['b','Modèle B Dracaufeu'],['c','Modèle C Pokémon Noël'],['d','Modèle D Bleu nuit et or'],['none','Aucune']].map(f=>'<button class="'+(profileDeco()===f[0]?'on':'')+'" data-act="deco-pick" data-deco="'+f[0]+'">'+(profileDeco()===f[0]?'✓ ':'')+f[1]+(profileDeco()===f[0]?' · actif':'')+'</button>').join('')+'</div>'
     +titlesHTML()
     +'</div>';
   const stats=[
