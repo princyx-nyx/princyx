@@ -1097,21 +1097,30 @@ function renderMenu(keepPanel){
     +'<p class="small" style="margin:12px 4px 0;line-height:1.5"><b>Créé par Nyx et Glyphondor</b></p>'
     +'<p class="small faint" style="margin:4px 4px 0;line-height:1.5">Glyphonyx — fangame non officiel et gratuit.</p></div>';
 }
-let menuScrollLock=null;
-function lockMenuScroll(){
-  if(menuScrollLock||!document.body)return;
+/* Verrou de scroll partagé (menu, modales, ouverture de boosters) :
+   la page derrière est figée à sa position exacte tant qu'au moins
+   un verrou est posé ; seul le panneau/modale au-dessus défile.
+   À la fermeture du dernier verrou, la position d'origine est
+   restaurée (ex. retour dans la boutique là où on était). */
+let pageScrollLock=null;
+const pageScrollLocks=new Set();
+function lockPageScroll(key){
+  if(!document.body||pageScrollLocks.has(key))return;
+  pageScrollLocks.add(key);
+  if(pageScrollLock)return;
   const x=window.scrollX||window.pageXOffset||0;
   const y=window.scrollY||window.pageYOffset||0;
   const scrollbarWidth=Math.max(0,window.innerWidth-document.documentElement.clientWidth);
-  menuScrollLock={x:x,y:y,paddingRight:document.body.style.paddingRight};
+  pageScrollLock={x:x,y:y,paddingRight:document.body.style.paddingRight};
   document.documentElement.classList.add("menu-scroll-lock");
   document.body.classList.add("menu-scroll-lock");
   document.body.style.setProperty("--menu-scroll-top",(-y)+"px");
   if(scrollbarWidth)document.body.style.paddingRight=scrollbarWidth+"px";
 }
-function unlockMenuScroll(){
-  if(!menuScrollLock||!document.body)return;
-  const lock=menuScrollLock;menuScrollLock=null;
+function unlockPageScroll(key){
+  pageScrollLocks.delete(key);
+  if(pageScrollLocks.size||!pageScrollLock||!document.body)return;
+  const lock=pageScrollLock;pageScrollLock=null;
   document.body.classList.remove("menu-scroll-lock");
   document.body.style.removeProperty("--menu-scroll-top");
   document.body.style.paddingRight=lock.paddingRight;
@@ -1119,6 +1128,8 @@ function unlockMenuScroll(){
   catch(e){window.scrollTo(lock.x,lock.y);}
   document.documentElement.classList.remove("menu-scroll-lock");
 }
+function lockMenuScroll(){lockPageScroll("menu");}
+function unlockMenuScroll(){unlockPageScroll("menu");}
 function openMenu(){renderMenu();lockMenuScroll();$("menuOverlay").classList.remove("hidden");const mp=$("menuPanel");if(mp)mp.scrollTop=0;}
 function closeMenu(){const o=$("menuOverlay");if(o)o.classList.add("hidden");unlockMenuScroll();}
 let headerRenderSig="";
@@ -2071,6 +2082,7 @@ async function sellOneCard(cardId,mode){
 
 /* ---------------- Modales ---------------- */
 function openModal(html,wide){
+  lockPageScroll("modal");
   $("modalRoot").innerHTML='<div class="overlay" id="modalOverlay"><div class="modal'+(wide?" wide":"")+'">'
     +'<button class="closex" data-act="close-modal" aria-label="Fermer">✕</button>'+html+'</div></div>';
   $("modalOverlay").addEventListener("pointerdown",e=>{
@@ -2078,7 +2090,7 @@ function openModal(html,wide){
   });
   observeLazy($("modalRoot"));
 }
-function closeModal(){$("modalRoot").innerHTML="";pickerCb=null;teamSel=null;
+function closeModal(){$("modalRoot").innerHTML="";unlockPageScroll("modal");pickerCb=null;teamSel=null;
   if(confirmCb){const cb=confirmCb;confirmCb=null;cb(false);}}
 function confirmModal(title,html,okLabel){
   return new Promise(res=>{
@@ -2275,9 +2287,10 @@ function startOpening(cards,title,set){
   cards.forEach(c=>{if(c.id)cardCache[c.id]=c;});
   const groups=openingGroups(cards,title,set);
   openState={cards,groups,idx:-1,title:title||"Booster",set:set||null,stage:"pack",showAll:false};
+  lockPageScroll("opening");
   renderOpening();
 }
-function closeOpening(){openState=null;$("overlayRoot").innerHTML="";}
+function closeOpening(){openState=null;$("overlayRoot").innerHTML="";unlockPageScroll("opening");}
 function renderOpening(){
   const o=openState;if(!o)return;
   let inner="";
@@ -5917,7 +5930,7 @@ document.addEventListener("click",async e=>{
     case "adm-timers":admAction({action:"resetTimers"});break;
     case "adm-stats":admAction({action:"stats"});break;
     case "confirm-yes":{
-      const cb=confirmCb;confirmCb=null;$("modalRoot").innerHTML="";
+      const cb=confirmCb;confirmCb=null;$("modalRoot").innerHTML="";unlockPageScroll("modal");
       if(cb)cb(true);break;}
     case "close-modal":closeModal();break;
   }
