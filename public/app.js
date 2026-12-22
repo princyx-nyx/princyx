@@ -3273,7 +3273,8 @@ function renderGuildProfile(g){
     +'<div class="btnrow" style="margin:0">'+guildJoinBtnHTML(g)+'</div></div>'
     +guildStatsHTML(g)
     +'<p class="small faint">Chaque dimanche soir, la guilde première en points de guerre de la semaine '
-    +'gagne 1 honneur 🏅. Victoire PvP en ligne : +3 points de guerre, contre un bot : +1.</p>';
+    +'gagne 1 honneur 🏅. Guerres automatiques toutes les 6 h (00 h, 06 h, 12 h, 18 h) : '
+    +'victoire +3 points de guerre, égalité +1, défaite -3.</p>';
   if(g.canManage)h+=guildRequestsHTML(g.requests||[]);
   if(g.canManage)h+=guildSettingsHTML(g);
   h+='<h3>Membres ('+fmt(members.length)+')</h3>'
