@@ -2593,8 +2593,9 @@ header#topbar{top:0!important}
    donc plus rien ne passe dessous entre menu, cadre et pièces.
    Bannière comme les screens : PDP RONDE couronne dorée qui
    chevauche le bord gauche, pseudo, GRADE · NIVEAU, barre XP
-   dans le cadre, titre/badges dessous centrés. Fond du cadre
-   au choix dans le profil (data-framebg, sauvegardé serveur). */
+   dans le cadre, titre/badges dessous centrés. Fond du cadre :
+   suit en direct le thème du jeu (Nyx 22/12, plus de choix
+   personnel dans le profil). */
 header#topbar{position:relative!important;top:auto!important;z-index:5;
   background:transparent!important;border-bottom:0!important;
   backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
@@ -2615,15 +2616,6 @@ header#topbar{position:relative!important;top:auto!important;z-index:5;
 .topframe .hprofile .hg{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase}
 .topframe .hlevel{width:min(460px,100%);height:17px}
 .topframe .hprofile .hbadges{justify-content:center;margin-top:1px}
-html[data-framebg] .topframe .hmeta,html[data-framebg] .menu-head{
-  background-image:linear-gradient(90deg,rgba(8,12,38,.82),rgba(8,12,38,.40) 70%,rgba(8,12,38,.52)),
-    var(--frame-bg-img);background-position:center,78% 42%;background-size:auto,cover;background-repeat:no-repeat}
-.framebggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-top:10px}
-.framebgpick{position:relative;height:64px;border:2px solid var(--line);border-radius:14px;overflow:hidden;
-  background-size:cover;background-position:center 35%;color:#fff;cursor:pointer;padding:0}
-.framebgpick span{position:absolute;left:0;right:0;bottom:0;padding:3px 6px;font-size:.72rem;font-weight:900;
-  background:linear-gradient(transparent,rgba(5,7,26,.88));text-shadow:0 1px 2px #000;text-align:left}
-.framebgpick.on{border-color:var(--yellow);box-shadow:0 0 0 2px var(--yellow)}
 .pub-banner{border:2px solid #ffd83d;border-radius:20px;background-size:cover;background-position:center 38%;
   box-shadow:inset 0 0 0 1px rgba(120,72,0,.85),0 6px 18px rgba(0,0,0,.45)}
 @media(max-width:560px){
