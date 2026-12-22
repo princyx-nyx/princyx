@@ -3277,3 +3277,23 @@ body.view-mobile .topframe .hprofile.deco-d::after{left:56%!important;bottom:18%
   .topframe .hprofile.deco-d .hname{left:56%!important}
   .topframe .hprofile.deco-d::after{left:56%!important}
 }
+
+/* Pseudo DANS le grand cadre, « Profil » DANS le petit cadre dessous
+   (Nyx 22/12) : centrage vertical exact par déco (top + translate
+   -50%,-50%), fini les bottom qui les sortaient des zones. */
+.topframe .hprofile[class*="deco-"] .hname,
+.topframe .hprofile[class*="deco-"]::after{bottom:auto!important;transform:translate(-50%,-50%)!important;text-align:center!important;line-height:1!important}
+.topframe .hprofile.deco-a .hname,body.view-mobile .topframe .hprofile.deco-a .hname{left:57%!important;top:40%!important;max-width:34%!important}
+.topframe .hprofile.deco-a::after,body.view-mobile .topframe .hprofile.deco-a::after{left:57%!important;top:68%!important}
+.topframe .hprofile.deco-b .hname,body.view-mobile .topframe .hprofile.deco-b .hname{left:54%!important;top:42%!important;max-width:28%!important}
+.topframe .hprofile.deco-b::after,body.view-mobile .topframe .hprofile.deco-b::after{left:54%!important;top:70%!important}
+.topframe .hprofile.deco-c .hname,body.view-mobile .topframe .hprofile.deco-c .hname{left:41%!important;top:44%!important;max-width:28%!important}
+.topframe .hprofile.deco-c::after,body.view-mobile .topframe .hprofile.deco-c::after{left:41%!important;top:70%!important}
+.topframe .hprofile.deco-d .hname,body.view-mobile .topframe .hprofile.deco-d .hname{left:58%!important;top:42%!important;max-width:44%!important}
+.topframe .hprofile.deco-d::after,body.view-mobile .topframe .hprofile.deco-d::after{left:58%!important;top:73%!important}
+body.view-mobile .topframe .hprofile[class*="deco-"] .hname{font-size:1rem!important}
+body.view-mobile .topframe .hprofile[class*="deco-"]::after{font-size:.62rem!important}
+@media(max-width:700px){
+  .topframe .hprofile[class*="deco-"] .hname{font-size:1rem!important}
+  .topframe .hprofile[class*="deco-"]::after{font-size:.62rem!important}
+}
