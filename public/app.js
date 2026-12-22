@@ -5177,22 +5177,30 @@ function pickPlusStyle(patch){
 }
 
 /* ---------------- Profil ---------------- */
+/* Bannière décoration en haut du profil : image + avatar seuls,
+   aucun texte dedans (cahier des charges 22/12, validé sur TEST). */
+function profileBannerHTML(s){
+  const d=profileDeco(); if(d==='none')return '';
+  return '<div class="profile-banner deco-'+d+'">'
+    +'<span class="pb-avatar"><img src="https://glyphonyx.vercel.app/avatar-'+esc(s.avatar||'pikachu')+'-hd-v1.webp" alt="" onerror="this.remove()"></span>'
+    +'</div>';
+}
+
 function renderProfile(){
   if(!me)return;
   const s=S(),m=M();
-  let h='<div class="panel'+(plusAccess()?" plus-profile-frame":"")+'"><div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">'
-    +myAvatarHTML("avatar-lg")
-    +'<div style="flex:1;min-width:0">'
-    +'<div style="font-size:1.5rem;font-weight:900;overflow-wrap:anywhere">'+myNameHTML()+titleBadgeHTML(myTitle())+myPassBadgeHTML()+myPlusBadgeHTML()+'</div>'
+  const banner=profileBannerHTML(s);
+  let h='<div class="panel'+(plusAccess()?" plus-profile-frame":"")+'">'+banner+'<div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">'
+    +(banner?'':myAvatarHTML("avatar-lg"))
+    +'<div class="profile-info" style="flex:1;min-width:0">'
+    +'<div class="profile-name-row" style="font-size:1.5rem;font-weight:900;overflow-wrap:anywhere">'+myNameHTML()+titleBadgeHTML(myTitle())+myPassBadgeHTML()+myPlusBadgeHTML()+'</div>'
     +'<div class="muted">@'+esc(me.username)+' · 🏅 '+esc(m.grade||"Dresseur")
     +(s.guild?' · <button class="namebtn" data-act="guild-open" data-name="'+esc(s.guild)+'">'
         +esc(guildMotifOf(myGuildInfo()||{}).icon||"🛡️")+" "+esc(s.guild)+'</button>'
         +(myGuildInfo()&&myGuildInfo().myRole&&myGuildInfo().myRole!=="member"?" "+guildRoleChip(myGuildInfo().myRole):""):"")+'</div>'
-    +'<div style="margin-top:5px"><span class="status on"><i></i>Connecté</span>'
-    +(M().pass&&M().pass.premium?' <span class="chip gold">🔥 Pass premium actif</span>':'')
-    +(plusAccess()?' <span class="chip gold">👑 Glyphonyx+ actif (test)</span>':'')+'</div>'
     +(()=>{const xt=Math.max(0,Number(s.xp ?? me.score)||0);let lv=1;while(50*(lv+1)*lv<=xt)lv++;const cur=xt-50*lv*(lv-1),need=100*lv,pct=Math.max(0,Math.min(100,Math.round(100*cur/need)));
-      return '<div class="profile-xp"><div class="profile-xp-head"><b>⭐ Niveau '+lv+'</b><span>'+fmt(cur)+' / '+fmt(need)+' XP · total '+fmt(xt)+'</span></div><div class="profile-xp-bar"><i style="width:'+pct+'%"></i></div></div>';})()
+      return '<div class="profile-xp2"><div class="px2-bar"><i style="width:'+pct+'%"></i><b>'+fmt(cur)+' / '+fmt(need)+' XP</b></div><div class="px2-grade">🏅 '+esc(m.grade||"Dresseur")+' · ⭐ Niveau '+lv+'</div></div>';})()
+    +'<div style="margin-top:7px"><span class="status on"><i></i>Connecté</span></div>'
     +'</div></div>'
     +'<h3>Choisis ton avatar</h3>'
     +'<p class="small muted" style="margin:0">Il s’affiche dans le menu, les classements, tes amis et le chat de guilde.</p>'

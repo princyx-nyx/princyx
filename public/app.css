@@ -3115,4 +3115,68 @@ body:has(.overlay) .xmas-snow i,body:has(.overlay) .xmas-garland{
 .authok{background:rgba(61,220,132,.16);border:1px solid #3ddc84;color:#d8ffe9;border-radius:12px;padding:10px 12px;margin-top:12px;font-weight:800}
 @media(max-width:480px){.authcoderow{flex-direction:column;gap:0}.authcard .authcoderow .btn{width:100%;margin-top:0}}
 
-.authchoices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}.authchoices .btn{width:100%;min-height:52px;font-size:1rem}@media(max-width:380px){.authchoices{grid-template-columns:1fr}}
+/* ===== Préparation déploiement 22/12 (validé sur TEST, adapté Nyx) =====
+   Déco du haut épurée : aucun pseudo/XP/grade/badge, « Profil » blanc
+   légèrement en bas à gauche, avatar du joueur dans le cercle.
+   Taille équilibrée ~760px, jamais sur les boutons même petit écran
+   (correctif petits écrans TEST v43 inclus). */
+.topframe .hprofile[class*="deco-"] .hname,
+.topframe .hprofile[class*="deco-"] .hg,
+.topframe .hprofile[class*="deco-"] .hbadges,
+.topframe .hprofile[class*="deco-"] .hlevel{display:none!important}
+.topframe .hprofile[class*="deco-"]{position:relative!important;left:auto!important;
+  transform:none!important;flex:none!important;
+  width:min(760px,calc(100vw - 470px))!important;max-width:calc(100% - 470px)!important;margin-left:auto!important}
+.topframe .hprofile[class*="deco-"]::after{content:"Profil";position:absolute;
+  left:30%;bottom:10%;transform:translateX(-50%);color:#fff;font-weight:900;
+  font-size:clamp(20px,2vw,34px);line-height:1;
+  text-shadow:0 2px 6px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.9);
+  pointer-events:none;z-index:3}
+body.view-mobile .topframe .hprofile[class*="deco-"]{
+  width:min(460px,94vw)!important;max-width:94vw!important;margin:0 auto 8px!important}
+body.view-mobile .topframe .hprofile[class*="deco-"]::after{font-size:1.15rem;left:32%}
+@media(max-width:700px){
+  .topframe .hprofile[class*="deco-"]{width:min(460px,94vw)!important;max-width:94vw!important;margin:0 auto 8px!important}
+  .topframe .hprofile[class*="deco-"]::after{font-size:1.15rem;left:32%}
+}
+
+/* Bannière décoration intégrée au profil : image + avatar seuls.
+   Centres/diamètres mesurés par modèle (mêmes valeurs que la déco
+   du haut verrouillée par Nyx : ratio 4/1, --pdp-x/y/d). */
+.profile-banner{position:relative;width:min(760px,100%);aspect-ratio:4/1;
+  margin:2px auto 14px;background-size:100% 100%;background-repeat:no-repeat;
+  background-position:center;--pdp-x:13.6%;--pdp-y:49%;--pdp-d:16.2%}
+.profile-banner.deco-a{background-image:url("https://glyphonyx.vercel.app/profil-modele-a-fond-v9.webp?v=20261221-2");--pdp-x:17.9%;--pdp-y:49.8%;--pdp-d:16.8%}
+.profile-banner.deco-b{background-image:url("https://glyphonyx.vercel.app/profil-modele-b-fond-v6.webp?v=20261221-2");--pdp-x:13.6%;--pdp-y:49%;--pdp-d:16.2%}
+.profile-banner.deco-c{background-image:url("https://glyphonyx.vercel.app/profil-modele-c-cercle-v5.webp?v=20261221-2");--pdp-x:14.1%;--pdp-y:53.1%;--pdp-d:15.5%}
+.profile-banner.deco-d{background-image:url("https://glyphonyx.vercel.app/profil-modele-d-fond-v9.webp?v=20261221-2");--pdp-x:14.2%;--pdp-y:53%;--pdp-d:17.3%}
+.profile-banner .pb-avatar{position:absolute;left:var(--pdp-x);top:var(--pdp-y);
+  width:var(--pdp-d);aspect-ratio:1/1;transform:translate(-50%,-50%);
+  border-radius:50%;overflow:hidden;background:transparent}
+.profile-banner .pb-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+body.view-mobile .profile-banner{width:100%}
+
+/* Infos profil centrées sous la déco : pseudo+badges, @pseudo·grade,
+   barre XP + grade/niveau, puis Connecté (sans doublons PASS/+). */
+.profile-info{text-align:center}
+.profile-info .profile-name-row{display:flex;flex-wrap:wrap;align-items:center;
+  justify-content:center;gap:6px}
+.profile-xp2{width:min(420px,100%);margin:10px auto 0}
+.profile-xp2 .px2-bar{position:relative;height:18px;border-radius:999px;
+  background:rgba(5,7,26,.78);border:1px solid rgba(255,203,5,.75);overflow:hidden}
+.profile-xp2 .px2-bar i{display:block;height:100%;
+  background:linear-gradient(90deg,#ffcb05,#ff9f1a);border-radius:999px}
+.profile-xp2 .px2-bar b{position:absolute;inset:0;display:flex;align-items:center;
+  justify-content:center;font-size:.72rem;color:#fff;
+  text-shadow:0 1px 2px rgba(0,0,0,.95)}
+.profile-xp2 .px2-grade{margin-top:5px;text-align:center;font-weight:900;
+  color:#ffe9a8;text-shadow:0 1px 3px rgba(0,0,0,.95)}
+
+/* Boutons dorés de Nyx : icônes inchangées, superposition retirée.
+   Cause prouvée en rendu local : les ombres internes
+   (inset blanc en haut + inset sombre en bas) dessinaient un second
+   cadre jaune à l'intérieur de la bordure dorée. On garde la bordure
+   et l'ombre 3D du bas, un seul cadre net. */
+header#topbar .menubtn{box-shadow:0 4px 0 rgba(122,84,0,.85),0 8px 16px rgba(0,0,0,.45)}
+header#topbar .iconbtn,header#topbar .streakflame{
+  box-shadow:0 4px 0 rgba(122,84,0,.7),0 8px 16px rgba(0,0,0,.45)}
