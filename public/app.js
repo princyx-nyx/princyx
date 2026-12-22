@@ -327,34 +327,30 @@ const PLUS_CHAT_PRESETS=[
   ["#ffcb05","Doré"],["#a855f7","Violet"],["#38b6ff","Bleu"],["#ff5fa2","Rose"],
   ["#3ddc84","Vert"],["#ff5252","Rouge"],["#2ee6c8","Turquoise"],["#ff9d05","Orange"],
   ["#f5f5f5","Blanc"],["#7c4dff","Indigo"]];
-/* Fonds du cadre de profil : choix dans le profil, sauvegardé
-   serveur (state.frameBg), visible en haut, menu et profil public.
-   "theme" = suit le thème du jeu (défaut). */
-const FRAME_BGS=[
-  {id:"theme",label:"🎨 Selon le thème",img:""},
-  {id:"noel",label:"🎄 Noël",img:"/menu-noel.webp"},
-  {id:"noel-scene",label:"🎅 Noël scène",img:"/noel.webp"},
-  {id:"nouvelan",label:"🎉 Nouvel An",img:"/nouvelan.webp"},
-  {id:"saintvalentin",label:"💖 Saint-Valentin",img:"/saintvalentin.webp"},
-  {id:"paques",label:"🐣 Pâques",img:"/paques.webp"},
-  {id:"printemps",label:"🌸 Printemps",img:"/printemps.webp"},
-  {id:"ete",label:"🏖️ Été",img:"/ete.webp"},
-  {id:"rentree",label:"🎒 Rentrée",img:"/rentree.webp"},
-  {id:"halloween",label:"🎃 Halloween",img:"/halloween.webp"},
-  {id:"blackfriday",label:"🖤 Black Friday",img:"/blackfriday.webp"}];
-function frameBgDef(id){return FRAME_BGS.find(f=>f.id===id)||FRAME_BGS[0];}
-function myFrameBg(){return frameBgDef(me&&S().frameBg).id;}
+/* Fond du cadre de profil : plus de choix personnel (Nyx 22/12).
+   Il suit en direct le thème du jeu pour tous les joueurs (Noël
+   en ce moment), en haut, dans le menu et sur le profil public.
+   Les anciens choix sauvegardés (state.frameBg) sont ignorés. */
+const THEME_FRAME_BGS={noel:"/menu-noel.webp",nouvelan:"/nouvelan.webp",
+  saintvalentin:"/saintvalentin.webp",paques:"/paques.webp",
+  printemps:"/printemps.webp",ete:"/ete.webp",rentree:"/rentree.webp",
+  halloween:"/halloween.webp",blackfriday:"/blackfriday.webp",normal:""};
+function currentTheme(){
+  const t=document.documentElement.getAttribute("data-theme")||"noel";
+  return Object.prototype.hasOwnProperty.call(THEME_FRAME_BGS,t)?t:"noel";
+}
 function applyFrameBg(){
-  const def=frameBgDef(myFrameBg()),root=document.documentElement;
-  if(def.img){root.dataset.framebg=def.id;
-    root.style.setProperty("--frame-bg-img",'url("'+def.img+'?v=20261221-2")');}
-  else{delete root.dataset.framebg;root.style.removeProperty("--frame-bg-img");}
+  /* Nettoie l'ancien fond personnel : le CSS du thème actif
+     (data-theme) donne directement le fond du cadre. */
+  const root=document.documentElement;
+  delete root.dataset.framebg;root.style.removeProperty("--frame-bg-img");
 }
 function profileDeco(){try{const v=localStorage.getItem('glyphonyxDecoMain');return ['a','b','c','d','none'].includes(v)?v:'c';}catch(e){return 'c';}}
 function applyProfileDeco(){const h=document.querySelector('.hprofile');if(!h)return;h.classList.remove('deco-a','deco-b','deco-c','deco-d');const d=profileDeco();if(d!=='none')h.classList.add('deco-'+d);const img=h.querySelector('.avatar-ring img');if(img&&me&&S().avatar)img.src='https://glyphonyx.vercel.app/avatar-'+S().avatar+'-hd-v1.webp';}
-function frameBgStyle(id){
-  const def=frameBgDef(id);
-  return def.img?('background-image:linear-gradient(90deg,rgba(8,12,38,.84),rgba(8,12,38,.45) 70%,rgba(8,12,38,.55)),url("'+def.img+'?v=20261221-2")'):"";
+function frameBgStyle(){
+  const img=THEME_FRAME_BGS[currentTheme()];
+  return img?('background-image:linear-gradient(90deg,rgba(8,12,38,.84),rgba(8,12,38,.45) 70%,rgba(8,12,38,.55)),url("'+img+'?v=20261221-2")')
+    :'background-image:linear-gradient(120deg,rgba(35,42,105,.96),rgba(13,18,51,.98))';
 }
 function validPlusColor(v){return /^#[0-9a-f]{6}$/i.test(String(v||""))?String(v).toLowerCase():null;}
 function plusFrameDef(id){return PLUS_FRAMES.find(f=>f.id===id)||PLUS_FRAMES[0];}
@@ -1106,7 +1102,7 @@ function renderHeader(){
   if(!me)return;
   const headerSig=[me.username,displayName(),S().avatar,S().coins,M().counts.packs,me.score,S().xp,S().streak,S().pity,
     M().grade,M().typeOfDay,M().weekend,JSON.stringify(myTitle()),
-    plusAccess(),JSON.stringify(myPlusStyle()),myFrameBg(),!!(M().pass&&M().pass.premium),
+    plusAccess(),JSON.stringify(myPlusStyle()),currentTheme(),!!(M().pass&&M().pass.premium),
     JSON.stringify((M().events||[]).map(e=>e.label))].join("|");
   applyProfileDeco();
   if(headerSig===headerRenderSig&&$("hWho")){renderMailboxBtn();renderGlobalChatBtn();return;}
@@ -1335,9 +1331,9 @@ const ANNOUNCEMENTS=[
      "Duel gagné : +30 XP, duel perdu : +10 XP. Chaque booster ouvert rapporte aussi de l’XP, avec un bonus pour les cartes rares.",
      "Ton niveau et ta barre XP sont visibles en haut du jeu et dans ton profil."]},
   {id:"cadre-profil-decore",date:"22/12",icon:"🖼️",title:"Cadre de profil décoré",
-   summary:"4 modèles de décoration et un fond au choix pour ton cadre.",
+   summary:"4 modèles de décoration, et un fond qui suit le thème du jeu.",
    details:["Dans ton profil, choisis la décoration de ta barre profil : Modèle A Évolitions, B Dracaufeu, C Pokémon Noël ou D Bleu nuit et or.",
-     "Tu peux aussi choisir le fond de ton cadre de profil parmi les décors des événements.",
+     "Le fond de ton cadre suit automatiquement le thème du jeu en direct : Noël en ce moment.",
      "Ta photo de profil reste ronde, avec ton pseudo, ton grade et ta barre XP bien en place, sur mobile comme sur ordinateur.",
      "Une coche ✓ et la mention « actif » montrent la décoration choisie."]},
   {id:"boutique-pratique",date:"22/12",icon:"🛍️",title:"Boutique plus pratique",
@@ -4814,7 +4810,7 @@ function renderPublicProfile(pl){
   if(best&&best.id)cardCache[best.id]=best;
   const wish=Array.isArray(pl.wishlist)?pl.wishlist:[];
   const team=Array.isArray(pl.team)?pl.team:[];
-  let h='<div class="pub-banner '+(isPlusPlayer(pl)?"plus-profile-frame":"")+'" style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding:14px;'+frameBgStyle(pl.frameBg)+'">'
+  let h='<div class="pub-banner '+(isPlusPlayer(pl)?"plus-profile-frame":"")+'" style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding:14px;'+frameBgStyle()+'">'
     +avatarHTML(pl,"avatar-lg")
     +'<div style="flex:1;min-width:0">'
     +'<div style="font-size:1.5rem;font-weight:900;overflow-wrap:anywhere">'+adminNameHTML(pl)+titleBadgeHTML(pl)+passBadgeHTML(pl)+plusBadgeHTML(pl)+'</div>'
@@ -4935,12 +4931,11 @@ let profileSaveRunning=false;
 const profileSavePending=new Map(); /* path -> dernier changement seulement */
 function profileSnapshot(){
   const st=myPlusStyle();
-  return {avatar:S().avatar||"",chatColor:st?st.chatColor:null,frame:st?st.frame:null,frameBg:myFrameBg()};
+  return {avatar:S().avatar||"",chatColor:st?st.chatColor:null,frame:st?st.frame:null};
 }
 function applyProfileSnapshot(snap){
   if(!snap||!me)return;
   S().avatar=snap.avatar;
-  if(snap.frameBg){S().frameBg=frameBgDef(snap.frameBg).id;applyFrameBg();}
   if(snap.chatColor&&snap.frame){
     if(S().glyphonyxPlus&&typeof S().glyphonyxPlus==="object"){
       S().glyphonyxPlus.chatColor=snap.chatColor;S().glyphonyxPlus.frame=snap.frame;
@@ -4969,8 +4964,6 @@ function patchProfileChangeDOM(){
     .forEach(b=>b.classList.toggle("on",!!st&&b.dataset.color===st.chatColor));
   document.querySelectorAll(".plusframepick")
     .forEach(b=>b.classList.toggle("on",!!st&&b.dataset.frame===st.frame));
-  document.querySelectorAll(".framebgpick")
-    .forEach(b=>b.classList.toggle("on",b.dataset.framebg===myFrameBg()));
   const colorInp=$("plusChatColor");
   if(colorInp&&st&&colorInp.value!==st.chatColor)colorInp.value=st.chatColor;
   const hw=$("hWho");
@@ -4996,7 +4989,6 @@ async function runProfileSaves(){
         if(!me||me.username!==username){profileSaveRunning=false;return;}
         const saved=Object.assign({},confirmedProfile||item.wanted);
         if(d&&typeof d.avatar==="string")saved.avatar=d.avatar;
-        if(d&&typeof d.frameBg==="string")saved.frameBg=frameBgDef(d.frameBg).id;
         if(d&&d.plusStyle){saved.chatColor=validPlusColor(d.plusStyle.chatColor)||saved.chatColor;
           saved.frame=plusFrameDef(d.plusStyle.frame).id;}
         confirmedProfile=saved;
@@ -5029,11 +5021,6 @@ function pickAvatar(id){
   if(!me||S().avatar===id)return;
   S().avatar=id;
   queueProfileSave("/api/avatar",{avatar:id});
-}
-function pickFrameBg(id){
-  if(!me||myFrameBg()===frameBgDef(id).id)return;
-  S().frameBg=frameBgDef(id).id;applyFrameBg();
-  queueProfileSave("/api/frame-bg",{frameBg:S().frameBg});
 }
 function pickPlusStyle(patch){
   if(!me||!plusAccess())return;
@@ -5072,13 +5059,6 @@ function renderProfile(){
         +'data-avatar="'+esc(a.id)+'" aria-label="Avatar '+esc(a.name||a.id)+'">'
         +avatarHTML(a.id,"avatar-md",a.name)
         +'<span class="an">'+(s.avatar===a.id?'✓ ':'')+esc(a.name||a.id)+'</span></button>').join("")
-    +'</div>'
-    +'<h3>🖼️ Fond du cadre de profil</h3>'
-    +'<p class="small muted" style="margin:0">Le fond de ta bannière en haut du jeu, dans le menu et sur ton profil public, vu par les autres joueurs.</p>'
-    +'<div class="framebggrid">'
-    +FRAME_BGS.map(f=>'<button class="framebgpick'+(myFrameBg()===f.id?" on":"")+'" data-act="framebg-pick" data-framebg="'+esc(f.id)+'" '
-        +(f.img?'style="background-image:url(\''+f.img+'\')"':"")
-        +' aria-label="Fond '+esc(f.label)+'"><span>'+(myFrameBg()===f.id?"✓ ":"")+esc(f.label)+'</span></button>').join("")
     +'</div>'
     +'<h3>Décoration de la barre profil</h3><div class="framepick">'+[['a','Modèle A Évolitions'],['b','Modèle B Dracaufeu'],['c','Modèle C Pokémon Noël'],['d','Modèle D Bleu nuit et or'],['none','Aucune']].map(f=>'<button class="'+(profileDeco()===f[0]?'on':'')+'" data-act="deco-pick" data-deco="'+f[0]+'">'+(profileDeco()===f[0]?'✓ ':'')+f[1]+(profileDeco()===f[0]?' · actif':'')+'</button>').join('')+'</div>'
     +titlesHTML()
@@ -5595,7 +5575,6 @@ document.addEventListener("click",async e=>{
     case "menu-close":closeMenu();break;
     case "go-arena-tab":arena.tab=el.dataset.tab||"pvp";goPage("arena");renderArena();observeLazy($("page-arena"));break;
     case "avatar-pick":pickAvatar(el.dataset.avatar);break;
-    case "framebg-pick":pickFrameBg(el.dataset.framebg);break;
     case "deco-pick":try{localStorage.setItem('glyphonyxDecoMain',el.dataset.deco);}catch(e){}applyProfileDeco();renderProfile();break;
     case "title-pick":pickTitle(el.dataset.title);break;
     case "pass-buy":{
