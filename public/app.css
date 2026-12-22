@@ -3115,6 +3115,8 @@ body:has(.overlay) .xmas-snow i,body:has(.overlay) .xmas-garland{
 .authok{background:rgba(61,220,132,.16);border:1px solid #3ddc84;color:#d8ffe9;border-radius:12px;padding:10px 12px;margin-top:12px;font-weight:800}
 @media(max-width:480px){.authcoderow{flex-direction:column;gap:0}.authcard .authcoderow .btn{width:100%;margin-top:0}}
 
+.authchoices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}.authchoices .btn{width:100%;min-height:52px;font-size:1rem}@media(max-width:380px){.authchoices{grid-template-columns:1fr}}
+
 /* ===== Préparation déploiement 22/12 (validé sur TEST, adapté Nyx) =====
    Déco du haut épurée : aucun pseudo/XP/grade/badge, « Profil » blanc
    légèrement en bas à gauche, avatar du joueur dans le cercle.
