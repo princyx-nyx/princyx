@@ -2978,3 +2978,7 @@ body.view-mobile #page-home .home-welcome{grid-template-columns:1fr;padding:18px
 body.view-mobile #page-home .home-rewards{grid-template-columns:1fr}
 body.view-mobile #page-home .home-quick{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:430px){#page-home .home-quick button{grid-template-columns:34px minmax(0,1fr);padding:10px}#page-home .home-quick .icn{width:34px;height:34px;padding:7px}#page-home .home-quick span{display:none}}
+
+/* Correctif en-tete menu : pseudo entier, badge degage du bouton fermer */
+.menu-head .menu-line1{flex-wrap:wrap;padding-right:38px;row-gap:4px}
+.menu-head .mn{flex:1 1 auto}
