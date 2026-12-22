@@ -1788,6 +1788,41 @@ function normalizeGuildPayload(raw, name, members) {
     createdAt: pl.createdAt || new Date().toISOString()
   };
 }
+/* Comparaison insensible à l'ordre des clés : le payload relu depuis
+   Supabase (jsonb) ne garde pas l'ordre d'écriture, donc un simple
+   JSON.stringify déclarait chaque registre « modifié » à chaque sync
+   et le réécrivait en permanence. Ces réécritures constantes, depuis
+   des copies lues avant une résolution de guerre, pouvaient écraser
+   points/historique/lastWarSlot fraîchement résolus par une autre
+   instance : la guerre disparaissait et le créneau était consommé. */
+function stableStringify(v) {
+  if (Array.isArray(v)) return '[' + v.map(stableStringify).join(',') + ']';
+  if (v && typeof v === 'object')
+    return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stableStringify(v[k])).join(',') + '}';
+  return JSON.stringify(v);
+}
+/* Registres de guildes + verrou du créneau de guerre en cours, lus de
+   façon ciblée : getOffers() est plafonné par Supabase (1 000 lignes,
+   les plus récentes d'abord), donc un registre ancien finit par sortir
+   de la liste quand le chat/trades remplissent offers. syncGuilds le
+   croyait alors absent et recréait un payload neuf (points et
+   historique à zéro, lastWarSlot = créneau en cours) par-dessus
+   l'ancien : guerres perdues. La lecture ciblée par kind ne dépend
+   pas du volume des autres offers. En cas d'échec, on retombe sur la
+   liste générale plutôt que de casser le jeu. */
+async function getGuildWarOffers(slotKey) {
+  if (!SB) return local.offers.filter(o => o.kind === 'guild' || (o.kind === 'guildwar' && o.to_user === slotKey));
+  try {
+    const [guilds, claims] = await Promise.all([
+      sb('offers', 'GET', null, '?select=*&kind=eq.guild&order=created_at.desc'),
+      sb('offers', 'GET', null, `?select=*&kind=eq.guildwar&to_user=eq.${encodeURIComponent(slotKey)}`)
+    ]);
+    return [...guilds, ...claims];
+  } catch (e) {
+    console.error('Lecture ciblée guildes/guerre impossible, repli liste générale :', e && e.message);
+    return [];
+  }
+}
 let guildSyncChain = Promise.resolve();
 /* Synchronise les registres : crée ceux des guildes existantes, nettoie
    chef/bras droits/équipe, dissout les guildes sans membre et attribue
@@ -1797,7 +1832,28 @@ let guildSyncChain = Promise.resolve();
    players doit contenir TOUS les joueurs. */
 function syncGuilds(players) {
   const run = async () => {
+    const warSlot = guildWarSlot();
     const offers = await getOffers();
+    /* Fusion lecture ciblée (registres + verrou du créneau) : elle fait
+       foi pour ces lignes, même si elles sont sorties des 1 000 offers
+       les plus récentes relues par getOffers(). */
+    for (const row of await getGuildWarOffers(warSlot.key)) {
+      const i = offers.findIndex(o => o.id === row.id);
+      if (i >= 0) offers[i] = row; else offers.unshift(row);
+    }
+    /* Verrou de guerre déjà pris par une autre instance et encore
+       « en cours » : les guildes dues à ce créneau sont protégées,
+       ce sync ne doit ni les réécrire depuis sa copie d'avant
+       résolution, ni consommer leur créneau à la place du résolveur. */
+    const existingClaim = offers.find(o => o.kind === 'guildwar' && o.to_user === warSlot.key) || null;
+    const claimClaimedAt = existingClaim
+      ? ((existingClaim.payload && +existingClaim.payload.claimedAt) || Date.parse(existingClaim.created_at) || 0) : 0;
+    const claimInFlight = !!existingClaim && existingClaim.status === 'resolving' &&
+      Date.now() - claimClaimedAt < 120000;
+    const warProtected = new Set();
+    if (claimInFlight) for (const o of offers)
+      if (o.kind === 'guild' && o.to_user && ((o.payload || {}).lastWarSlot || '') < warSlot.key)
+        warProtected.add(o.to_user);
     const byGuild = new Map();
     for (const x of players) if (x.state.guild) {
       if (!byGuild.has(x.state.guild)) byGuild.set(x.state.guild, []);
@@ -1840,12 +1896,14 @@ function syncGuilds(players) {
          membres, motif, mode, bras droits et équipe GDG intacts. */
       if (!(payload.statsResetVersion >= GUILD_STATS_RESET_VERSION)) resetGuildWarStats(payload);
       const changed = !existing || existing.status !== 'active' ||
-        JSON.stringify(existing.payload || {}) !== JSON.stringify(payload) ||
+        stableStringify(existing.payload || {}) !== stableStringify(payload) ||
         existing.from_user !== payload.leader;
       const record = existing && existing.id ? existing : { id: guildRecordId(name), created_at: new Date().toISOString() };
       record.from_user = payload.leader; record.to_user = name; record.kind = 'guild';
       record.payload = payload; record.status = 'active';
-      records.set(name, changed ? await upsert(record) : record);
+      /* Guilde due protégée (guerre en cours de résolution ailleurs) :
+         affichage avec la copie locale, aucune réécriture. */
+      records.set(name, changed && !warProtected.has(name) ? await upsert(record) : record);
     }
     /* Honneur de fin de semaine : la guilde première en points de guerre
        de la semaine écoulée gagne 1 honneur, puis les compteurs hebdo
@@ -1865,7 +1923,10 @@ function syncGuilds(players) {
           candidates[0].payload.honorWeeks.push(week);
         }
       }
-      for (const r of old) { r.payload.weeklyWarPoints = 0; r.payload.weekKey = currentWeek; await upsert(r); }
+      for (const r of old) {
+        r.payload.weeklyWarPoints = 0; r.payload.weekKey = currentWeek;
+        if (!warProtected.has(r.to_user)) await upsert(r);
+      }
     }
     /* Guerres automatiques toutes les 6 h (00/06/12/18 Paris) :
        résolution paresseuse du créneau le plus récent, au premier
@@ -1875,18 +1936,34 @@ function syncGuilds(players) {
        -3 (semaine et total, négatif possible), égalité +1 chacun.
        Sans équipe GDG complète (3 cartes) :
        pas de guerre. Anti-double : lastWarSlot par guilde + verrou
-       insertOfferOnce sur le créneau + sérialisation du processus. */
-    const warSlot = guildWarSlot();
+       insertOfferOnce sur le créneau + sérialisation du processus.
+       Le verrou naît « resolving » et ne passe « resolved » qu'après
+       écriture des résultats. Une instance qui trouve le verrou pris
+       ne consomme JAMAIS le créneau à la place du résolveur (ancien
+       bug : elle marquait lastWarSlot sans appliquer la guerre, et
+       pouvait écraser les résultats par sa copie d'avant résolution).
+       Si le verrou est périmé (résolveur mort, ou ancien verrou
+       « resolved » avec des guildes encore dues parce que leurs
+       résultats ont été écrasés), ce sync reprend la résolution :
+       les payloads écrits sont absolus (ancien total + points), donc
+       une reprise ne double pas les points. */
     const due = active.filter(r => (r.payload.lastWarSlot || '') < warSlot.key);
-    if (due.length) {
-      const claim = {
+    if (due.length && !claimInFlight) {
+      const claim = existingClaim || {
         id: deterministicUuid('guildwar:' + warSlot.key), from_user: 'system',
-        to_user: warSlot.key, kind: 'guildwar', status: 'resolved',
-        payload: { slot: warSlot.key, at: warSlot.at },
+        to_user: warSlot.key, kind: 'guildwar', status: 'resolving',
+        payload: { slot: warSlot.key, at: warSlot.at, claimedAt: Date.now() },
         created_at: new Date().toISOString()
       };
-      const alreadyClaimed = offers.some(o => o.kind === 'guildwar' && o.to_user === warSlot.key);
-      const claimed = !alreadyClaimed && await insertOfferOnce(claim);
+      let claimed = !!existingClaim;
+      try {
+        if (!existingClaim) claimed = await insertOfferOnce(claim);
+      } catch (e) {
+        /* Verrou non pris (erreur transitoire) : créneau non consommé,
+           le prochain sync réessaiera au lieu de perdre la guerre. */
+        console.error('Verrou de guerre de guildes impossible :', e && e.message);
+        claimed = false;
+      }
       if (claimed && !offers.some(o => o.id === claim.id)) offers.unshift(claim);
       if (claimed) {
         const teamCards = r => normalizeGuildTeam(r.payload.guildTeam)
@@ -1934,10 +2011,18 @@ function syncGuilds(players) {
             }, ...normalizeWarHistory(r.payload.warHistory)].slice(0, 20);
           }
         }
+        /* Créneau consommé uniquement par le résolveur, après calcul
+           des résultats : jamais par une instance qui a seulement vu
+           le verrou pris. */
+        for (const r of due) { r.payload.lastWarSlot = warSlot.key; await upsert(r); }
+        claim.status = 'resolved';
+        claim.payload = { ...(claim.payload || {}), slot: warSlot.key, at: warSlot.at, resolvedAt: Date.now() };
+        try { await putOffer(claim); } catch (e) {
+          /* Résultats déjà écrits ; un verrou resté « resolving »
+             périmera et la reprise ne trouvera plus de guilde due. */
+          console.error('Clôture du verrou de guerre impossible :', e && e.message);
+        }
       }
-      /* Dans tous les cas, le créneau est consommé pour ces guildes :
-         jamais de double résolution du même créneau. */
-      for (const r of due) { r.payload.lastWarSlot = warSlot.key; await upsert(r); }
     }
     return { offers, records: new Map(active.map(r => [r.to_user, r])) };
   };
