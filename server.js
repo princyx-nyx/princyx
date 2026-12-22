@@ -1,9 +1,12 @@
 'use strict';
 /* Glyphonyx — jeu TCG en ligne (fangame non officiel et gratuit).
-   Comptes pseudo+mot de passe, état joueur dans Supabase (players/offers),
-   économie et tirages côté serveur. Aucun secret dans ce fichier :
-   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (ou SUPABASE_SECRET_KEY) et
-   ADMIN_CODE viennent uniquement des variables d'environnement. */
+   Comptes pseudo+mot de passe, inscription par e-mail vérifié ou Discord,
+   état joueur dans Supabase (players/offers), économie et tirages côté
+   serveur. Aucun secret dans ce fichier : SUPABASE_URL,
+   SUPABASE_SERVICE_ROLE_KEY (ou SUPABASE_SECRET_KEY), ADMIN_CODE,
+   DISCORD_CLIENT_ID/SECRET et la clé d'envoi e-mail (BREVO_API_KEY ou
+   RESEND_API_KEY) viennent uniquement des variables d'environnement.
+   Voir AUTH-SETUP.md pour la configuration et l'activation obligatoire. */
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const PORT = process.env.PORT || 3000, ROOT = __dirname;
 const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/catalog.json'), 'utf8'));
@@ -365,6 +368,220 @@ const readToken = t => {
     return sig.length === expect.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expect)) ? name : null;
   } catch { return null; }
 };
+
+/* ---------- Inscription e-mail vérifié / Discord ----------
+   Aucune nouvelle table : l'identité liée vit dans state.auth du joueur
+   (jamais exposée aux autres joueurs) et les codes e-mail temporaires
+   dans offers (kind='emailcode', code haché, expiration courte).
+   Comptes existants : connexion pseudo+mot de passe inchangée, liaison
+   e-mail/Discord proposée dans les Paramètres, sans blocage.
+   Activation obligatoire des NOUVELLES inscriptions : mettre
+   AUTH_REQUIRE_VERIFIED=1 une fois au moins un fournisseur configuré.
+   Sans ce réglage, l'ancien formulaire continue de fonctionner, ce qui
+   évite de bloquer le jeu si le code est déployé avant la configuration. */
+const AUTH_SECRET = process.env.AUTH_SECRET || SECRET;
+const APP_URL = String(process.env.APP_URL || '').replace(/\/+$/, '');
+const DISCORD_CLIENT_ID = process.env.DISCORD_CLIENT_ID || '';
+const DISCORD_CLIENT_SECRET = process.env.DISCORD_CLIENT_SECRET || '';
+const AUTH_EMAIL_FROM = String(process.env.AUTH_EMAIL_FROM || '').trim();
+const AUTH_EMAIL_FROM_NAME = String(process.env.AUTH_EMAIL_FROM_NAME || 'Glyphonyx').trim() || 'Glyphonyx';
+const BREVO_API_KEY = process.env.BREVO_API_KEY || '';
+const RESEND_API_KEY = process.env.RESEND_API_KEY || '';
+/* Mode code visible réservé au développement local sans Supabase :
+   impossible à activer sur la production (SB présent). */
+const emailDevMode = () => process.env.AUTH_EMAIL_DEV_MODE === '1' && !SB;
+const emailAuthConfigured = () => emailDevMode() || !!(AUTH_EMAIL_FROM && (BREVO_API_KEY || RESEND_API_KEY));
+const discordAuthConfigured = () => !!(DISCORD_CLIENT_ID && DISCORD_CLIENT_SECRET);
+const authRequired = () => process.env.AUTH_REQUIRE_VERIFIED === '1';
+const authConfigView = () => ({
+  email: emailAuthConfigured(),
+  discord: discordAuthConfigured(),
+  required: authRequired()
+});
+const normalizeEmail = v => String(v || '').trim().toLowerCase();
+const isValidEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizeEmail(v)) && normalizeEmail(v).length <= 254;
+const emailKey = email => crypto.createHash('sha256').update(normalizeEmail(email)).digest('hex');
+const authOf = player => (player && player.state && player.state.auth && typeof player.state.auth === 'object')
+  ? player.state.auth : {};
+function normalizeAuthState(state) {
+  const raw = (state && state.auth && typeof state.auth === 'object' && !Array.isArray(state.auth)) ? state.auth : {};
+  const email = isValidEmail(raw.email) ? normalizeEmail(raw.email) : null;
+  state.auth = {
+    email,
+    emailVerifiedAt: email && Number.isFinite(+raw.emailVerifiedAt) && +raw.emailVerifiedAt > 0 ? +raw.emailVerifiedAt : null,
+    discordId: /^\d{5,30}$/.test(String(raw.discordId || '')) ? String(raw.discordId) : null,
+    discordUsername: raw.discordUsername ? String(raw.discordUsername).slice(0, 64) : null,
+    discordLinkedAt: Number.isFinite(+raw.discordLinkedAt) && +raw.discordLinkedAt > 0 ? +raw.discordLinkedAt : null,
+    provider: ['email', 'discord', 'legacy'].includes(raw.provider) ? raw.provider : (email ? 'email' : 'legacy'),
+    /* Les anciens comptes et les comptes e-mail ont un mot de passe ;
+       un compte créé par Discord n'en a pas tant qu'il n'en définit pas. */
+    hasPassword: raw.hasPassword !== false
+  };
+  return state.auth;
+}
+const usernameTakenCI = (players, username, except) => (players || []).some(x =>
+  x.username !== except && x.username.toLowerCase() === String(username || '').trim().toLowerCase());
+const playerByEmail = (players, email) => (players || []).find(x => authOf(x).email === normalizeEmail(email)) || null;
+const playerByDiscordId = (players, discordId) => (players || []).find(x => authOf(x).discordId === String(discordId)) || null;
+function authError(message, status = 400) {
+  const e = new Error(message); e.status = status; return e;
+}
+async function sendAuthEmailCode(email, code) {
+  if (emailDevMode()) return;
+  const subject = 'Ton code Glyphonyx : ' + code;
+  const text = 'Bienvenue sur Glyphonyx !\n\nTon code de vérification est : ' + code +
+    '\nIl expire dans 10 minutes. Si tu n\'as pas demandé ce code, ignore ce message.';
+  const html = '<p>Bienvenue sur <b>Glyphonyx</b> !</p><p>Ton code de vérification est :</p>' +
+    '<p style="font-size:28px;font-weight:800;letter-spacing:4px">' + code + '</p>' +
+    '<p>Il expire dans 10 minutes. Si tu n\'as pas demandé ce code, ignore ce message.</p>';
+  let r;
+  if (BREVO_API_KEY) {
+    const base = !SB && process.env.AUTH_EMAIL_API_BASE ? process.env.AUTH_EMAIL_API_BASE.replace(/\/+$/, '') : 'https://api.brevo.com';
+    r = await fetch(base + '/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': BREVO_API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        sender: { name: AUTH_EMAIL_FROM_NAME, email: AUTH_EMAIL_FROM },
+        to: [{ email }],
+        subject, textContent: text, htmlContent: html
+      }),
+      signal: AbortSignal.timeout(10000)
+    });
+  } else {
+    const base = !SB && process.env.AUTH_EMAIL_API_BASE ? process.env.AUTH_EMAIL_API_BASE.replace(/\/+$/, '') : 'https://api.resend.com';
+    r = await fetch(base + '/emails', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + RESEND_API_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: AUTH_EMAIL_FROM_NAME + ' <' + AUTH_EMAIL_FROM + '>',
+        to: [email], subject, text, html
+      }),
+      signal: AbortSignal.timeout(10000)
+    });
+  }
+  if (!r.ok) throw authError('Impossible d\'envoyer le code e-mail pour le moment, réessaie dans quelques minutes.', 502);
+}
+const emailCodeRecordId = (purpose, email) => deterministicUuid('emailcode:' + purpose + ':' + emailKey(email));
+async function requestEmailCode(email, purpose) {
+  email = normalizeEmail(email);
+  if (!isValidEmail(email)) throw authError('Entre une adresse e-mail valide.');
+  if (!emailAuthConfigured()) throw authError('L\'inscription par e-mail n\'est pas encore configurée.', 503);
+  const players = await getPlayers();
+  const existing = playerByEmail(players, email);
+  if (existing && purpose === 'register')
+    throw authError('Cette adresse e-mail est déjà liée à un compte. Connecte-toi ou utilise Discord.', 409);
+  const now = Date.now();
+  const offers = await getOffers();
+  const previous = offers.find(o => o.id === emailCodeRecordId(purpose, email));
+  if (previous && previous.payload && now - (+previous.payload.sentAt || 0) < 60000)
+    throw authError('Un code vient d\'être envoyé : attends une minute avant d\'en redemander un.', 429);
+  const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  const record = {
+    id: emailCodeRecordId(purpose, email),
+    from_user: 'glyphonyx-auth', to_user: emailKey(email), kind: 'emailcode', status: 'pending',
+    payload: {
+      purpose,
+      codeHash: crypto.createHmac('sha256', AUTH_SECRET).update(purpose + ':' + email + ':' + code).digest('hex'),
+      sentAt: now, expiresAt: now + 10 * 60 * 1000, attempts: 0
+    },
+    created_at: new Date(now).toISOString()
+  };
+  await putOffer(record);
+  try { await sendAuthEmailCode(email, code); }
+  catch (e) { await deleteOffer(record.id).catch(() => {}); throw e; }
+  return { ok: true, expiresIn: 600, ...(emailDevMode() ? { devCode: code } : {}) };
+}
+async function verifyEmailCode(email, code, purpose) {
+  email = normalizeEmail(email);
+  code = String(code || '').trim();
+  if (!isValidEmail(email) || !/^\d{6}$/.test(code))
+    throw authError('Entre l\'adresse e-mail et le code à 6 chiffres reçu.');
+  const id = emailCodeRecordId(purpose, email);
+  const offers = await getOffers();
+  const record = offers.find(o => o.id === id && o.kind === 'emailcode');
+  if (!record || !record.payload || Date.now() > (+record.payload.expiresAt || 0)) {
+    if (record) await deleteOffer(id).catch(() => {});
+    throw authError('Code expiré ou introuvable : demande un nouveau code.');
+  }
+  if ((+record.payload.attempts || 0) >= 5) {
+    await deleteOffer(id).catch(() => {});
+    throw authError('Trop d\'essais avec ce code : demande un nouveau code.', 429);
+  }
+  const expected = crypto.createHmac('sha256', AUTH_SECRET)
+    .update(purpose + ':' + email + ':' + code).digest('hex');
+  const given = String(record.payload.codeHash || '');
+  const ok = given.length === expected.length &&
+    crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected));
+  if (!ok) {
+    record.payload.attempts = (+record.payload.attempts || 0) + 1;
+    await putOffer(record);
+    throw authError('Code e-mail incorrect.');
+  }
+  await deleteOffer(id);
+  return true;
+}
+function appBase(req) {
+  if (APP_URL) return APP_URL;
+  const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost:' + PORT).split(',')[0].trim();
+  return proto + '://' + host;
+}
+const discordRedirectUri = req => appBase(req) + '/api/auth/discord/callback';
+function signDiscordState(payload) {
+  const data = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig = crypto.createHmac('sha256', AUTH_SECRET).update(data).digest('base64url');
+  return data + '.' + sig;
+}
+function readDiscordState(state) {
+  try {
+    const [data, sig] = String(state || '').split('.');
+    if (!data || !sig) return null;
+    const expect = crypto.createHmac('sha256', AUTH_SECRET).update(data).digest('base64url');
+    if (sig.length !== expect.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expect))) return null;
+    const payload = JSON.parse(Buffer.from(data, 'base64url').toString());
+    if (!payload || Date.now() > (+payload.exp || 0)) return null;
+    return payload;
+  } catch { return null; }
+}
+function discordAuthorizeUrl(req, payload) {
+  const params = new URLSearchParams({
+    client_id: DISCORD_CLIENT_ID,
+    redirect_uri: discordRedirectUri(req),
+    response_type: 'code',
+    scope: 'identify email',
+    state: signDiscordState(payload)
+  });
+  const base = !SB && process.env.DISCORD_OAUTH_BASE
+    ? process.env.DISCORD_OAUTH_BASE.replace(/\/+$/, '') : 'https://discord.com';
+  return base + '/oauth2/authorize?' + params.toString();
+}
+async function discordApi(pathname, options = {}) {
+  const base = !SB && process.env.DISCORD_API_BASE
+    ? process.env.DISCORD_API_BASE.replace(/\/+$/, '') : 'https://discord.com/api';
+  const r = await fetch(base + pathname, { ...options, signal: AbortSignal.timeout(10000) });
+  const t = await r.text();
+  let data = null;
+  try { data = t ? JSON.parse(t) : null; } catch {}
+  if (!r.ok) throw authError('Discord a refusé la connexion, réessaie.', 502);
+  return data;
+}
+function uniqueDiscordUsername(players, discordUser, desired) {
+  let base = String(desired || discordUser.global_name || discordUser.username || 'Joueur')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Za-z0-9_.-]+/g, '_').replace(/^[._-]+|[._-]+$/g, '').slice(0, 20);
+  if (base.length < 3) base = 'Joueur' + String(discordUser.id || '').slice(-4);
+  let candidate = base, n = 2;
+  while (usernameTakenCI(players, candidate)) {
+    const suffix = '-' + n++;
+    candidate = base.slice(0, 24 - suffix.length) + suffix;
+  }
+  return candidate;
+}
+function redirectAuth(res, req, params) {
+  const hash = new URLSearchParams(params).toString();
+  res.writeHead(302, { Location: appBase(req) + '/#' + hash, 'Cache-Control': 'no-store' });
+  return res.end();
+}
 
 /* ---------- Règles du jeu (V3) ---------- */
 const TYPES = ['Feu', 'Eau', 'Plante', 'Électrique', 'Psy', 'Combat', 'Obscurité', 'Métal', 'Dragon', 'Fée', 'Incolore'];
@@ -1277,6 +1494,7 @@ function newState() {
     quests: { date: dayKey(), week: weekKey(), progress: {}, weeklyProgress: 0, claimed: [] },
     achievements: [], albumRewards: {}, bestPull: null, pulls: [], pass: null,
     stats: { bestRank: 0, wishesGranted: 0 }, guildNotices: [], ban: null,
+    auth: { email: null, emailVerifiedAt: null, discordId: null, discordUsername: null, discordLinkedAt: null, provider: 'legacy', hasPassword: true },
     glyphonyxPlus: { unlocked: false, grantedAt: null, grantedBy: null, dailyClaimedDate: null, dailySetId: null, weeklyGiftWeek: null, passSeasonId: null, passGrantedAt: null, passRefundSeasonId: null, passRefundCoins: 0, passRefundedAt: null, chatColor: '#ffcb05', frame: 'crown' }
   };
 }
@@ -1301,6 +1519,7 @@ function migrate(p) {
   if (!['leader', 'deputy', 'member'].includes(s.guildRole)) s.guildRole = s.guild ? (s.guildLeader === p.username ? 'leader' : 'member') : null;
   if (!AVATARS.some(a => a.id === s.avatar)) s.avatar = 'pikachu';
   s.frameBg = frameBgOf(s);
+  normalizeAuthState(s);
   if (!Array.isArray(s.friends)) s.friends = [];
   s.friends = [...new Set(s.friends.filter(u => typeof u === 'string' && u && u !== p.username))];
   if (!Number.isFinite(s.lastSeen)) s.lastSeen = 0;
@@ -2450,6 +2669,94 @@ async function body(req) { let s = ''; for await (const c of req) { s += c; if (
 async function auth(req) { const t = (req.headers.authorization || '').replace('Bearer ', ''); const u = readToken(t); return u ? getPlayer(u) : null; }
 const clampQty = (v, max) => Math.max(1, Math.min(max, Math.floor(+v) || 1));
 
+async function handleDiscordCallback(req, res, url) {
+  try {
+    if (!discordAuthConfigured()) throw authError('La connexion Discord n\'est pas encore configurée.', 503);
+    if (url.searchParams.get('error')) throw authError('Connexion Discord annulée.');
+    const code = url.searchParams.get('code');
+    const state = readDiscordState(url.searchParams.get('state'));
+    if (!code || !state || !['register', 'login', 'link'].includes(state.purpose))
+      throw authError('Lien Discord expiré : recommence la connexion.');
+    const tokenData = await discordApi('/oauth2/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_id: DISCORD_CLIENT_ID,
+        client_secret: DISCORD_CLIENT_SECRET,
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: discordRedirectUri(req)
+      }).toString()
+    });
+    if (!tokenData || !tokenData.access_token) throw authError('Discord a refusé la connexion, réessaie.', 502);
+    const discordUser = await discordApi('/users/@me', {
+      headers: { Authorization: 'Bearer ' + tokenData.access_token }
+    });
+    if (!discordUser || !/^\d{5,30}$/.test(String(discordUser.id || '')))
+      throw authError('Compte Discord introuvable, réessaie.', 502);
+    const players = await getPlayers();
+    const linked = playerByDiscordId(players, discordUser.id);
+    const discordEmail = discordUser.verified === true && isValidEmail(discordUser.email)
+      ? normalizeEmail(discordUser.email) : null;
+
+    if (state.purpose === 'link') {
+      const player = players.find(x => x.username === state.linkUsername);
+      if (!player) throw authError('Compte Glyphonyx introuvable : reconnecte-toi puis réessaie.');
+      if (linked && linked.username !== player.username)
+        throw authError('Ce compte Discord est déjà lié à un autre compte Glyphonyx.', 409);
+      const authState = normalizeAuthState(player.state);
+      authState.discordId = String(discordUser.id);
+      authState.discordUsername = String(discordUser.username || '').slice(0, 64) || null;
+      authState.discordLinkedAt = Date.now();
+      if (!authState.email && discordEmail && !playerByEmail(players, discordEmail)) {
+        authState.email = discordEmail;
+        authState.emailVerifiedAt = Date.now();
+      }
+      await putPlayer(player);
+      return redirectAuth(res, req, { authLinked: 'discord' });
+    }
+
+    if (linked) {
+      const ban = activeGameBan(linked.state);
+      if (ban) throw authError(gameBanMessage(ban), 403);
+      await touchPresence(linked, true);
+      return redirectAuth(res, req, { authToken: mkToken(linked.username) });
+    }
+    if (state.purpose === 'login')
+      throw authError('Aucun compte Glyphonyx n\'est lié à ce Discord. Crée un compte avec Discord ou lie-le depuis les Paramètres.');
+    if (state.acceptRules !== true)
+      throw authError('Coche l\'acceptation des règles du chat pour créer ton compte.');
+    const desired = String(state.username || '').trim();
+    if (desired && (desired.length < 3 || desired.length > 24))
+      throw authError('Pseudo de 3 à 24 caractères.');
+    if (desired && usernameTakenCI(players, desired))
+      throw authError('Pseudo déjà pris : recommence avec un autre pseudo.', 409);
+    const username = uniqueDiscordUsername(players, discordUser, desired);
+    const salt = crypto.randomBytes(16).toString('hex');
+    const player = {
+      username, salt,
+      pass_hash: hash(crypto.randomBytes(32).toString('hex'), salt),
+      state: newState()
+    };
+    player.state.globalChatRulesAcceptedAt = Date.now();
+    player.state.displayName = String(discordUser.global_name || username).trim().slice(0, 24) || username;
+    player.state.lastSeen = Date.now();
+    player.state.auth = {
+      email: discordEmail && !playerByEmail(players, discordEmail) ? discordEmail : null,
+      emailVerifiedAt: discordEmail && !playerByEmail(players, discordEmail) ? Date.now() : null,
+      discordId: String(discordUser.id),
+      discordUsername: String(discordUser.username || '').slice(0, 64) || null,
+      discordLinkedAt: Date.now(),
+      provider: 'discord',
+      hasPassword: false
+    };
+    await putPlayer(player);
+    return redirectAuth(res, req, { authToken: mkToken(username), authNew: '1' });
+  } catch (e) {
+    return redirectAuth(res, req, { authError: e.message || 'Connexion Discord impossible.' });
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
@@ -2479,6 +2786,8 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': contentType, 'Cache-Control': cacheControl, ETag: etag, 'Content-Length': st.size });
       return fs.createReadStream(fp).pipe(res);
     }
+    if (url.pathname === '/api/auth/config') return send(res, 200, authConfigView());
+    if (url.pathname === '/api/auth/discord/callback') return handleDiscordCallback(req, res, url);
     if (url.pathname === '/api/version') return send(res, 200, { version: APP_VERSION, serverTime: Date.now() });
     if (url.pathname === '/api/theme') return send(res, 200, { theme: await getGameTheme(), serverTime: Date.now() });
     if (url.pathname === '/api/catalog') return send(res, 200, { sets: SETS }, 'public, max-age=300, stale-while-revalidate=3600');
@@ -2499,6 +2808,42 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { players: visiblePlayers(ps).map(x => ({ ...playerSummary(x, x.state.guild ? records.get(x.state.guild) : null), score: score(x.state), season: x.state.season || 0 })).sort((a, b) => b.score - a.score).slice(0, 100) });
     }
     const b = req.method === 'POST' ? await body(req) : {};
+    if (url.pathname === '/api/auth/email-code') {
+      const purpose = b.purpose === 'link' ? 'link' : 'register';
+      if (purpose === 'link') {
+        const current = await auth(req);
+        if (!current) return send(res, 401, { error: 'Connecte-toi pour lier ton e-mail.' });
+        if (activeGameBan(current.state)) return send(res, 403, { error: 'Compte banni.' });
+        const owner = playerByEmail(await getPlayers(), b.email);
+        if (owner && owner.username !== current.username)
+          return send(res, 409, { error: 'Cette adresse e-mail est déjà liée à un autre compte.' });
+      }
+      return send(res, 200, await requestEmailCode(b.email, purpose));
+    }
+    if (url.pathname === '/api/auth/discord/start') {
+      if (!discordAuthConfigured())
+        return send(res, 503, { error: 'La connexion Discord n\'est pas encore configurée.' });
+      const mode = ['register', 'login', 'link'].includes(b.mode) ? b.mode : 'login';
+      const payload = { purpose: mode, exp: Date.now() + 10 * 60 * 1000, nonce: crypto.randomBytes(12).toString('hex') };
+      if (mode === 'link') {
+        const current = await auth(req);
+        if (!current) return send(res, 401, { error: 'Connecte-toi pour lier ton Discord.' });
+        if (activeGameBan(current.state)) return send(res, 403, { error: 'Compte banni.' });
+        payload.linkUsername = current.username;
+      }
+      if (mode === 'register') {
+        if (b.acceptRules !== true && b.rulesAccepted !== true)
+          return send(res, 400, { error: 'Coche l\'acceptation des règles du chat pour créer ton compte.' });
+        const desired = String(b.username || '').trim();
+        if (desired && (desired.length < 3 || desired.length > 24))
+          return send(res, 400, { error: 'Pseudo de 3 à 24 caractères.' });
+        if (desired && usernameTakenCI(await getPlayers(), desired))
+          return send(res, 409, { error: 'Pseudo déjà pris.' });
+        payload.username = desired;
+        payload.acceptRules = true;
+      }
+      return send(res, 200, { url: discordAuthorizeUrl(req, payload) });
+    }
     if (url.pathname === '/api/cards-by-ids') {
       const ids = Array.isArray(b.ids) ? b.ids.slice(0, 1000) : [];
       const cards = [];
@@ -2514,18 +2859,45 @@ const server = http.createServer(async (req, res) => {
       if (u.length < 3 || u.length > 24 || String(b.password || '').length < 6) return send(res, 400, { error: 'Pseudo de 3 à 24 caractères et mot de passe de 6 caractères minimum' });
       if (b.acceptRules !== true && b.rulesAccepted !== true && b.accept !== true)
         return send(res, 400, { error: 'Coche l’acceptation des règles du chat pour créer ton compte' });
-      if (await getPlayer(u)) return send(res, 409, { error: 'Pseudo déjà pris' });
+      const players = await getPlayers();
+      if (usernameTakenCI(players, u)) return send(res, 409, { error: 'Pseudo déjà pris' });
+      const email = normalizeEmail(b.email);
+      let verifiedEmail = null;
+      if (authRequired() || email || b.emailCode) {
+        if (!emailAuthConfigured())
+          return send(res, 503, { error: discordAuthConfigured()
+            ? 'Crée ton compte avec Discord : l’inscription par e-mail n’est pas encore configurée.'
+            : 'Inscription temporairement indisponible : aucun fournisseur e-mail/Discord configuré.' });
+        if (!isValidEmail(email) || !b.emailCode)
+          return send(res, 400, { error: 'Inscription par e-mail vérifié ou Discord obligatoire : entre ton e-mail et le code reçu, ou continue avec Discord.' });
+        if (playerByEmail(players, email))
+          return send(res, 409, { error: 'Cette adresse e-mail est déjà liée à un compte.' });
+        await verifyEmailCode(email, b.emailCode, 'register');
+        verifiedEmail = email;
+      }
       const salt = crypto.randomBytes(16).toString('hex');
       const p = { username: u, salt, pass_hash: hash(b.password, salt), state: newState() };
       p.state.globalChatRulesAcceptedAt = Date.now(); // règles du chat acceptées à l’inscription
       p.state.displayName = u;
       p.state.lastSeen = Date.now();
+      if (verifiedEmail) {
+        p.state.auth = { email: verifiedEmail, emailVerifiedAt: Date.now(), discordId: null,
+          discordUsername: null, discordLinkedAt: null, provider: 'email', hasPassword: true };
+      }
       await putPlayer(p);
       return send(res, 200, { token: mkToken(u), ...(await publicState(p)) });
     }
     if (url.pathname === '/api/login') {
-      const p = await getPlayer(String(b.username || '').trim());
-      if (!p || hash(String(b.password || ''), p.salt) !== p.pass_hash) return send(res, 401, { error: 'Identifiants incorrects' });
+      const identifier = String(b.username || b.identifier || '').trim();
+      let p = await getPlayer(identifier);
+      if (!p) {
+        const players = await getPlayers();
+        p = identifier.includes('@')
+          ? playerByEmail(players, identifier)
+          : players.find(x => x.username.toLowerCase() === identifier.toLowerCase()) || null;
+      }
+      if (!p || authOf(p).hasPassword === false || hash(String(b.password || ''), p.salt) !== p.pass_hash)
+        return send(res, 401, { error: 'Identifiants incorrects' });
       const loginBan = activeGameBan(p.state);
       if (loginBan) return send(res, 403, { error: gameBanMessage(loginBan), banned: true, ban: loginBan });
       await touchPresence(p, true);
@@ -2547,6 +2919,29 @@ const server = http.createServer(async (req, res) => {
     const doneLight = async (extra = {}) => { await putPlayer(p); return send(res, 200, { ok: true, ...extra }); };
 
     if (url.pathname === '/api/me') return send(res, 200, await publicState(p));
+    if (url.pathname === '/api/auth/link-email') {
+      const email = normalizeEmail(b.email);
+      const owner = playerByEmail(await getPlayers(), email);
+      if (owner && owner.username !== p.username)
+        return send(res, 409, { error: 'Cette adresse e-mail est déjà liée à un autre compte.' });
+      await verifyEmailCode(email, b.emailCode, 'link');
+      const authState = normalizeAuthState(s);
+      authState.email = email;
+      authState.emailVerifiedAt = Date.now();
+      if (authState.provider === 'legacy') authState.provider = 'email';
+      return done({ message: '📧 E-mail vérifié et lié à ton compte !' });
+    }
+    if (url.pathname === '/api/auth/set-password') {
+      const authState = normalizeAuthState(s);
+      if (authState.hasPassword !== false)
+        return send(res, 400, { error: 'Ton compte a déjà un mot de passe.' });
+      if (String(b.password || '').length < 6)
+        return send(res, 400, { error: 'Mot de passe de 6 caractères minimum.' });
+      p.salt = crypto.randomBytes(16).toString('hex');
+      p.pass_hash = hash(b.password, p.salt);
+      authState.hasPassword = true;
+      return done({ message: '🔒 Mot de passe défini : tu pourras aussi te connecter avec ton pseudo ou ton e-mail.' });
+    }
     if (url.pathname === '/api/avatar') {
       const av = AVATARS.find(a => a.id === String(b.avatar || ''));
       if (!av) return send(res, 400, { error: 'Avatar inconnu' });
@@ -3553,13 +3948,17 @@ const server = http.createServer(async (req, res) => {
       return doneLight({ message: 'Nom affiché mis à jour', displayName: name });
     }
     if (url.pathname === '/api/reset') {
-      if (hash(String(b.password || ''), p.salt) !== p.pass_hash) return send(res, 403, { error: 'Mot de passe incorrect' });
+      if (authOf(p).hasPassword !== false) {
+        if (hash(String(b.password || ''), p.salt) !== p.pass_hash) return send(res, 403, { error: 'Mot de passe incorrect' });
+      } else if (b.confirmDiscordReset !== true) {
+        return send(res, 403, { error: 'Confirme la réinitialisation de ton compte Discord.' });
+      }
       if (s.guild) {
         const players = (await getPlayers()).map(x => x.username === p.username ? p : x);
         const { offers, records } = await syncGuilds(players);
         await leaveGuildInternal(p, players, offers, records);
       }
-      const keep = { avatar: s.avatar, frameBg: frameBgOf(s), friends: s.friends, lastSeen: Date.now(), tutorialRewardClaimed: s.tutorialRewardClaimed === true, holidayGift: s.holidayGift || null, newYearGift: s.newYearGift || null, globalChatRulesAcceptedAt: s.globalChatRulesAcceptedAt || 0, pass: s.pass, ban: s.ban || null, glyphonyxPlus: s.glyphonyxPlus || null, guildNotices: s.guildNotices || [],
+      const keep = { avatar: s.avatar, frameBg: frameBgOf(s), auth: normalizeAuthState(s), friends: s.friends, lastSeen: Date.now(), tutorialRewardClaimed: s.tutorialRewardClaimed === true, holidayGift: s.holidayGift || null, newYearGift: s.newYearGift || null, globalChatRulesAcceptedAt: s.globalChatRulesAcceptedAt || 0, pass: s.pass, ban: s.ban || null, glyphonyxPlus: s.glyphonyxPlus || null, guildNotices: s.guildNotices || [],
         ...(s.title === 'admin' ? { title: 'admin', unlockedTitles: ['none', 'debutant'] } : {}) };
       p.state = newState(); p.state.displayName = p.username;
       Object.assign(p.state, keep);
