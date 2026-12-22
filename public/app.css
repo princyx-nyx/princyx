@@ -2991,9 +2991,9 @@ body.view-mobile #page-home .home-quick{grid-template-columns:repeat(2,minmax(0,
 .setcard .setmeta{font-size:.78rem;opacity:.85;font-weight:700;margin-top:2px}
 .setcard.on{outline:3px solid #ffcb05;outline-offset:1px}
 .featrow .poke{max-width:300px}
-@media(max-width:700px){.shop-tools select{width:100%}.featrow .poke{max-width:31%}}
+@media(max-width:700px){.shop-tools select{width:100%}.featrow .poke{max-width:100%;width:100%}}
 body.view-mobile .shop-tools select{width:100%}
-body.view-mobile .featrow .poke{max-width:31%}
+body.view-mobile .featrow .poke{max-width:100%;width:100%}
 
 /* Profil premium */
 .profile-xp{margin-top:12px;max-width:520px}
