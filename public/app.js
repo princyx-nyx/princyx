@@ -370,7 +370,95 @@ function applyFrameBg(){
   const root=document.documentElement;
   delete root.dataset.framebg;root.style.removeProperty("--frame-bg-img");
 }
-function profileDeco(){try{const v=localStorage.getItem('glyphonyxDecoMain');return ['a','b','c','d','none'].includes(v)?v:'c';}catch(e){return 'c';}}
+/* ---------- Réglages joueur conservés sur le compte ----------
+   Décoration/cadre avatar, affichage, musique, accordéons : la source
+   de vérité est le serveur (state.settings), le localStorage ne sert
+   plus que de miroir pour l'affichage immédiat. Avant, tout était
+   uniquement local : déconnexion + données du site effacées (ou autre
+   appareil) = cadre avatar réinitialisé par défaut. */
+const DECO_IDS=['a','b','c','d','none'];
+let settingsSyncedFor="";
+let settingsSaveQueue=Promise.resolve();
+let settingsSaveTimer=0;
+function serverSettings(){
+  const st=me&&me.state&&me.state.settings;
+  return (st&&typeof st==="object"&&!Array.isArray(st))?st:{};
+}
+function localSetting(key){try{return localStorage.getItem(key);}catch(e){return null;}}
+function mirrorSetting(key,value){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,String(value));}catch(e){}}
+function settingsOwnerMatches(){
+  const owner=localSetting('glyphonyxSettingsOwner');
+  return !owner||!me||owner===me.username;
+}
+function saveSettings(patch){
+  if(!me||!patch||!Object.keys(patch).length)return;
+  const cur=serverSettings();
+  me.state.settings={...cur,...patch,
+    music:{...(cur.music||{}),...(patch.music||{})}};
+  if(!Object.keys(me.state.settings.music).length)delete me.state.settings.music;
+  mirrorSetting('glyphonyxSettingsOwner',me.username);
+  const body={settings:patch};
+  settingsSaveQueue=settingsSaveQueue.then(async()=>{
+    try{
+      const d=await api("/api/settings",body);
+      /* Le serveur renvoie l'ensemble fusionné : on ne l'applique que
+         si aucun réglage plus récent n'est en attente derrière. */
+      if(d&&d.settings&&me)me.state.settings={...d.settings,...serverSettings(),
+        music:{...(d.settings.music||{}),...(serverSettings().music||{})}};
+    }catch(e){/* hors-ligne : le miroir local garde le choix, resync à la prochaine connexion */}
+  });
+}
+function saveSettingsDebounced(patch){
+  if(!me)return;
+  const cur=serverSettings();
+  me.state.settings={...cur,...patch,music:{...(cur.music||{}),...(patch.music||{})}};
+  clearTimeout(settingsSaveTimer);
+  settingsSaveTimer=setTimeout(()=>saveSettings(patch),600);
+}
+function musicSettingsNow(){
+  if(!window.GlyphonyxMusic)return null;
+  const m=window.GlyphonyxMusic.getState();
+  return {enabled:!!m.enabled,buttonVisible:!!m.buttonVisible,
+    volume:Math.max(0,Math.min(100,Math.round(m.volume)||0)),
+    trackIndex:Math.max(0,Math.floor(m.trackIndex)||0)};
+}
+/* À l'entrée dans le jeu (connexion ou session reprise) : le serveur
+   fait foi et écrase le miroir local ; si le serveur n'a encore rien
+   pour un réglage, la valeur locale existante est reprise et envoyée
+   (migration douce, aucun choix du joueur n'est perdu). */
+function syncPlayerSettings(){
+  if(!me||settingsSyncedFor===me.username)return;
+  settingsSyncedFor=me.username;
+  const st=serverSettings();
+  const mine=settingsOwnerMatches();
+  const patch={};
+  if(DECO_IDS.includes(st.deco))mirrorSetting('glyphonyxDecoMain',st.deco);
+  else if(mine&&DECO_IDS.includes(localSetting('glyphonyxDecoMain')))patch.deco=localSetting('glyphonyxDecoMain');
+  else mirrorSetting('glyphonyxDecoMain','c');
+  if(st.view==="mobile"||st.view==="desktop")mirrorSetting('princyx-view',st.view);
+  else if(mine&&["mobile","desktop"].includes(localSetting('princyx-view')))patch.view=localSetting('princyx-view');
+  else if(!mine)mirrorSetting('princyx-view',null);
+  if(typeof st.passQuestsOpen==="boolean"){passQuestsOpen=st.passQuestsOpen;mirrorSetting('princyx-pass-quests-open',st.passQuestsOpen?"1":"0");}
+  else if(mine)patch.passQuestsOpen=passQuestsOpen;
+  if(typeof st.bagBoostersOpen==="boolean"){bagBoostersOpen=st.bagBoostersOpen;mirrorSetting('princyx-bag-boosters-open',st.bagBoostersOpen?"1":"0");}
+  else if(mine)patch.bagBoostersOpen=bagBoostersOpen;
+  if(st.music&&typeof st.music==="object"){
+    if(window.GlyphonyxMusic&&window.GlyphonyxMusic.applySettings)
+      window.GlyphonyxMusic.applySettings(st.music);
+  }else if(mine){
+    const m=musicSettingsNow();if(m)patch.music=m;
+  }
+  mirrorSetting('glyphonyxSettingsOwner',me.username);
+  if(Object.keys(patch).length)saveSettings(patch);
+  applyView();applyProfileDeco();
+}
+function profileDeco(){
+  const st=serverSettings();
+  if(DECO_IDS.includes(st.deco))return st.deco;
+  if(!settingsOwnerMatches())return 'c';
+  const v=localSetting('glyphonyxDecoMain');
+  return DECO_IDS.includes(v)?v:'c';
+}
 function applyProfileDeco(){const h=document.querySelector('.hprofile');if(!h)return;h.classList.remove('deco-a','deco-b','deco-c','deco-d');const d=profileDeco();if(d!=='none')h.classList.add('deco-'+d);const img=h.querySelector('.avatar-ring img');if(img&&me&&S().avatar)img.src='https://glyphonyx.vercel.app/avatar-'+S().avatar+'-hd-v1.webp';}
 function frameBgStyle(){
   const img=THEME_FRAME_BGS[currentTheme()];
@@ -994,8 +1082,10 @@ function markQuestsSeen(){
 
 /* ---------------- Affichage mobile / ordinateur ---------------- */
 function viewMode(){
-  const v=localStorage.getItem("princyx-view");
-  if(v==="mobile"||v==="desktop")return v;
+  const st=serverSettings();
+  if(me&&(st.view==="mobile"||st.view==="desktop"))return st.view;
+  const v=localSetting("princyx-view");
+  if(settingsOwnerMatches()&&(v==="mobile"||v==="desktop"))return v;
   return window.innerWidth<=760?"mobile":"desktop";
 }
 function applyView(){
@@ -1006,7 +1096,7 @@ function applyView(){
 }
 function toggleView(){
   const next=viewMode()==="mobile"?"desktop":"mobile";
-  localStorage.setItem("princyx-view",next);
+  mirrorSetting("princyx-view",next);saveSettings({view:next});
   applyView();
   toast(next==="mobile"?"📱 Affichage mobile":"🖥️ Affichage ordinateur");
 }
@@ -1391,6 +1481,7 @@ async function submitAuth(e){
   }
 }
 function enterApp(){
+  syncPlayerSettings();
   $("authWrap").classList.add("hidden");
   $("topbar").classList.remove("hidden");$("app").classList.remove("hidden");
   $("foot").classList.remove("hidden");
@@ -1403,6 +1494,7 @@ function enterApp(){
   setTimeout(()=>maybeShowNewYearGift(),450);
 }
 function logout(silent){
+  settingsSyncedFor="";
   stopLiveRefresh();closeGlobalChat();globalChat.messages=[];globalChat.unread=0;mailboxNotifiedIds=new Set();globalChat.lastSeenId="";globalChat.loaded=false;globalChat.pending=[];globalChat.showRules=false;globalChat.renderedSig="";globalChat.rulesRendered=null;
   token="";me=null;localStorage.removeItem("token");
   coll.cards=null;coll.album=null;coll.wishCards=null;arena.offers=null;arena.teamCards=null;
@@ -5820,7 +5912,7 @@ document.addEventListener("click",async e=>{
     case "menu-close":closeMenu();break;
     case "go-arena-tab":arena.tab=el.dataset.tab||"pvp";goPage("arena");renderArena();observeLazy($("page-arena"));break;
     case "avatar-pick":pickAvatar(el.dataset.avatar);break;
-    case "deco-pick":try{localStorage.setItem('glyphonyxDecoMain',el.dataset.deco);}catch(e){}applyProfileDeco();renderProfile();break;
+    case "deco-pick":{const d=DECO_IDS.includes(el.dataset.deco)?el.dataset.deco:'c';mirrorSetting('glyphonyxDecoMain',d);saveSettings({deco:d});applyProfileDeco();renderProfile();break;}
     case "title-pick":pickTitle(el.dataset.title);break;
     case "pass-buy":{
       const p=M().pass;
@@ -5832,8 +5924,8 @@ document.addEventListener("click",async e=>{
         +"et Dracaufeu-ex Hyper rare au niveau 50.", "Oui, acheter");
       if(ok)await act("/api/pass/buy",{});
       break;}
-    case "pass-quests-toggle":{passQuestsOpen=!passQuestsOpen;localStorage.setItem("princyx-pass-quests-open",passQuestsOpen?"1":"0");renderPass();break;}
-    case "bag-boosters-toggle":{bagBoostersOpen=!bagBoostersOpen;localStorage.setItem("princyx-bag-boosters-open",bagBoostersOpen?"1":"0");renderShop();observeLazy($("page-shop"));break;}
+    case "pass-quests-toggle":{passQuestsOpen=!passQuestsOpen;mirrorSetting("princyx-pass-quests-open",passQuestsOpen?"1":"0");saveSettings({passQuestsOpen});renderPass();break;}
+    case "bag-boosters-toggle":{bagBoostersOpen=!bagBoostersOpen;mirrorSetting("princyx-bag-boosters-open",bagBoostersOpen?"1":"0");saveSettings({bagBoostersOpen});renderShop();observeLazy($("page-shop"));break;}
     case "pass-claim-all":{
       el.disabled=true;el.textContent="⏳ Récupération…";
       const d=await act("/api/pass/claim-all",{});
@@ -5914,7 +6006,7 @@ document.addEventListener("click",async e=>{
     case "fullscreen":toggleFullscreen();break;
     case "toggle-view":toggleView();if(!me)showAuth();else{renderSettings();observeLazy(document);}break;
     case "set-view":
-      localStorage.setItem("princyx-view",el.dataset.view);applyView();
+      mirrorSetting("princyx-view",el.dataset.view);saveSettings({view:el.dataset.view});applyView();
       toast(el.dataset.view==="mobile"?"📱 Affichage mobile":"🖥️ Affichage ordinateur");
       renderSettings();observeLazy(document);break;
     case "music-on":if(window.GlyphonyxMusic)window.GlyphonyxMusic.setEnabled(true);renderSettings();break;
@@ -6458,6 +6550,16 @@ document.addEventListener("pointerdown",e=>{
   if(e.target&&e.target.closest&&e.target.closest(".passtrack-wrap"))
     live.lastPassScrollAt=Date.now();
 },true);
+
+/* Le lecteur musique vit dans index.html : chaque changement de
+   réglage (activée/coupée, bouton, volume, chanson) est conservé
+   sur le compte, volume en différé pour ne pas inonder le serveur. */
+window.__musicSettingsChanged=function(m){
+  if(!me||!m)return;
+  saveSettingsDebounced({music:{enabled:!!m.enabled,buttonVisible:!!m.buttonVisible,
+    volume:Math.max(0,Math.min(100,Math.round(m.volume)||0)),
+    trackIndex:Math.max(0,Math.floor(m.trackIndex)||0)}});
+};
 
 /* ---------------- Démarrage ---------------- */
 (async function init(){

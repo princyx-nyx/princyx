@@ -220,7 +220,7 @@ Données et images des cartes françaises via TCGdex. Tes cartes et ta progressi
 <div id="modalRoot"></div>
 <div id="overlayRoot"></div>
 
-<script src="/app.js?v=20"></script>
+<script src="/app.js?v=21"></script>
 <div id="musicBox">
   <button id="musicBtn" type="button" aria-pressed="false" title="Musique Pokémon">🎵 Musique Pokémon</button>
   <button id="musicNextBtn" type="button" aria-label="Changer de chanson" title="Changer de chanson">⏭️</button>
@@ -251,6 +251,14 @@ Données et images des cartes françaises via TCGdex. Tes cartes et ta progressi
   if(!box||!btn||!nextBtn||!audio)return;
   function read(key,fallback){try{var v=localStorage.getItem(key);return v===null?fallback:v}catch(e){return fallback}}
   function save(key,value){try{localStorage.setItem(key,String(value))}catch(e){}}
+  /* Réglages musique conservés sur le compte : app.js écoute ce
+     signal et sauvegarde côté serveur (le local reste un miroir). */
+  var applyingServerSettings=false;
+  function notifySettings(){
+    if(applyingServerSettings)return;
+    if(window.__musicSettingsChanged)window.__musicSettingsChanged({
+      enabled:enabled,buttonVisible:buttonVisible,volume:volume,trackIndex:trackIndex});
+  }
   var legacy=read('glyphonyx-music',null);
   var enabled=read('glyphonyx-music-enabled',legacy==='off'?'off':'on')!=='off';
   var buttonVisible=read('glyphonyx-music-button',enabled?'show':'hide')!=='hide';
@@ -461,6 +469,7 @@ Données et images des cartes françaises via TCGdex. Tes cartes et ta progressi
     trackIndex=(trackIndex+1)%TRACKS.length;
     loadTrack(0);
     if(enabled)play();else sync();
+    notifySettings();
   }
   function setEnabled(value){
     enabled=!!value;
@@ -473,18 +482,19 @@ Données et images des cartes françaises via TCGdex. Tes cartes et ta progressi
       buttonVisible=false;save('glyphonyx-music-button','hide');
       pause();
     }
-    sync();
+    sync();notifySettings();
   }
   function setButtonVisible(value){
     buttonVisible=!!value;
     save('glyphonyx-music-button',buttonVisible?'show':'hide');
-    sync();
+    sync();notifySettings();
   }
   function setVolume(value){
     volume=Math.max(0,Math.min(100,parseInt(value,10)||0));
     audio.volume=volume/100;
     if(ytReady&&ytPlayer&&ytPlayer.setVolume){try{ytPlayer.setVolume(volume);}catch(e){}}
     save('glyphonyx-music-volume',volume);
+    notifySettings();
   }
   btn.addEventListener('click',function(){
     userInteracted=true;
@@ -549,6 +559,28 @@ Données et images des cartes françaises via TCGdex. Tes cartes et ta progressi
     setEnabled:setEnabled,
     setButtonVisible:setButtonVisible,
     setVolume:setVolume,
+    /* Restauration des réglages du compte à la connexion : applique
+       sans renvoyer de sauvegarde, sans démarrer la lecture tout seul
+       (elle repartira à la première interaction, comme avant). */
+    applySettings:function(m){
+      if(!m||typeof m!=='object')return;
+      applyingServerSettings=true;
+      try{
+        if(typeof m.volume==='number'&&isFinite(m.volume))setVolume(m.volume);
+        if(typeof m.trackIndex==='number'&&isFinite(m.trackIndex)){
+          var ti=Math.max(0,Math.min(TRACKS.length-1,Math.floor(m.trackIndex)));
+          if(ti!==trackIndex){trackIndex=ti;loadTrack(0);}
+        }
+        if(typeof m.enabled==='boolean'&&m.enabled!==enabled){
+          enabled=m.enabled;
+          save('glyphonyx-music-enabled',enabled?'on':'off');
+          save('glyphonyx-music',enabled?'on':'off');
+          if(!enabled){wantsPlayback=false;try{audio.pause();}catch(e){}pauseYouTube();}
+        }
+        if(typeof m.buttonVisible==='boolean')setButtonVisible(m.buttonVisible);
+      }finally{applyingServerSettings=false;}
+      sync();
+    },
     next:next,
     syncTheme:function(t){
       theme=t||theme;

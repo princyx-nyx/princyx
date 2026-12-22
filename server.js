@@ -1486,12 +1486,39 @@ async function bannedPlayersView() {
     .sort((a, b) => (a.until === null ? Infinity : a.until) - (b.until === null ? Infinity : b.until) || a.username.localeCompare(b.username, 'fr'));
 }
 
+/* ---------- Réglages joueur conservés sur le compte ----------
+   Décoration/cadre avatar, affichage mobile/ordinateur, musique et
+   accordéons : sauvegardés dans l'état joueur (state.settings), donc
+   retrouvés après déconnexion/reconnexion et sur un autre appareil.
+   Avant, ils n'existaient qu'en localStorage du navigateur : perdus
+   dès que les données du site étaient effacées ou l'appareil changé.
+   Seules les clés connues et valides sont gardées ; une clé absente
+   veut dire « pas encore réglé » (migration douce depuis le local). */
+function cleanSettings(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  if (['a', 'b', 'c', 'd', 'none'].includes(raw.deco)) out.deco = raw.deco;
+  if (['mobile', 'desktop'].includes(raw.view)) out.view = raw.view;
+  if (typeof raw.passQuestsOpen === 'boolean') out.passQuestsOpen = raw.passQuestsOpen;
+  if (typeof raw.bagBoostersOpen === 'boolean') out.bagBoostersOpen = raw.bagBoostersOpen;
+  if (raw.music && typeof raw.music === 'object' && !Array.isArray(raw.music)) {
+    const m = {};
+    if (typeof raw.music.enabled === 'boolean') m.enabled = raw.music.enabled;
+    if (typeof raw.music.buttonVisible === 'boolean') m.buttonVisible = raw.music.buttonVisible;
+    if (Number.isFinite(+raw.music.volume)) m.volume = Math.max(0, Math.min(100, Math.round(+raw.music.volume)));
+    if (Number.isFinite(+raw.music.trackIndex)) m.trackIndex = Math.max(0, Math.min(20, Math.floor(+raw.music.trackIndex)));
+    if (Object.keys(m).length) out.music = m;
+  }
+  return out;
+}
+
 /* ---------- État joueur + migration douce ---------- */
 function newState() {
   return {
     coins: 300, packs: {}, collection: {}, wishlist: [], lastDaily: 0, streak: 0, lastDraw: 0,
     opened: 0, team: [], guildTeam: [], guild: null, guildLeader: null, guildRole: null, season: 0, seasonKey: monthKey(), discount: 0, event: null,
     pity: 0, displayName: '', avatar: 'pikachu', frameBg: 'theme', title: 'debutant', unlockedTitles: ['none', 'debutant'], friends: [], lastSeen: 0, lastPvp: 0, tutorialRewardClaimed: false, holidayGift: null, newYearGift: null,
+    settings: {},
     xp: 0, duelsWon: 0, duelsLost: 0, pvpRewardDay: '', pvpRewardCount: 0, trades: 0, draws: 0, questsDone: 0, globalChatRulesAcceptedAt: 0,
     quests: { date: dayKey(), week: weekKey(), progress: {}, weeklyProgress: 0, claimed: [] },
     achievements: [], albumRewards: {}, bestPull: null, pulls: [], pass: null,
@@ -1552,6 +1579,7 @@ function migrate(p) {
   if (!Number.isFinite(s.duelsLost)) s.duelsLost = 0;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s.pvpRewardDay || '')) s.pvpRewardDay = '';
   if (!Number.isFinite(s.pvpRewardCount) || s.pvpRewardCount < 0) s.pvpRewardCount = 0;
+  s.settings = cleanSettings(s.settings);
   if (!Number.isFinite(s.globalChatRulesAcceptedAt)) s.globalChatRulesAcceptedAt = 0;
   if (!Number.isFinite(s.season)) s.season = 0;
   refreshTitleUnlocks(s);
@@ -3045,6 +3073,15 @@ const server = http.createServer(async (req, res) => {
       if (!av) return send(res, 400, { error: 'Avatar inconnu' });
       s.avatar = av.id;
       return doneLight({ avatar: av.id, message: `Avatar ${av.name} choisi !` });
+    }
+    if (url.pathname === '/api/settings') {
+      /* Réglages joueur (décoration, affichage, musique, accordéons) :
+         fusion partielle validée, les autres réglages sont conservés. */
+      const patch = cleanSettings(b.settings || b);
+      const cur = cleanSettings(s.settings);
+      s.settings = { ...cur, ...patch, music: { ...(cur.music || {}), ...(patch.music || {}) } };
+      if (!Object.keys(s.settings.music).length) delete s.settings.music;
+      return doneLight({ settings: s.settings });
     }
     if (url.pathname === '/api/frame-bg') {
       if (!FRAME_BGS.has(String(b.frameBg || '')))
