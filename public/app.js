@@ -1544,6 +1544,7 @@ function renderShop(){
     +'<div class="chiprow"><span class="chip gold">'+IC.coin+' '+fmt(s.coins)+' pièces</span>'
     +(m.weekend?'<span class="chip">🎉 Week-end : −20 %</span>':"")
     +(Number(s.discount)>0?'<span class="chip">🏷️ Remise personnelle : −'+fmt(s.discount)+' %</span>':"")
+    +'<span class="chip">🎴 '+fmt(shopSets().length)+' extensions</span><span class="chip">🎒 '+fmt(m.counts.packs)+' booster'+(m.counts.packs>1?'s':'')+' en stock</span>'
     +'</div></div>';
   /* Vitrine */
   h+='<div class="panel"><div class="showcase-head">'
@@ -1630,8 +1631,9 @@ function renderShop(){
   }
   h+='</div>';
   /* Grille des extensions */
-  h+='<div class="panel"><h2>'+IC.shop+' Extensions</h2>'
-    +'<div class="searchbar"><input type="search" id="setSearch" placeholder="Chercher une extension… (ex. Flammes Obsidiennes, sv03)" value="'+esc(shop.search)+'"></div>'
+  h+='<div class="panel"><h2>'+IC.shop+' Extensions <span class="muted small">('+fmt(shopSets().length)+')</span></h2>'
+    +'<div class="shop-tools"><div class="searchbar"><input type="search" id="setSearch" placeholder="Chercher une extension…" value="'+esc(shop.search)+'"></div>'
+    +'<select id="setSort" aria-label="Trier les extensions"><option value="">Ordre du catalogue</option><option value="name">Nom A → Z</option><option value="price-asc">Prix croissant</option><option value="price-desc">Prix décroissant</option></select></div>'
     +'<div id="setGrid" style="margin-top:14px"></div></div>';
   $("page-shop").innerHTML=h;
   renderSetGrid();
@@ -1639,22 +1641,27 @@ function renderShop(){
   if(sq)sq.addEventListener("change",()=>{
     shop.qty=clamp(parseInt(sq.value,10)||1,1,100);renderShop();observeLazy($("page-shop"));
   });
+  const st=$("setSort");if(st){st.value=shop.sort||"";st.addEventListener("change",()=>{shop.sort=st.value;renderSetGrid();observeLazy($("page-shop"));});}
   const ss=$("setSearch");
   if(ss)ss.addEventListener("input",()=>{shop.search=ss.value;renderSetGrid();observeLazy($("page-shop"));});
 }
 function renderSetGrid(){
   const el=$("setGrid");if(!el)return;
   const q=shop.search.trim().toLowerCase();
-  const list=shopSets().filter(s=>!q||s.name.toLowerCase().includes(q));
+  let list=shopSets().filter(s=>!q||s.name.toLowerCase().includes(q));
+  const sp0=M().specialPrices||{},pr0=M().priceNormal||400;
+  if(shop.sort==="name")list=list.slice().sort((a,b)=>a.name.localeCompare(b.name,"fr"));
+  else if(shop.sort==="price-asc")list=list.slice().sort((a,b)=>(sp0[a.id]||pr0)-(sp0[b.id]||pr0));
+  else if(shop.sort==="price-desc")list=list.slice().sort((a,b)=>(sp0[b.id]||pr0)-(sp0[a.id]||pr0));
   if(!list.length){el.innerHTML='<div class="empty"><span class="big">🔎</span>Aucune extension ne correspond à « '+esc(shop.search)+' ».</div>';return;}
   const price=M().priceNormal||400, specialPrices=M().specialPrices||{};
   const ownedBySet={};
   Object.keys(S().collection||{}).forEach(id=>{const sid=id.slice(0,id.lastIndexOf("-"));ownedBySet[sid]=(ownedBySet[sid]||0)+1;});
-  el.innerHTML='<div class="setgrid">'+list.map(s=>{
+  el.innerHTML='<p class="muted small shop-count">'+fmt(list.length)+' extension'+(list.length>1?'s':'')+(q?' pour « '+esc(shop.search)+' »':'')+'</p><div class="setgrid">'+list.map(s=>{
     const owned=ownedBySet[s.id]||0, pct=s.count?Math.floor(owned/s.count*100):0;
     return '<button class="setcard'+(s.id===shop.setId?" on":"")+'" data-act="select-set" data-id="'+esc(s.id)+'">'
     +logoImgHTML(s,"")
-    +'<div class="grow"><div class="nm">'+esc(s.name)+'</div></div>'
+    +'<div class="grow"><div class="nm">'+esc(s.name)+'</div><div class="setmeta">'+(s.count?fmt(s.count)+' cartes':'')+(owned?' · '+fmt(owned)+' possédées ('+pct+' %)':'')+(s.id===shop.setId?' · ✓ sélectionnée':'')+'</div></div>'
     +'<span class="setprice">🪙 '+fmt(specialPrices[s.id]||price)+'</span>'
     +'</button>';}).join("")+'</div>';
 }

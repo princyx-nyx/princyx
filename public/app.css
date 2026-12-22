@@ -2982,3 +2982,15 @@ body.view-mobile #page-home .home-quick{grid-template-columns:repeat(2,minmax(0,
 /* Correctif en-tete menu : pseudo entier, badge degage du bouton fermer */
 .menu-head .menu-line1{flex-wrap:wrap;padding-right:38px;row-gap:4px}
 .menu-head .mn{flex:1 1 auto}
+
+/* Boutique premium */
+.shop-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.shop-tools .searchbar{flex:1 1 260px}
+.shop-tools select{padding:11px 14px;border-radius:12px;border:2px solid rgba(255,203,5,.55);background:rgba(8,12,38,.85);color:#fff;font-weight:800}
+.shop-count{margin:12px 2px 0}
+.setcard .setmeta{font-size:.78rem;opacity:.85;font-weight:700;margin-top:2px}
+.setcard.on{outline:3px solid #ffcb05;outline-offset:1px}
+.featrow .poke{max-width:300px}
+@media(max-width:700px){.shop-tools select{width:100%}.featrow .poke{max-width:31%}}
+body.view-mobile .shop-tools select{width:100%}
+body.view-mobile .featrow .poke{max-width:31%}
