@@ -794,7 +794,7 @@ function syncFullscreenUI(){
   document.querySelectorAll('[data-act="fullscreen"]').forEach(b=>{
     b.setAttribute("aria-pressed",on?"true":"false");
     if(b.id==="fullscreenBtn"){
-      b.innerHTML=on?FS_EXIT:FS_ENTER;
+      b.innerHTML=(on?FS_EXIT:FS_ENTER)+'<span class="btnlabel" aria-hidden="true">'+(on?"Quitter":"Plein écran")+'</span>';
       b.title=on?"Quitter le plein écran":"Plein écran";
       b.setAttribute("aria-label",on?"Quitter le plein écran":"Passer en plein écran");
     }
@@ -1204,20 +1204,15 @@ function lockPageScroll(key){
   if(pageScrollLock)return;
   const x=window.scrollX||window.pageXOffset||0;
   const y=window.scrollY||window.pageYOffset||0;
-  const scrollbarWidth=Math.max(0,window.innerWidth-document.documentElement.clientWidth);
-  pageScrollLock={x:x,y:y,paddingRight:document.body.style.paddingRight};
+  pageScrollLock={x:x,y:y};
   document.documentElement.classList.add("menu-scroll-lock");
   document.body.classList.add("menu-scroll-lock");
-  document.body.style.setProperty("--menu-scroll-top",(-y)+"px");
-  if(scrollbarWidth)document.body.style.paddingRight=scrollbarWidth+"px";
 }
 function unlockPageScroll(key){
   pageScrollLocks.delete(key);
   if(pageScrollLocks.size||!pageScrollLock||!document.body)return;
   const lock=pageScrollLock;pageScrollLock=null;
   document.body.classList.remove("menu-scroll-lock");
-  document.body.style.removeProperty("--menu-scroll-top");
-  document.body.style.paddingRight=lock.paddingRight;
   try{window.scrollTo({left:lock.x,top:lock.y,behavior:"instant"});}
   catch(e){window.scrollTo(lock.x,lock.y);}
   document.documentElement.classList.remove("menu-scroll-lock");
@@ -1264,7 +1259,7 @@ function renderHeader(){
     const s=S(),m=M();
     /* Bandeaux Week-end / Type du jour fusionnés dans les chips (mêmes infos, en petit) */
     let h='<button class="minichip coins" data-act="go" data-page="shop" title="Tes pièces — ouvrir la Boutique" aria-label="'+fmt(s.coins)+' pièces">'+IC.coin+' <b>'+fmt(s.coins)+'</b></button>'
-      +'<button class="minichip packs" data-act="go" data-page="shop" title="Tes boosters — ouvrir la Boutique" aria-label="'+fmt(m.counts.packs)+' boosters">'+IC.bag+' <b>'+fmt(m.counts.packs)+'</b> boosters</button>'
+      +'<button class="minichip packs" data-act="go" data-page="shop" title="Tes boosters — ouvrir la Boutique" aria-label="'+fmt(m.counts.packs)+' booster'+(m.counts.packs>1?'s':'')+'">'+IC.bag+' <b>'+fmt(m.counts.packs)+'</b> booster'+(m.counts.packs>1?'s':'')+'</button>'
       +(m.typeOfDay?'<span class="minichip" title="Type du jour : '+esc(m.typeOfDay)+' — le quotidien offre un booster '+esc(m.typeOfDay)+' en plus"><span class="dot" style="background:'+(TYPE_COLOR[m.typeOfDay]||"#ffcb05")+'"></span>'+esc(m.typeOfDay)+' du jour · +1 booster/jour</span>':"")
       +(m.weekend?'<span class="minichip gold" title="Week-end Chromatique : chances Chromatique / Radieux ×2 tout le week-end">'+IC.spark+' Chromatique ×2</span><span class="minichip gold" title="Soldes week-end : boutique −20 % tout le week-end">'+IC.tag+' Soldes −20 %</span>':"")
       +'<span class="minichip">'+IC.clover+' Chance '+fmt(s.pity||0)+'/25</span>';
@@ -4040,7 +4035,7 @@ function saveGlobalChatSeen(){
 }
 function renderGlobalChatBtn(){
   const btn=$("globalChatBtn");if(!btn)return;
-  if(!btn.querySelector("svg"))btn.innerHTML=TOPIC.chat;
+  if(!btn.querySelector("svg"))btn.innerHTML=TOPIC.chat+'<span class="btnlabel" aria-hidden="true">Chat</span>';
   const showBadge=globalChat.unread>0&&!globalChat.open;
   btn.setAttribute("aria-expanded",globalChat.open?"true":"false");
   btn.setAttribute("aria-label",globalChat.open?"Replier le chat du jeu"
@@ -4632,7 +4627,7 @@ function mailboxData(){return (me&&M().mailbox)||{items:[],pending:0,unread:0,ba
 function renderMailboxBtn(){
   const btn=$("mailboxBtn");if(!btn)return;
   const n=me?mailboxData().pending:0;
-  btn.innerHTML=TOPIC.bell+(n?'<span id="mailboxBadge">'+(n>99?"99+":fmt(n))+'</span>':"");
+  btn.innerHTML=TOPIC.bell+'<span class="btnlabel" aria-hidden="true">Cadeaux</span>'+(n?'<span id="mailboxBadge">'+(n>99?"99+":fmt(n))+'</span>':"");
   btn.title=n?("Boîte notifications — "+fmt(n)+" cadeau"+(n>1?"x":"")+" à accepter"):"Boîte notifications et cadeaux";
   btn.setAttribute("aria-label",btn.title);
 }
