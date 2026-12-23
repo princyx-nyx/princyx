@@ -3459,9 +3459,15 @@ body.view-mobile .panel:has(>.podium){padding:12px 10px}body.view-mobile .podium
  body:not(.view-mobile) .btnlabel{display:block;font-size:1.08rem;font-weight:1000;
   font-style:italic;letter-spacing:.3px;line-height:1;white-space:nowrap;
   color:#ffd83d;text-shadow:0 2px 0 rgba(90,55,0,.9),0 3px 5px rgba(0,0,0,.6)}
- body:not(.view-mobile) .topbar-in .menubtn .menulabel{color:#ffd83d;
+ /* Menu aligné sur les 5 autres boutons (23/12) : l'ancien libellé
+    dégradé de Nyx (background-clip:text + drop-shadows noires)
+    rendait « Menu » sombre avec une lueur noire, alors que les
+    autres libellés sont dorés nets. Même doré propre partout. */
+ body:not(.view-mobile) header#topbar .topbar-in .menubtn .menulabel{font-size:1.08rem;
+  background:none;-webkit-background-clip:border-box;background-clip:border-box;
+  color:#ffd83d;filter:none;
   text-shadow:0 2px 0 rgba(90,55,0,.9),0 3px 5px rgba(0,0,0,.6)}
- body:not(.view-mobile) .topbar-in .menubtn .icn{margin-left:auto}
+ body:not(.view-mobile) header#topbar .topbar-in .menubtn .icn{margin-left:auto;filter:none}
  body:not(.view-mobile) .topbar-in .iconbtn .topicn{width:32px!important;height:32px!important;flex:none}
  body:not(.view-mobile) .topbar-in .streakflame .fl{font-size:1.9rem}
  body:not(.view-mobile) .topbar-in .streakflame .n{position:static!important;margin-left:auto}
